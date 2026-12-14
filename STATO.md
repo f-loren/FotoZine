@@ -9,7 +9,7 @@
   - [~] Tre domande a Lorenzo davanti ai mockup: taglio della 0.1 e Fuori perimetro (24), lucchetto «Finita» (28), Guide di stampa accese all'apertura → decisioni 33 e seguenti
   - [ ] Misure: Lorenzo le regola col pulsante «Misure» sui mockup; il tokens.json va in docs/tokens.json e i numeri cambiati in DESIGN.md
   - [ ] Prova guidata rifatta dal PERCORSO.md nuovo, pubblicata sopra https://claude.ai/artifact/V8zWyt5C8nSxjHAU2YHaNQ (skill disegnare-app; strumento: `git clone https://github.com/f-loren/strumento-disegno-app`)
-  - [ ] Nota del Cervello `Progetti/App Fanzine.md` sul Mac mini con decisioni 24-32, percorso, mockup e DESIGN.md
+  - [x] Nota del Cervello `Progetti/App Fanzine.md` sul Mac mini con decisioni 24-32, percorso, mockup e DESIGN.md, più una riga nel diario 2026-12 (da una sessione sul Mac mini: il collegamento del thread porta al MacBook Air)
   - [ ] docs/SPEC.md e rilettura a occhi freschi; poi passo 4, prima fetta di codice
 - Già verificato (non rileggere): regole della Tela (`server/docs/frameclub/DESIGN.md` di FrameClub) → in DESIGN.md quelle che FotoZine usa, fuori sezioni colorate, Home, calendario, Quaderno, archivio; `.L-tela` e `.L-mostra` dei mockup del 14/12 → valori di partenza in DESIGN.md.
 - Decisioni nuove: nessuna finché Lorenzo non risponde.
