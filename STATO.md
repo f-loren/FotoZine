@@ -1,6 +1,19 @@
 # Stato
 
-## Consegna 2026-12-14 (thread «Lettura critica di FotoZine») · IN ATTESA DEL SÌ
+## Consegna 2026-12-14 (thread «Registrare le risposte della lettura critica») · IN CORSO
+- Stato: ramo main, niente codice. Passo 2 del piano: risposte di Lorenzo alla lettura critica registrate.
+- Nasce da: «Lettura critica di FotoZine»
+- Checklist:
+  - [x] Risposte alle cinque domande → decisioni 24-28 in docs/INTENZIONI.md, con Destinazione (taglio a versioni proposto), Alternative scartate, Aperte, Nebbia e Fuori perimetro aggiornati
+  - [ ] docs/PERCORSO.md e story map (disegnare-app; risposte dell'intervista nella memoria del progetto), poi docs/SPEC.md e rilettura a occhi freschi
+  - [ ] Passo 3, mockup in quattro proposte d'aspetto (decisione 13). Devono mostrare anche: testo libero accanto alle foto nelle caselle e come si guida (27), lucchetto sì o no (28), «Guide di stampa». Davanti ai mockup Lorenzo giudica taglio e Fuori perimetro (24).
+  - [ ] Passo 4, prima fetta di codice, solo dopo specifica e mockup approvati
+- Già verificato (non rileggere): lettura critica `fotozine/lettura-critica-2026-12-14.md` nella cartella file del progetto → tutto ciò che serve è ora in docs/INTENZIONI.md (decisioni, taglio, Aperte); riaprirla solo per un dettaglio o per le fonti.
+- Decisioni nuove: 24-28 in docs/INTENZIONI.md
+- Proposte aperte (in attesa del sì): architettura del lavoro dal vivo e motore dei PDF (Aperte di docs/INTENZIONI.md); si confermano con la specifica.
+- Prossimo passo: docs/PERCORSO.md.
+
+## Consegna 2026-12-14 (thread «Lettura critica di FotoZine»)
 - Stato: ramo main, niente codice. Passo 2 del piano, lettura critica fatta; si aspettano le risposte di Lorenzo.
 - Nasce da: «Pianificare i primi passi dell'app»
 - Checklist:
