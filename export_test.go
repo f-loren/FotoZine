@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/jpeg"
 	"image/png"
 	"math"
@@ -147,6 +149,74 @@ func pixelAt(t *testing.T, pdf string, page int, x, y float64) color.RGBA {
 		t.Fatal(err)
 	}
 	return color.RGBAModel.Convert(img.At(int(x/25.4*50), int(y/25.4*50))).(color.RGBA)
+}
+
+// withOrientation puts an EXIF APP1 segment with the given orientation after the SOI of a JPEG.
+func withOrientation(jpg []byte, o byte) []byte {
+	tiffHdr := []byte{'M', 'M', 0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, o, 0, 0, 0, 0, 0, 0}
+	seg := append([]byte("Exif\x00\x00"), tiffHdr...)
+	app1 := append([]byte{0xFF, 0xE1, 0, byte(len(seg) + 2)}, seg...)
+	return append(append(append([]byte{}, jpg[:2]...), app1...), jpg[2:]...)
+}
+
+func TestPhotoPrep(t *testing.T) {
+	dir := t.TempDir()
+	// A landscape camera file marked "turn a quarter clockwise" (EXIF 6) is a portrait photo.
+	img := image.NewRGBA(image.Rect(0, 0, 60, 40))
+	draw.Draw(img, image.Rect(0, 0, 10, 40), image.Black, image.Point{}, draw.Src) // black left edge
+	draw.Draw(img, image.Rect(10, 0, 60, 40), image.White, image.Point{}, draw.Src)
+	var buf bytes.Buffer
+	jpeg.Encode(&buf, img, nil)
+	src := filepath.Join(dir, "cam.jpg")
+	os.WriteFile(src, withOrientation(buf.Bytes(), 6), 0o644)
+	if o := orientation(src); o != 6 {
+		t.Fatalf("orientation = %d, want 6", o)
+	}
+	dst := filepath.Join(dir, "out.jpg")
+	if err := reducePhoto(src, dst, 1000); err != nil {
+		t.Fatal(err)
+	}
+	f, _ := os.Open(dst)
+	out, err := jpeg.Decode(f)
+	f.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b := out.Bounds(); b.Dx() != 40 || b.Dy() != 60 {
+		t.Fatalf("turned photo is %v, want 40 × 60", b)
+	}
+	if r, _, _, _ := out.At(20, 2).RGBA(); r > 0x4000 { // black edge now on top
+		t.Errorf("top of turned photo is not black")
+	}
+
+	// A transparent PNG prints on white, not black.
+	clear := image.NewNRGBA(image.Rect(0, 0, 20, 20))
+	pf, _ := os.Create(filepath.Join(dir, "clear.png"))
+	png.Encode(pf, clear)
+	pf.Close()
+	if err := reducePhoto(filepath.Join(dir, "clear.png"), dst, 1000); err != nil {
+		t.Fatal(err)
+	}
+	f, _ = os.Open(dst)
+	out, _ = jpeg.Decode(f)
+	f.Close()
+	if r, _, _, _ := out.At(10, 10).RGBA(); r < 0xF000 {
+		t.Errorf("transparent PNG became %v, want white", out.At(10, 10))
+	}
+}
+
+func TestFreePath(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "Numero – a casa – 2026-12-14 18.05.pdf")
+	if freePath(p) != p {
+		t.Fatal("free name changed")
+	}
+	os.WriteFile(p, nil, 0o644)
+	p2 := freePath(p)
+	os.WriteFile(p2, nil, 0o644)
+	if got := filepath.Base(freePath(p)); got != "Numero – a casa – 2026-12-14 18.05 (3).pdf" {
+		t.Errorf("third export named %q", got)
+	}
 }
 
 func TestBookletOrder(t *testing.T) {

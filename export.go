@@ -4,17 +4,20 @@ import (
 	"bytes"
 	"context"
 	"embed"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"image"
 	"image/jpeg"
 	_ "image/png"
+	"io"
 	"io/fs"
 	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"time"
 
@@ -65,6 +68,9 @@ func (e *exporter) prepPhotos(is *issue) error {
 				f.Close()
 				if err != nil {
 					return fmt.Errorf("%s: %w", o.File, err)
+				}
+				if orientation(filepath.Join(e.album, o.File)) >= 5 { // turned a quarter: width and height swap
+					cfg.Width, cfg.Height = cfg.Height, cfg.Width
 				}
 				sizes[o.File] = [2]int{cfg.Width, cfg.Height}
 			}
@@ -122,19 +128,111 @@ func reducePhoto(src, dst string, widthMM float64) error {
 	if err != nil {
 		return err
 	}
+	img = upright(img, orientation(src))
 	b := img.Bounds()
-	w := int(math.Ceil(widthMM / 25.4 * printPPI))
-	if w < b.Dx() {
-		h := int(math.Round(float64(b.Dy()) * float64(w) / float64(b.Dx())))
-		small := image.NewRGBA(image.Rect(0, 0, w, h))
-		draw.CatmullRom.Scale(small, small.Bounds(), img, b, draw.Src, nil)
-		img = small
+	w, h := b.Dx(), b.Dy()
+	if px := int(math.Ceil(widthMM / 25.4 * printPPI)); px < w {
+		w, h = px, int(math.Round(float64(h)*float64(px)/float64(w)))
 	}
+	// On white, so transparent parts of a PNG do not turn black in the JPEG.
+	out := image.NewRGBA(image.Rect(0, 0, w, h))
+	draw.Draw(out, out.Bounds(), image.White, image.Point{}, draw.Src)
+	draw.CatmullRom.Scale(out, out.Bounds(), img, b, draw.Over, nil)
 	var buf bytes.Buffer
-	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 92}); err != nil {
+	if err := jpeg.Encode(&buf, out, &jpeg.Options{Quality: 92}); err != nil {
 		return err
 	}
 	return os.WriteFile(dst, buf.Bytes(), 0o644)
+}
+
+// orientation reads the EXIF orientation of a JPEG (1 = upright, 6 and 8 = a
+// quarter turn); 1 for other files or when there is none.
+// shortcut: only the APP1 segment right after SOI or APP0 is read, enough for cameras and phones.
+func orientation(path string) int {
+	f, err := os.Open(path)
+	if err != nil {
+		return 1
+	}
+	defer f.Close()
+	head := make([]byte, 64<<10)
+	n, _ := io.ReadFull(f, head)
+	head = head[:n]
+	if len(head) < 4 || head[0] != 0xFF || head[1] != 0xD8 {
+		return 1
+	}
+	for i := 2; i+4 <= len(head) && head[i] == 0xFF; {
+		size := int(binary.BigEndian.Uint16(head[i+2:]))
+		if size < 2 {
+			return 1
+		}
+		seg := head[i+4 : min(i+2+size, len(head))]
+		if head[i+1] == 0xE1 && len(seg) > 14 && string(seg[:6]) == "Exif\x00\x00" {
+			t := seg[6:]
+			var bo binary.ByteOrder = binary.BigEndian
+			if string(t[:2]) == "II" {
+				bo = binary.LittleEndian
+			}
+			ifd := int(bo.Uint32(t[4:]))
+			if ifd+2 > len(t) {
+				return 1
+			}
+			for k, e := 0, ifd+2; k < int(bo.Uint16(t[ifd:])) && e+12 <= len(t); k, e = k+1, e+12 {
+				if bo.Uint16(t[e:]) == 0x0112 {
+					if v := int(bo.Uint16(t[e+8:])); v >= 1 && v <= 8 {
+						return v
+					}
+				}
+			}
+			return 1
+		}
+		if head[i+1] == 0xDA { // image data: no EXIF before it
+			return 1
+		}
+		i += 2 + size
+	}
+	return 1
+}
+
+// upright applies an EXIF orientation. shortcut: mirrored values (2, 4, 5, 7)
+// are only turned, not mirrored; they practically never come from cameras.
+func upright(img image.Image, o int) image.Image {
+	turns := map[int]int{3: 2, 4: 2, 5: 1, 6: 1, 7: 3, 8: 3}[o] // quarter turns clockwise
+	if turns == 0 {
+		return img
+	}
+	b := img.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if turns != 2 {
+		w, h = h, w
+	}
+	out := image.NewRGBA64(image.Rect(0, 0, w, h))
+	for y := 0; y < b.Dy(); y++ {
+		for x := 0; x < b.Dx(); x++ {
+			c := img.At(b.Min.X+x, b.Min.Y+y)
+			switch turns {
+			case 1:
+				out.Set(b.Dy()-1-y, x, c)
+			case 2:
+				out.Set(b.Dx()-1-x, b.Dy()-1-y, c)
+			case 3:
+				out.Set(y, b.Dx()-1-x, c)
+			}
+		}
+	}
+	return out
+}
+
+// freePath returns path, or path with " (2)", " (3)"… before the extension
+// if a file is already there: an export never replaces an earlier one.
+func freePath(path string) string {
+	ext := filepath.Ext(path)
+	base := strings.TrimSuffix(path, ext)
+	for i := 2; ; i++ {
+		if _, err := os.Stat(path); os.IsNotExist(err) {
+			return path
+		}
+		path = fmt.Sprintf("%s (%d)%s", base, i, ext)
+	}
 }
 
 type pdfPage struct {
@@ -199,8 +297,9 @@ func (e *exporter) export(ctx context.Context, is *issue, outDir string, now tim
 	}
 
 	stamp := now.Format("2006-01-02 15.04")
-	home = filepath.Join(outDir, fmt.Sprintf("%s – a casa – %s.pdf", is.Name, stamp))
-	shop = filepath.Join(outDir, fmt.Sprintf("%s – copisteria – %s.pdf", is.Name, stamp))
+	name := strings.NewReplacer("/", "-", "\\", "-").Replace(is.Name) // the name is free text
+	home = freePath(filepath.Join(outDir, fmt.Sprintf("%s – a casa – %s.pdf", name, stamp)))
+	shop = freePath(filepath.Join(outDir, fmt.Sprintf("%s – copisteria – %s.pdf", name, stamp)))
 
 	// At home: A4 landscape faces with two final-size pages each, in booklet order.
 	// Imposed here and not with pdfcpu's booklet, which turns the pages a

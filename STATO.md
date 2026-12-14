@@ -1,5 +1,22 @@
 # Stato
 
+## Consegna 2026-12-14 (thread «Esportare i primi PDF di FotoZine») · IN ATTESA DEL SÌ
+- Stato: ramo `claude/project-thread-jxpafi`, PR aperta con il primo codice (Go 1.26). Un numero scritto a mano nel database (`prova/numero.sql`, 16 pagine) diventa i due PDF; `go test .` lo verifica. La PR aspetta l'«unisci» di Lorenzo.
+- Nasce da: «Scrivere la specifica di FotoZine 0.1»
+- Checklist:
+  - [x] Disegno delle pagine in `web/page.js` e `web/page.css` (servirà anche alla scrivania), Chromium senza finestra stampa `web/export.html` → criteri 16, 17 e 23 della SPEC coperti dai test
+  - [x] A casa: facce A4 orizzontali 16|1, 2|15 … 8|9, fronte-retro sul lato corto; il libretto lo compone la pagina stessa, non `pdfcpu booklet` (gira le pagine di un quarto o di mezzo giro e vuole un'altra impostazione della stampante) → da registrare come precisazione della 40
+  - [x] In copisteria: 16 pagine 168 × 230 mm (148 × 210 + 3 mm di abbondanza + 7 mm per i segni di taglio), TrimBox e BleedBox scritti da pdfcpu; abbondanza bianca dal lato della piega tranne dove un oggetto la passa
+  - [x] Caratteri: istanze fisse di Newsreader (ottica 11 e 30) e Instrument Sans, perché Chromium fa dei caratteri variabili dei Type 3, che le copisterie digeriscono male
+  - [x] Prova dei tempi (cloud, 4 processori): TIFF 16 bit da 133 MB ridotto in 1,5 s; 24 pagine, 40 foto da 24 MP e una scansione in 13 s (obiettivo: meno di 2 minuti)
+  - [ ] Prova dei colori su una scansione vera a 16 bit: serve un file di Lorenzo; il codice ignora il profilo colore (commento `shortcut:` in `export.go`)
+  - [ ] Prova di stampa piegata: Lorenzo stampa `/mnt/project-files/fotozine/prima-fetta/` (cartella file del progetto) e dice se le pagine tornano in ordine e allineate
+  - [ ] Tempi sul server del gruppo, quando c'è
+- Già verificato (non rileggere): un PDF con molti fogli perde il ritaglio delle foto in Chromium senza `contain: strict` sul foglio (test in `export_test.go`); pdfcpu `booklet` n=2 con A4 fa fogli verticali con le pagine girate di 90°, con A4L le facciate davanti girate di 180°.
+- Decisioni nuove: nessuna registrata. Proposte: libretto composto da Chromium (precisa la 40), caratteri in istanze fisse.
+- Proposte aperte (in attesa del sì): le due qui sopra da scrivere in docs/INTENZIONI.md; in CLAUDE.md «Stack: Go 1.26 + pagine web · Test: `go test .` · Vedere l'app: Playwright nel cloud» e togliere «Fase attuale: specifica e mockup, niente codice» e i «(da scrivere)».
+- Prossimo passo: dopo l'«unisci» e la prova di stampa, passo 2 dell'ordine di costruzione (login, Numeri, Nuovo numero, Scegli le foto e tavolo) da un thread nuovo.
+
 ## Consegna 2026-12-14 (thread «Scrivere la specifica di FotoZine 0.1»)
 - Stato: ramo main, niente codice dell'app. Specifica della 0.1 scritta e chiusa con le decisioni 37-41: la prima tappa (specifica e mockup approvati, decisione 3) è finita.
 - Nasce da: «Scrivere il DESIGN.md di FotoZine»
