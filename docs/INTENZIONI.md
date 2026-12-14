@@ -44,6 +44,7 @@ Proposta di Claude, da confermare con la lettura critica: ciò che non serve a q
 | 18 | 2026-12-14 | PDF finiti | Vanno in una cartella condivisa «Fanzine», che l'archivio di FrameClub mostra. | Il percorso si fissa all'installazione. |
 | 19 | 2026-12-14 | Linguaggio | Il server di FotoZine si scrive in Go, come FrameClub. | Lorenzo: «fotozine la stiamo facendo in go giusto?». Database, motore dei PDF e parte nel browser si decidono con la lettura critica. |
 | 20 | 2026-12-14 | Chi lavora | A un progetto condiviso lavorano tutti. Una persona può anche portare avanti cose sue, personali, sullo stesso server. | Lorenzo: «tutti nei progetti condivisi ma una persona può anche portare avanti delle sue cose personali sul server». |
+| 21 | 2026-12-14 | Lavoro in gruppo | A un numero condiviso si lavora tutti dal vivo: ognuno vede subito le modifiche e i cursori degli altri sulla stessa pagina, come in Doory. | Scelta di Lorenzo fra tre opzioni. È la parte più lunga da costruire e decide l'architettura. |
 
 ## Alternative scartate
 
@@ -57,13 +58,15 @@ Proposta di Claude, da confermare con la lettura critica: ciò che non serve a q
 | Repository privato fino alla prima versione che funziona | Lorenzo: «voglio farla pubblica». | 12 |
 | Codice in italiano come FrameClub | Altri fotografi devono poterci mettere le mani. | 10 |
 | Solo la Tela di FrameClub come aspetto | Lorenzo vuole scegliere fra quattro proposte, Tela compresa. | 13 |
+| Ognuno una doppia pagina alla volta, bloccata per gli altri | Lorenzo ha scelto il lavoro dal vivo. | 21 |
+| Uno alla volta su tutto il numero | Lorenzo ha scelto il lavoro dal vivo. | 21 |
 
 ## Aperte
 
 - **Aspetto (decisione 13).** Quale delle quattro proposte: si sceglie davanti ai mockup.
 - **Le idee raccolte prima dell'avvio non sono ancora decisioni** e passano dalla lettura critica: doppie pagine, pagine a multipli di 4, copertina e retro fissi, 6-8 modelli di pagina, foto intere salvo «al vivo», contatore degli usi di ogni foto, semaforo della risoluzione alla misura di stampa, interruttore «Guide di stampa», vista di tutte le doppie pagine con lucchetto sulle pagine approvate, un pulsante Esporta con due PDF (da leggere e libretto A4 da stampare).
 - **Motore dei PDF.** Nelle note di avvio: Typst e pdfcpu. Da confermare con la decisione d'architettura.
-- **Lavorare in più persone allo stesso numero (decisione 20): come.** a) Ognuno una doppia pagina alla volta. b) Uno alla volta su tutto il numero. c) Tutti dal vivo sulla stessa pagina. Chiesto a Lorenzo il 14/12.
+- **Come si fa il lavoro dal vivo (decisione 21).** È la decisione d'architettura che conta: che cosa tiene allineati i browser, come parlano col server, che cosa succede se due persone toccano la stessa foto, come funziona Annulla per ognuno. Da proporre con la lettura critica.
 - **Progetti personali (decisione 20): chi li vede.** Solo chi li fa, oppure tutti come il resto. Da chiedere con la lettura critica.
 - **Da dove arrivano le foto se FrameClub non c'è o non è pronto.** Cuori ed elenco (decisioni 14 e 16) vivono nell'app nuova di FrameClub, che non ha ancora codice, e un altro gruppo FrameClub non ce l'ha. a) Caricamento diretto in FotoZine come seconda strada. b) Solo l'elenco, in un formato documentato che qualunque server può esporre. c) FotoZine aspetta FrameClub. Da decidere con la lettura critica.
 
