@@ -65,6 +65,11 @@ Ciò che non serve a quel numero aspetta una versione successiva. Il taglio qui 
 | 34 | 2026-12-14 | Destinazione e taglio | Il taglio a versioni di Destinazione e il Fuori perimetro sono quelli proposti, compreso il lavoro dal vivo nella 0.1. | Supera la sospensione della 24. Lorenzo: «ok approvo», davanti ai mockup nell'aspetto scelto e alla prova guidata, che lo mostravano così. |
 | 35 | 2026-12-14 | Lucchetto | Nessun lucchetto vero: nella striscia delle pagine c'è un promemoria «Finita» che chiunque mette e toglie. | Coerente con 28. Lorenzo: «ok approvo», davanti ai mockup nell'aspetto scelto e alla prova guidata, che lo mostravano così. |
 | 36 | 2026-12-14 | Guide di stampa | La scrivania si apre con le Guide di stampa accese; un interruttore le spegne. | Lorenzo: «ok approvo», davanti ai mockup nell'aspetto scelto e alla prova guidata, che lo mostravano così. |
+| 37 | 2026-12-14 | Testi in due | Un testo lo scrive una persona alla volta: chi scrive lo tiene finché non esce; gli altri lo vedono cambiare e leggono chi sta scrivendo. Niente Yjs. | Domanda 1 della SPEC, risposta a. Precisa la 21 per i testi: sono corti e scriverci in due è raro; Yjs si può aggiungere dopo. Lorenzo: «1. a 2. a 3. a 4. a 5. a». |
+| 38 | 2026-12-14 | Ordine delle foto | Finché non ci sono i cuori, le foto di un album si vedono per data di scatto, letta dalla foto; se manca, per data del file. | Domanda 2, risposta a: un'uscita si rilegge nell'ordine in cui è stata fatta. Con i cuori vale la 14. |
+| 39 | 2026-12-14 | Autore | Finché ci sono solo le cartelle (25), FotoZine legge l'autore dal nome del file, dove FrameClub lo scrive, o dai dati della foto; se manca, lo si sceglie a mano, una volta per file, e vale in tutti i numeri. | Domanda 3, risposta a. Il formato del nome del file lo dice FrameClub. |
+| 40 | 2026-12-14 | Motore dei PDF | Il server disegna ogni pagina con lo stesso codice della scrivania, in un Chromium senza finestra; pdfcpu mette le pagine nell'ordine del libretto. Le prove della prima fetta lo confermano; se non regge, le pagine si compongono con una libreria in Go. | Domanda 4, risposta a: il testo va a capo sulle stesse parole sullo schermo e sulla carta. Costa qualche centinaio di MB sul server. |
+| 41 | 2026-12-14 | Telefono | La 0.1 si usa solo dal computer: dal telefono FotoZine dice di aprirla dal computer. | Domanda 5, risposta a: il primo numero si fa dal computer; sfogliare dal telefono arriva con l'anteprima della 0.2. |
 
 ## Alternative scartate
 
@@ -87,13 +92,17 @@ Ciò che non serve a quel numero aspetta una versione successiva. Il taglio qui 
 | Testi minimi (solo copertina e colophon) o un carattere solo in due misure | Lorenzo vuole scegliere i caratteri e mettere il testo anche fuori dalle caselle. | 27 |
 | Un curatore per numero, che chiude le doppie pagine finite ed esporta | Lorenzo vuole tutti uguali nei numeri condivisi. | 28 |
 | Per stampare serve l'ok di ognuno dentro l'app | Lorenzo vuole tutti uguali nei numeri condivisi. | 28 |
+| Scrivere in due nello stesso testo, con Yjs | Testi corti, caso raro: una libreria e un formato in più per poco. Si può aggiungere dopo. | 37 |
+| Foto in ordine di autore o di nome del file | L'ordine di scatto segue l'uscita come è andata. | 38 |
+| Autore sempre scelto a mano, o cartelle per autore in FrameClub | Lavoro a mano per ogni foto, o un cambio chiesto a FrameClub, quando il nome del file e i dati della foto lo danno già quasi sempre. | 39 |
+| Typst accanto al server per comporre le pagine | Un programma in più, e un secondo modo di disegnare le pagine diverso dallo schermo. La riserva è una libreria in Go. | 40 |
+| Sfogliare o impaginare dal telefono nella 0.1 | Non serve al primo numero; sfogliare arriva con l'anteprima della 0.2. | 41 |
 
 ## Aperte
 
-- **Come si guida il testo (decisione 27).** Proposta da vedere nei mockup: pochi caratteri adatti alla stampa, al massimo due per numero; misure già pronte; testo che si aggancia alla griglia della pagina; una misura minima sotto cui non si scende. Il mockup deve mostrare come stanno insieme il testo libero e le foto nelle caselle.
-- **Come restano allineati i browser nel lavoro dal vivo (decisione 21).** Proposta della lettura critica, non ancora confermata: il server tiene il numero in SQLite ed è l'unico che decide; ogni gesto è una piccola richiesta che il server registra e gira subito alle altre pagine aperte; se due toccano la stessa casella vince l'ultimo gesto arrivato; Yjs solo per il testo scritto in due nella stessa casella; cursori e «chi è dove» passano senza salvarsi; pagine disegnate in HTML in millimetri con JavaScript semplice, senza librerie di disegno libero. Con le caselle (26) è lavoro di settimane; il testo in qualsiasi punto (27) aggiunge caselle di testo libere, con la stessa regola.
-- **Motore dei PDF.** Proposta: il libretto lo mette in ordine pdfcpu, una libreria in Go che lo fa già (pdfcpu.io/generate/booklet); come comporre le singole pagine lo decide una prova alla prima fetta di codice, con Typst come riserva.
-- **Le altre proposte della lettura critica** (salvataggio a ogni gesto, Annulla per ognuno, segnaposto per la foto tolta, crediti degli autori, originali mai toccati, telefono solo per sfogliare, prove da fare alla prima fetta) entrano nella specifica marcate «proposta». Il file della lettura critica sta nella cartella dei file del progetto, fuori dal repository perché cita materiale privato.
+- **Come si guida il testo (decisione 27).** Chiusa dai mockup approvati (33): due caratteri, tre misure pronte, aggancio come le foto; i dettagli sono nella SPEC, sezione 6.
+- **Come restano allineati i browser nel lavoro dal vivo (decisione 21).** Il testo lo decide la 37; il resto (server che decide, gesti piccoli, vince l'ultimo gesto, cursori che non si salvano, pagine in HTML in millimetri) è nella SPEC, sezioni 7 e 10, marcato «proposta».
+- **Le proposte della SPEC.** Le scelte che la SPEC marca «proposta» valgono finché Lorenzo non dice altro.
 
 ## Nebbia
 
