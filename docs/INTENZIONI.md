@@ -59,6 +59,7 @@ Ciò che non serve a quel numero aspetta una versione successiva. Il taglio qui 
 | 28 | 2026-12-14 | Chi decide sul numero | In un numero condiviso sono tutti uguali: chiunque cambia tutto ed esporta, senza curatore. In un progetto personale decide chi lo fa. | Domanda 5. Lorenzo: «a (ovviamente per i progetti personali si è da soli quindi se stessi decide cosa fare)». Coerente con 22. |
 | 29 | 2026-12-14 | Forma della pagina | Nella prima versione foto e testi si mettono liberi sulla pagina: si spostano e si ridimensionano ovunque, con guide e calamita della griglia. I modelli a caselle restano solo come punti di partenza. | Supera 26. Lorenzo: «il core dell'app sarà la libertà e la capacità di avere un ambiente grafico visivo per spostare ed impaginare le fotografie /scritte, appena queste sono state selezionate»; poi «Sì, liberi da subito». |
 | 30 | 2026-12-14 | Impostazioni del numero | Nome, pagine, chi ci lavora e album si scelgono in una sola schermata; scelte le foto, si va subito alla scrivania. | Lorenzo sulla prova guidata: «tutte queste impostazioni possono essere fatte in una sola schermata». |
+| 31 | 2026-12-14 | Aspetto | La Tela di FrameClub, con il contrasto più morbido della proposta «Mostra»: fondo meno bianco, testo e superfici meno staccati. | Scelta davanti ai mockup fra quattro proposte (13). Lorenzo: «allora dico tela di frameclub, con il contrasto ridotto di Mostra». |
 
 ## Alternative scartate
 

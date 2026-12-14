@@ -1,21 +1,23 @@
 # Stato
 
-## Consegna 2026-12-14 (thread «Disegnare i mockup di FotoZine») · IN ATTESA DEL SÌ
-- Stato: ramo main, niente codice. Passo 3 del piano: mockup in quattro aspetti fatti, si aspetta la scelta di Lorenzo.
+## Consegna 2026-12-14 (thread «Disegnare i mockup di FotoZine»)
+- Stato: ramo main, niente codice. Passo 3 del piano: mockup fatti, aspetto scelto (decisione 31: Tela con il contrasto morbido di «Mostra»).
 - Nasce da: «Disegnare percorso e mockup di FotoZine»
 - Checklist:
   - [x] Giudizi di Lorenzo sulla prova guidata («non mi sento guidato»; «tutte queste impostazioni possono essere fatte in una sola schermata, il core dell'app sarà la libertà») → decisioni 29 (foto e testi liberi già nella 0.1, supera la 26) e 30 (impostazioni in una schermata) in docs/INTENZIONI.md; docs/PERCORSO.md allineato (schermata «Nuovo numero» unica, scrivania libera).
   - [x] PRODUCT.md (riassunto per le skill di grafica, rimanda alle decisioni)
   - [x] Mockup, sei schermate (Numeri, Nuovo numero, Scegli le foto, Scrivania con foto, Scrivania con testo, Esporta) in quattro aspetti: Blu di stampa, Banco scuro, Mostra, Tela di FrameClub. Tavola con la Tela (privata): https://claude.ai/artifact/8R837wmJVHkzvF6GwRchU2; copia e sorgenti in `fotozine/mockup-2026-12-14/` nella cartella file del progetto (`sorgenti/build.py` rifà tutto). Nel repository, pubblico, solo i tre aspetti senza Tela: docs/mockup/aspetto-2026-12-14/index.html. Controllo: screenshot a 1280×800, nessun elemento fuori schermata, caratteri caricati.
-  - [ ] Scelta di Lorenzo: quale aspetto; taglio della 0.1 e Fuori perimetro (24); lucchetto (mostrato come promemoria «Finita» nella striscia delle pagine, 28); Guide di stampa accese o spente all'apertura
+  - [x] Aspetto → decisione 31
+  - [ ] Ancora da Lorenzo, davanti ai mockup: taglio della 0.1 e Fuori perimetro (24); lucchetto (promemoria «Finita» nella striscia delle pagine, 28); Guide di stampa accese o spente all'apertura
   - [ ] Story map e prova guidata da rifare dal PERCORSO.md nuovo (skill disegnare-app)
   - [ ] DESIGN.md dell'aspetto scelto, poi docs/SPEC.md e rilettura a occhi freschi
   - [ ] Passo 4, prima fetta di codice, solo dopo specifica e mockup approvati
 - Già verificato (non rileggere): regole della Tela = `server/docs/frameclub/DESIGN.md` nel repository FrameClub (privato), stessa fonte della cartella sul Mac → valori nella tavola; Lorenzo per FrameClub ha scartato pellicola, provini, matita rossa e carta → nessuno dei tre aspetti nuovi li usa.
-- Decisioni nuove: 29 e 30 in docs/INTENZIONI.md
+- Decisioni nuove: 29, 30 e 31 in docs/INTENZIONI.md
 - Proposte aperte (in attesa del sì): in CLAUDE.md togliere «(da scrivere)» accanto a docs/PERCORSO.md.
 - Da fare sul Mac mini: aggiornare la nota del Cervello `Progetti/App Fanzine.md` con decisioni 24-30, percorso e mockup (da questo thread non c'era la cartella).
-- Prossimo passo: con la scelta di Lorenzo, DESIGN.md dell'aspetto scelto (direzione-visiva, impeccable) e prova guidata rifatta, da un thread nuovo.
+- Prossimo passo, da un thread nuovo: DESIGN.md della Tela per FotoZine con il contrasto di «Mostra» (valori di partenza: `.L-tela` e `.L-mostra` in `sorgenti/looks.css` dei mockup; skill direzione-visiva e impeccable), mockup rifatti in quell'aspetto, poi prova guidata dal PERCORSO.md nuovo. Prima serve il sì di Lorenzo sulla domanda aperta qui sotto.
+- Proposta aperta: le regole della Tela che FotoZine usa entrano nel repository pubblico come DESIGN.md (il codice le mostrerà comunque); restano fuori le parti solo di FrameClub. Va superata la riga di CLAUDE.md sulla Tela privata.
 
 ## Consegna 2026-12-14 (thread «Disegnare percorso e mockup di FotoZine»)
 - Stato: ramo main, niente codice. Passo 3 del piano: percorso scritto, mockup da fare.
