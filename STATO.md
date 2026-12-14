@@ -1,14 +1,15 @@
 # Stato
 
 ## Consegna 2026-12-14 (thread «Codice: login, numeri e scelta delle foto») · IN CORSO
-- Stato: ramo `claude/project-thread-lcup6s`, passo 2 dell'ordine di costruzione (SPEC, sezione 11): login del club, I tuoi numeri, Nuovo numero, Scegli le foto e tavolo. Riparte dal ramo `claude/project-thread-1ox3ys` del thread su Opus (interrotto), di cui ha tenuto il codice dietro le quinte e tolto il file binario `fotozine`. Nessuna PR ancora.
+- Stato: ramo `claude/project-thread-lcup6s`, passo 2 dell'ordine di costruzione (SPEC, sezione 11): login del club, I tuoi numeri, Nuovo numero, Scegli le foto e tavolo. Riparte dal ramo `claude/project-thread-1ox3ys` del thread su Opus (interrotto), di cui ha tenuto il codice dietro le quinte e tolto il file binario `fotozine`. PR aperta, aspetta l'«unisci» di Lorenzo.
 - Nasce da: «Costruire login e scelta delle foto di FotoZine» (interrotto)
 - Checklist:
   - [x] Pagine in `web/app.html`, `web/app.css`, `web/app.js` (aspetto di DESIGN.md e dei mockup approvati); `go test .` con finto login del club (OIDC con PKCE), criteri 1-4 e 20, e la parte del 21 che sta sul tavolo («Foto mancante»)
   - [x] Autore (39): dal nome del file «Anna Rossi 12.jpg» (così li scrive FrameClub dopo il voto, `home/foto.go` `svelaNomi`), poi dal campo Artist della foto, poi a mano una volta per file (tabella `author`)
   - [x] Lingue: struttura sotto
-  - [ ] Screenshot a 1280×800 e giro con i dati del caso peggiore (break-ui)
-  - [ ] Revisione in contesto pulito, PR, «unisci» di Lorenzo
+  - [x] Screenshot a 1280×800 (italiano e inglese), zoom 200 %, 390 px, tastiera, e giro con i dati del caso peggiore (break-ui)
+  - [x] Revisione in contesto pulito: cinque revisori (sicurezza, correttezza e dati, aderenza a SPEC e disegno, interfaccia e lingue, prove) e un controllore per ciascuno che cercava di smentire. Corretto: foto che dichiara miliardi di pixel (`maxPixels`, rifiutata), ritorno dal login dopo un riavvio (rifaceva `discover`), riga di log con ritorni a capo, autore scelto a mano riscrivibile da chiunque, data dell'album tirata indietro da uno screenshot senza data di scatto, togliere dal tavolo una foto già tolta da un altro (ora non è un errore), fuoco della tastiera invisibile su pagine/album/foto scelte, fuoco perso dopo ogni clic sulla foto, nomi accessibili di finestre e foto, avviso «apri dal computer» sotto 700 px (SPEC 1, decisione 41). Prove nuove in `review_test.go` (percorsi fuori cartella con file vero, stessa foto in due numeri, sessione scaduta e uscita, flag dei cookie, foto enorme, orientamento, data album) con mutazioni per controllare che falliscano davvero.
+  - [ ] «Unisci» di Lorenzo
 - Decisioni di Lorenzo su questo passo (14/12): 1a Impagina ed Esporta restano spenti nella barra finché non c'è la scrivania; 2a il nome del numero diventa il titolo in copertina già alla creazione; 3b le lingue dal primo giorno.
 - **Lingue (per chi scrive altre pagine).** Una sola struttura, nata nel thread «esporta, colophon e lingue» (`i18n.go`, `web/i18n/it.json`, `en.json`, segnaposto `{nome}`) e completata qui (`lang.go`, `web/i18n.js`).
   - File: `web/i18n/it.json` e `en.json`, chiavi piatte con punto (`issues.title`); stesse chiavi nei due, stessi segnaposto. Un conteggio ha due chiavi, `chiave.one` e `chiave.other`, con `{n}`.
@@ -19,7 +20,9 @@
   - `TestLanguages` controlla che i due file abbiano le stesse chiavi e segnaposto e che ogni chiave usata in pagine, Go e script esista. Prefissi miei: `common`, `issues`, `new`, `choose`, `author`, `remove`, `out`, `err`, `date`, `changed`, `*_n`, `monthshort`.
 - **Dati: cosa ho aggiunto** (per non scontrarci con scrivania ed esporta). Tabelle `issue_album`, `tray` (le foto del tavolo, per numero), `author` (file, name: uguale a quella del thread esporta), `person`, `session`; in `issue` le colonne `owner` (NULL = del gruppo, altrimenti l'`sub` del login), `created_by`, `created_at`, `changed_at`. Ho cambiato `object` solo nel vincolo: nessuna colonna nuova. Alla creazione del numero nascono le doppie e un testo (il nome) sul lato destro della doppia 0, a x 158 y 20 larga 128 mm, Newsreader 30.
 - **Per le altre pagine:** `s.who(r)` dà chi è entrato; `s.mayView(r, id)` dice se può vedere il numero (`errNoLogin`, `errNoIssue`: quest'ultimo anche per un numero personale di un altro); `s.issueFor(w, r, me)` fa lo stesso e risponde al browser. Le foto si leggono da `albums` (`list`, `photo`, `valid`, `thumbnail`): `valid(file)` è il solo varco per i percorsi e dice false per una foto sparita (criterio 21).
-- Prossimo passo: screenshot, revisione, PR.
+- **Scorciatoie dichiarate** (commenti `shortcut:` nel codice): niente Annulla per il tavolo; un autore a mano non si cambia più (se serve, va chiesto a chi tiene il server); un nome di file con spazio come «DSC 0012.jpg» si legge come autore; salvare un autore ricarica la pagina (perde la posizione); niente conteggio «N persone ci lavorano ora»; album e pagine di un numero non si cambiano dopo la creazione («Tutto si può cambiare anche dopo» arriva con le impostazioni del numero); «Sta in N pagine» conta gli oggetti foto.
+- **Non rivisto / limiti noti:** `exif.go` e `meta.go` (thread esporta) leggono le stesse cose: dopo l'unione della PR di quel thread va tenuto uno solo; `album.go` e `exif.go` possono dare conflitti di unione con quel ramo. Peso di una foto: oltre 300 milioni di pixel è rifiutata.
+- Prossimo passo: «unisci» di Lorenzo; poi la scrivania (passo 3) usa `s.who`, `s.issueFor` e `albums`.
 
 ## Consegna 2026-12-14 (thread «Esportare i primi PDF di FotoZine») · IN CORSO
 - Stato: ramo `claude/project-thread-jxpafi`, PR 20 aperta con il primo codice (Go 1.26). Un numero scritto a mano nel database (`prova/numero.sql`, 16 pagine) diventa i due PDF; `go test .` lo verifica. La PR aspetta l'«unisci» di Lorenzo.

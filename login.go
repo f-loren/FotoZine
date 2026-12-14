@@ -131,8 +131,13 @@ func (s *server) loginReturn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if e := q.Get("error"); e != "" {
-		log.Printf("login: provider says %s: %s", e, q.Get("error_description"))
+		log.Printf("login: provider says %q: %q", e, q.Get("error_description"))
 		s.fail(w, r, http.StatusUnauthorized, "err.login_failed")
+		return
+	}
+	if err := s.oidc.discover(); err != nil { // the server may have restarted since /accesso
+		log.Printf("login: %v", err)
+		s.fail(w, r, http.StatusBadGateway, "err.login_down")
 		return
 	}
 	sub, name, err := s.oidc.user(q.Get("code"), verifier)

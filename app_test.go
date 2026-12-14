@@ -489,8 +489,9 @@ func TestTray(t *testing.T) {
 	if objs != 0 {
 		t.Errorf("%d photos stay on the pages", objs)
 	}
-	if code, _ := toggle("0"); code != http.StatusBadRequest {
-		t.Errorf("taking off a photo that is not there: %d", code)
+	// Someone else took it off a moment ago: not an error, the page just catches up.
+	if code, body := toggle("0"); code != 200 || body != `{"tray":0}` {
+		t.Errorf("taking off a photo that is already off: %d %s", code, body)
 	}
 	// Without the script a click is a form: it comes back to the page.
 	code, _, h := b.post("/numero/"+id+"/tavolo", url.Values{"file": {file}, "on": {"1"}, "album": {alb}})
@@ -562,10 +563,13 @@ func TestOrderAndAuthor(t *testing.T) {
 	if _, page = b.get("/numero/" + other + "/foto"); !strings.Contains(page, `<b title="Dario Gialli">Dario Gialli</b>`) || strings.Contains(page, "Senza autore") {
 		t.Errorf("the author by hand is not in the other issue")
 	}
-	for _, bad := range [][2]string{{alb + "/13.jpg", "Un altro"}, {alb + "/14.jpg", ""}, {alb + "/14.jpg", strings.Repeat("x", 81)}, {"../x.jpg", "Eve"}, {"2026-12-01 Finestre/Carlo Neri 3.jpg", "Eve"}} {
+	for _, bad := range [][2]string{{alb + "/13.jpg", "Un altro"}, {alb + "/14.jpg", "Mallory"}, {alb + "/14.jpg", ""}, {alb + "/14.jpg", strings.Repeat("x", 81)}, {"../x.jpg", "Eve"}, {"2026-12-01 Finestre/Carlo Neri 3.jpg", "Eve"}} {
 		if code := set(id, bad[0], bad[1]); code != http.StatusBadRequest {
 			t.Errorf("author %q for %q accepted: %d", bad[1], bad[0], code)
 		}
+	}
+	if _, page = b.get("/numero/" + id + "/foto"); !strings.Contains(page, "Dario Gialli") || strings.Contains(page, "Mallory") {
+		t.Errorf("a name chosen by hand was overwritten")
 	}
 }
 

@@ -25,7 +25,11 @@ type albumPhoto struct {
 	Author string    // from the file name or the photo's own data (39); "" when neither says it
 	size   int64
 	mod    time.Time
+	dated  bool // Taken comes from the photo's own data, not from the file date
 }
+
+// maxPixels is the most a photo may declare (a 100 MP scan fits; a file made to eat memory does not).
+const maxPixels = 300_000_000
 
 type album struct {
 	Name   string    // the folder
@@ -82,10 +86,20 @@ func (a *albums) list() ([]album, error) {
 			}
 			return strings.Compare(x.Path, y.Path)
 		})
-		if len(al.Photos) > 0 {
-			al.Date = al.Photos[0].Taken
-		} else if fi, err := d.Info(); err == nil {
-			al.Date = fi.ModTime()
+		// SPEC 4: the album date is its oldest shot date; a file without one (a screenshot)
+		// must not pull it back, so without any shot date the folder date counts.
+		for _, p := range al.Photos {
+			if p.dated {
+				al.Date = p.Taken
+				break
+			}
+		}
+		if al.Date.IsZero() {
+			if t, err := time.Parse("2006-01-02", d.Name()[:min(10, len(d.Name()))]); err == nil {
+				al.Date = t // FrameClub writes the day in the folder name
+			} else if fi, err := d.Info(); err == nil {
+				al.Date = fi.ModTime()
+			}
 		}
 		out = append(out, al)
 	}
@@ -131,7 +145,9 @@ func (a *albums) photo(rel string) (albumPhoto, bool) {
 	}
 	p = albumPhoto{Path: rel, size: fi.Size(), mod: fi.ModTime()}
 	if f, err := os.Open(full); err == nil {
-		if cfg, _, err := image.DecodeConfig(f); err == nil {
+		// A file that declares more than maxPixels is skipped: decoding it for a
+		// thumbnail would need gigabytes and could take the server down.
+		if cfg, _, err := image.DecodeConfig(f); err == nil && int64(cfg.Width)*int64(cfg.Height) <= maxPixels {
 			p.W, p.H = cfg.Width, cfg.Height
 		}
 		f.Close()
@@ -140,7 +156,7 @@ func (a *albums) photo(rel string) (albumPhoto, bool) {
 	if tags.orient >= 5 { // turned a quarter: width and height swap
 		p.W, p.H = p.H, p.W
 	}
-	p.Taken = tags.taken
+	p.Taken, p.dated = tags.taken, !tags.taken.IsZero()
 	if p.Author = authorFromName(rel); p.Author == "" {
 		p.Author = strings.TrimSpace(tags.artist)
 	}

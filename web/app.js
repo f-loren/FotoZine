@@ -37,7 +37,8 @@ if (main) {
     if (!f.matches('.tw form')) return;
     e.preventDefault();
     const btn = one('.th', f);
-    btn.disabled = true;
+    if (btn.getAttribute('aria-busy')) return; // a disabled button would drop keyboard focus
+    btn.setAttribute('aria-busy', 'true');
     try {
       let res = await post(f);
       if (res.status === 409) { // the photo is in the pages: ask before taking it off them too
@@ -55,7 +56,8 @@ if (main) {
     } catch {
       f.submit(); // the server answers with a whole page
     } finally {
-      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      btn.focus({ preventScroll: true });
     }
   });
 

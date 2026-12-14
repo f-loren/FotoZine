@@ -1,7 +1,7 @@
 {{define "top"}}<!doctype html>
 <html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.}} · FotoZine</title>
-<link rel="stylesheet" href="/web/app.css"><script src="/web/i18n.js" defer></script><script src="/web/app.js" defer></script></head><body>{{end}}
+<link rel="stylesheet" href="/web/app.css"><script src="/web/i18n.js" defer></script><script src="/web/app.js" defer></script></head><body><p class="phone" role="note">{{t "common.phone"}}</p>{{end}}
 
 {{define "person"}}<div class="me"><span class="av" title="{{.Name}}">{{.Initials}}</span>
 <form method="post" action="/lingua"><button class="btn ghost" name="lang" value="{{otherLang}}" type="submit" lang="{{otherLang}}" title="{{t "lang.menu"}}">{{t (print "lang." otherLang)}}</button></form>
@@ -60,21 +60,21 @@
 {{range .Missing}}<div class="gone"><span>{{icon "warn"}} {{t "choose.missing" "file" .Name}}{{if .Used}}{{t "choose.missing_used" "pages" (tn "pages_n" .Used)}}{{end}}</span>
 <form method="post" action="/numero/{{$.ID}}/tavolo"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="0"><input type="hidden" name="confirm" value="1"><button class="btn" type="submit">{{t "choose.remove_missing"}}</button></form></div>{{end}}{{end}}
 {{if .NoAlbums}}<p class="empty">{{t "choose.no_albums"}}</p>{{end}}
-{{if .Chips}}<div class="tools">{{range .Chips}}<a class="chip{{if .On}} on{{end}}" href="{{.Href}}">{{.Label}}</a>{{end}}<span class="chip ord">{{t "choose.order"}}</span></div>{{end}}
+{{if .Chips}}<div class="tools">{{range .Chips}}<a class="chip{{if .On}} on{{end}}" href="{{.Href}}"{{if .On}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}<span class="chip ord">{{t "choose.order"}}</span></div>{{end}}
 {{range .Sections}}<h2 class="h3">{{.Title}}</h2>
 {{if not .Photos}}<p class="note">{{t "choose.no_photos"}}</p>{{end}}
 <div class="grid">{{range .Photos}}<figure class="tw{{if .On}} on{{end}}">
 <form method="post" action="/numero/{{$.ID}}/tavolo"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><input type="hidden" name="album" value="{{$.Only}}">
-<button class="th" type="submit" aria-pressed="{{if .On}}true{{else}}false{{end}}" aria-label="{{.Name}}"><img src="{{thumb .Path}}" alt="" loading="lazy" width="400" height="267">
+<button class="th" type="submit" aria-pressed="{{if .On}}true{{else}}false{{end}}"><span class="vh">{{.Name}}</span><img src="{{thumb .Path}}" alt="" loading="lazy" width="400" height="267">
 <span class="chk">{{icon "check"}}</span>{{if .Used}}<span class="cnt">{{tn "choose.used" .Used}}</span>{{end}}</button></form>
-<figcaption class="cap">{{if .Author}}<b title="{{.Author}}">{{.Author}}</b>{{else}}<button type="button" data-author="{{.Path}}">{{t "choose.no_author"}}</button>{{end}}<span class="when">{{.Date}}</span></figcaption></figure>{{end}}</div>{{end}}
+<figcaption class="cap">{{if .Author}}<b title="{{.Author}}">{{.Author}}</b>{{else}}<button type="button" data-author="{{.Path}}">{{t "choose.no_author"}}<span class="vh"> · {{.Name}}</span></button>{{end}}<span class="when">{{.Date}}</span></figcaption></figure>{{end}}</div>{{end}}
 </main>
-<dialog id="autore"><form method="post" action="/numero/{{.ID}}/autore"><h2>{{t "author.title"}}</h2>
+<dialog id="autore" aria-labelledby="autore-t"><form method="post" action="/numero/{{.ID}}/autore"><h2 id="autore-t">{{t "author.title"}}</h2>
 <p class="note">{{t "author.note"}}</p>
 <input type="hidden" name="file" value=""><input type="hidden" name="album" value="{{.Only}}">
 <input type="text" name="name" list="persone" maxlength="80" required autocomplete="off" aria-label="{{t "author.label"}}"><datalist id="persone">{{range .People}}<option value="{{.}}">{{end}}</datalist>
 <div class="acts"><button class="btn ghost" type="button" data-close>{{t "common.cancel"}}</button><button class="btn pri" type="submit">{{t "common.save"}}</button></div></form></dialog>
-<dialog id="togli"><form method="dialog"><h2>{{t "remove.title"}}</h2><p id="togli-t"></p>
+<dialog id="togli" aria-labelledby="togli-h"><form method="dialog"><h2 id="togli-h">{{t "remove.title"}}</h2><p id="togli-t"></p>
 <div class="acts"><button class="btn ghost" value="no">{{t "common.cancel"}}</button><button class="btn pri" value="si">{{t "remove.confirm"}}</button></div></form></dialog>
 </body></html>{{end}}
 

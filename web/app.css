@@ -27,6 +27,8 @@ svg { width: 18px; height: 18px; flex: none; }
 ::selection { background: var(--giallo); color: var(--inchiostro); }
 :focus-visible { outline: 3px solid var(--inchiostro); outline-offset: 2px; }
 .vh { position: absolute; opacity: 0; width: 1px; height: 1px; }
+label:has(> .vh:focus-visible) { outline: 3px solid var(--inchiostro); outline-offset: 2px; }
+.phone { display: none; margin: 0; padding: 10px 20px; background: var(--avviso-velo); color: var(--avviso-testo); font-size: 14px; }
 
 /* barra: due pillole che galleggiano sulla tela */
 .bar { position: sticky; top: 0; z-index: 5; min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 9px 20px; pointer-events: none; }
@@ -139,6 +141,7 @@ legend.lbl { margin-bottom: 8px; }
 .th { position: relative; display: block; width: 100%; aspect-ratio: 3/2; padding: 0; border: 0; border-radius: var(--miniatura-angolo); overflow: hidden; background: #2a2a2a; cursor: pointer; }
 .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tw.on .th { outline: 3px solid var(--inchiostro); outline-offset: 2px; }
+.tw .th:focus-visible { outline: 3px dashed var(--inchiostro); outline-offset: 5px; }
 .chk { position: absolute; left: 6px; top: 6px; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.88); border: 1.5px solid rgba(0,0,0,.3); display: grid; place-items: center; color: #fff; }
 .chk svg { width: 13px; height: 13px; opacity: 0; }
 .tw.on .chk { background: var(--inchiostro); border-color: #fff; }
@@ -152,7 +155,7 @@ legend.lbl { margin-bottom: 8px; }
 .gone span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 /* finestre e avvisi */
-dialog { border: 0; padding: 24px; width: min(440px, calc(100vw - 32px)); border-radius: 26px; background: var(--superficie); color: var(--inchiostro); box-shadow: var(--galleggiante), 0 30px 80px rgba(40,30,20,.18); }
+dialog { border: 0; padding: 22px; width: min(440px, calc(100vw - 32px)); border-radius: 26px; background: var(--superficie); color: var(--inchiostro); box-shadow: var(--galleggiante), 0 30px 80px rgba(40,30,20,.18); }
 dialog::backdrop { background: rgba(0,0,0,.18); }
 dialog h2 { font-weight: 500; font-size: 19px; margin-bottom: 8px; }
 dialog form { margin: 0; }
@@ -163,5 +166,6 @@ dialog input[type=text] { width: 100%; height: 40px; margin-top: 12px; padding: 
 .center .empty { text-align: left; }
 .center .acts { margin-top: 18px; }
 .msg { color: var(--errore); font-weight: 500; }
+@media (max-width: 700px) { .phone { display: block; } }
 @media (max-width: 1100px) { .setup { grid-template-columns: minmax(0, 1fr); } .grp.mid { display: none; } }
 @media (prefers-reduced-motion: no-preference) { .btn, .chip, .issue { transition: background-color .15s ease-out, box-shadow .15s ease-out; } }

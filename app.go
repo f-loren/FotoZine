@@ -557,10 +557,9 @@ func (s *server) toggleTray(w http.ResponseWriter, r *http.Request, me person) {
 			s.fail(w, r, http.StatusBadRequest, "err.not_in_issue")
 			return
 		}
-	} else if !inTray { // a photo that is gone from the folder can still leave the tray
-		s.fail(w, r, http.StatusBadRequest, "err.not_on_tray")
-		return
 	}
+	// Taking off a photo that is not on the tray (someone else just did) is not an error: it
+	// falls through, deletes nothing and answers with the current count.
 	var n int // times the photo is in the pages
 	if !on {
 		if err := s.db.QueryRow(`SELECT count(*) FROM object o JOIN spread sp ON sp.id = o.spread_id
@@ -636,7 +635,13 @@ func (s *server) setAuthor(w http.ResponseWriter, r *http.Request, me person) {
 		s.fail(w, r, http.StatusBadRequest, "err.not_in_issue")
 		return
 	}
-	if p, _ := s.albums.photo(file); p.Author != "" {
+	// shortcut: a name chosen by hand cannot be changed here; whoever keeps the server edits the author table.
+	var chosen bool // one choice per file, valid in all issues (39)
+	if err := s.db.QueryRow(`SELECT count(*) > 0 FROM author WHERE file = ?`, file).Scan(&chosen); err != nil {
+		s.error(w, r, err)
+		return
+	}
+	if p, _ := s.albums.photo(file); p.Author != "" || chosen {
 		s.fail(w, r, http.StatusBadRequest, "err.author_set")
 		return
 	}
@@ -644,7 +649,7 @@ func (s *server) setAuthor(w http.ResponseWriter, r *http.Request, me person) {
 		s.fail(w, r, http.StatusBadRequest, "err.author_name")
 		return
 	}
-	if _, err := s.db.Exec(`INSERT INTO author (file, name) VALUES (?, ?) ON CONFLICT(file) DO UPDATE SET name = excluded.name`, file, name); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO author (file, name) VALUES (?, ?) ON CONFLICT(file) DO NOTHING`, file, name); err != nil {
 		s.error(w, r, err)
 		return
 	}
@@ -660,7 +665,7 @@ func (s *server) thumbnail(w http.ResponseWriter, r *http.Request, me person) {
 	p, err := s.albums.thumbnail(f)
 	if err != nil {
 		log.Printf("thumbnail %s: %v", f, err)
-		http.Error(w, "anteprima non riuscita", http.StatusInternalServerError)
+		s.fail(w, r, http.StatusInternalServerError, "err.thumb")
 		return
 	}
 	w.Header().Set("Cache-Control", "private, max-age=86400")
