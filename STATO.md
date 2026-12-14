@@ -1,5 +1,19 @@
 # Stato
 
+## Consegna 2026-12-14 (thread «Disegnare percorso e mockup di FotoZine»)
+- Stato: ramo main, niente codice. Passo 3 del piano: percorso scritto, mockup da fare.
+- Nasce da: «Registrare le risposte della lettura critica»
+- Checklist:
+  - [x] docs/PERCORSO.md (skill disegnare-app): 12 passi da «Entra con il login del club» a «In copisteria», 7 schermate, 15 decisioni citate; story map con zero avvisi. Story map e prova guidata pubblicate come artefatti privati: https://claude.ai/artifact/JtpsAWvLaxQRgLeCkywXsB e https://claude.ai/artifact/V8zWyt5C8nSxjHAU2YHaNQ (si rifanno con `python3 strumento-disegno-app/sorgenti/build.py --percorso docs/PERCORSO.md`)
+  - [ ] Parere di Lorenzo sul percorso (che cosa torna e che cosa no); le sette righe «aperto» del percorso
+  - [ ] Passo 3, mockup in quattro proposte d'aspetto (decisione 13), dalle schermate del percorso. Devono mostrare: testo libero accanto alle foto nelle caselle e come si guida (27), lucchetto sì o no (28), interruttore «Guide di stampa». Davanti ai mockup Lorenzo giudica taglio e Fuori perimetro (24). Regole della Tela sul Mac mini in `App FotoZine/da-frameclub-tecnico/tela/`.
+  - [ ] docs/SPEC.md e rilettura a occhi freschi, dopo i mockup
+  - [ ] Passo 4, prima fetta di codice, solo dopo specifica e mockup approvati
+- Già verificato (non rileggere): decisioni 1-28 e Aperte di docs/INTENZIONI.md → tutte riportate nel percorso; risposte dell'intervista (memoria del progetto) → righe «dici».
+- Decisioni nuove: nessuna. Nel percorso sono proposte, non decisioni: ordine delle foto senza cuori, controllo prima di esportare, Guide di stampa, misura minima del testo.
+- Proposte aperte (in attesa del sì): in CLAUDE.md togliere «(da scrivere)» accanto a docs/PERCORSO.md.
+- Prossimo passo: mockup, da un thread nuovo (questo si chiude per contesto): skill direzione-visiva, impeccable, frontend-design, partendo dalle schermate di docs/PERCORSO.md.
+
 ## Consegna 2026-12-14 (thread «Registrare le risposte della lettura critica»)
 - Stato: ramo main, niente codice. Passo 2 del piano: risposte di Lorenzo alla lettura critica registrate.
 - Nasce da: «Lettura critica di FotoZine»
