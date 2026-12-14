@@ -18,7 +18,13 @@ In una frase (lettura di Claude, da confermare): un piccolo gruppo di fotografi 
 
 Quando l'analisi è finita esistono la specifica della prima versione (`docs/SPEC.md`) e i mockup approvati da Lorenzo (decisione 3). La prima versione deve bastare a fare il primo numero vero di FrameClub, dalle foto al libretto stampato (decisione 6).
 
-Proposta di Claude, da confermare con la lettura critica: ciò che non serve a quel numero aspetta una versione successiva.
+Ciò che non serve a quel numero aspetta una versione successiva. Il taglio qui sotto è la proposta della lettura critica del 14/12, già adattata alle decisioni 25-28: resta proposta finché Lorenzo non lo giudica davanti ai mockup (decisione 24).
+
+- **0.1, il primo numero di FrameClub.** Login del club; numeri condivisi e personali (20, 22). Foto dalla cartella degli album (25); tavolo delle foto del numero, con quante volte è usata ogni foto. A5 verticale, da 8 a 24 pagine a multipli di 4, copertina e retro al loro posto. Sei-otto modelli a caselle (26): una foto con margine, una al vivo, foto piccola, pagina bianca, due foto, doppia pagina al vivo, testo, colophon. Foto intera di base, spostata e ingrandita dentro la casella, con il semaforo della risoluzione alla misura di stampa. Vista di tutte le doppie pagine, con la piega e la doppia pagina centrale segnate. Dal vivo: cambi subito, chi c'è, cursori, Annulla per ognuno (21). Testi secondo la 27. Esporta: libretto A4 per casa e pagine in ordine con abbondanza per copisteria e lettura, nella cartella «Fanzine» (18, 23). Italiano e inglese (10).
+- **0.2, dopo il primo numero.** Cuori ed elenco di FrameClub (14, 16), appena FrameClub li ha; se arrivano prima salgono nella 0.1. Foglio di prova del fronte-retro, bozza a risparmio d'inchiostro, copertina esportata a parte. Commenti su una doppia pagina; anteprima da sfogliare con la piega.
+- **0.3.** Altri formati (A5 orizzontale, quadrato, foglio unico da 8 pagine), stili pronti, più modelli. Caricamento diretto, per i gruppi che non hanno una cartella sul server.
+- **Dopo la 0.1, versione da scegliere.** Modalità libera per poche pagine (26).
+- **Più avanti.** Uso da soli nel browser senza account; stampa Risograph; correzione dello scorrimento delle pagine interne; aiuti per le foto scure; barra del ritmo.
 
 ## Decisioni
 
@@ -47,6 +53,11 @@ Proposta di Claude, da confermare con la lettura critica: ciò che non serve a q
 | 21 | 2026-12-14 | Lavoro in gruppo | A un numero condiviso si lavora tutti dal vivo: ognuno vede subito le modifiche e i cursori degli altri sulla stessa pagina, come in Doory. | Scelta di Lorenzo fra tre opzioni. È la parte più lunga da costruire e decide l'architettura. |
 | 22 | 2026-12-14 | Progetti personali | Un progetto personale lo vede solo chi lo fa. Può condividerlo o spostarlo nel gruppo quando vuole. | Scelta di Lorenzo per tutte le cose personali sul server di FrameClub, riportata dal progetto FrameClub. |
 | 23 | 2026-12-14 | Stampa | Un numero si stampa a casa o in copisteria. L'esportazione deve servire tutte e due. | Lorenzo: «Casa/copisteria». |
+| 24 | 2026-12-14 | Destinazione e taglio | Il taglio a versioni proposto con la lettura critica Lorenzo lo giudica davanti ai mockup. Fino ad allora taglio e Fuori perimetro restano proposte. | Domanda 1 della lettura critica, «con il taglio che trovi nel file». Lorenzo: «mockup». |
+| 25 | 2026-12-14 | Foto senza FrameClub | Finché FrameClub non ha cuori ed elenco (14, 16), FotoZine legge le foto dalla cartella degli album condivisi sul server, in sola lettura, senza copiarle. Cuori ed elenco si aggiungono quando ci sono. | Domanda 2, risposta a. |
+| 26 | 2026-12-14 | Forma della pagina | Nella prima versione le pagine si fanno con modelli a caselle: la foto si sposta e si ingrandisce dentro la sua casella. Una modalità libera, per poche pagine, arriva in una versione successiva. | Domanda 3, risposta c. |
+| 27 | 2026-12-14 | Testi | Nella prima versione: titolo e numero in copertina, colophon fatto da FotoZine con autori e date, didascalie brevi, una pagina di testo libero. In più si scelgono i caratteri e il testo si mette in qualsiasi punto, anche fuori dalle caselle. L'esperienza deve restare molto guidata. | Domanda 4. Lorenzo: «c ma deve essere molto guidata l'esperienza». Come si guida: fra le Aperte. |
+| 28 | 2026-12-14 | Chi decide sul numero | In un numero condiviso sono tutti uguali: chiunque cambia tutto ed esporta, senza curatore. In un progetto personale decide chi lo fa. | Domanda 5. Lorenzo: «a (ovviamente per i progetti personali si è da soli quindi se stessi decide cosa fare)». Coerente con 22. |
 
 ## Alternative scartate
 
@@ -62,22 +73,40 @@ Proposta di Claude, da confermare con la lettura critica: ciò che non serve a q
 | Solo la Tela di FrameClub come aspetto | Lorenzo vuole scegliere fra quattro proposte, Tela compresa. | 13 |
 | Ognuno una doppia pagina alla volta, bloccata per gli altri | Lorenzo ha scelto il lavoro dal vivo. | 21 |
 | Uno alla volta su tutto il numero | Lorenzo ha scelto il lavoro dal vivo. | 21 |
+| Caricare le foto dal browser dentro FotoZine, per FrameClub | Fuori casa il collegamento al server accetta al massimo 100 MB per richiesta e una scansione TIFF li supera; le foto verrebbero copiate due volte. Per i gruppi senza cartella sul server il caricamento diretto resta proposto più avanti. | 25 |
+| Aspettare che FrameClub abbia cuori ed elenco | L'app nuova di FrameClub non ha ancora codice: FotoZine resterebbe ferma. | 25 |
+| Foto libere come in Doory in tutto il numero, già nella prima versione | Il lavoro dal vivo passerebbe da settimane a mesi, e il disegno libero porta a pagine affollate e storte. | 26 |
+| Solo modelli a caselle, senza modalità libera | Lorenzo vuole anche una modalità libera per poche pagine, dopo. | 26 |
+| Testi minimi (solo copertina e colophon) o un carattere solo in due misure | Lorenzo vuole scegliere i caratteri e mettere il testo anche fuori dalle caselle. | 27 |
+| Un curatore per numero, che chiude le doppie pagine finite ed esporta | Lorenzo vuole tutti uguali nei numeri condivisi. | 28 |
+| Per stampare serve l'ok di ognuno dentro l'app | Lorenzo vuole tutti uguali nei numeri condivisi. | 28 |
 
 ## Aperte
 
 - **Aspetto (decisione 13).** Quale delle quattro proposte: si sceglie davanti ai mockup.
-- **Le idee raccolte prima dell'avvio non sono ancora decisioni** e passano dalla lettura critica: doppie pagine, pagine a multipli di 4, copertina e retro fissi, 6-8 modelli di pagina, foto intere salvo «al vivo», contatore degli usi di ogni foto, semaforo della risoluzione alla misura di stampa, interruttore «Guide di stampa», vista di tutte le doppie pagine con lucchetto sulle pagine approvate, un pulsante Esporta con due PDF (da leggere e libretto A4 da stampare).
-- **Motore dei PDF.** Nelle note di avvio: Typst e pdfcpu. Da confermare con la decisione d'architettura.
-- **Come si fa il lavoro dal vivo (decisione 21).** È la decisione d'architettura che conta: che cosa tiene allineati i browser, come parlano col server, che cosa succede se due persone toccano la stessa foto, come funziona Annulla per ognuno. Da proporre con la lettura critica.
-- **Da dove arrivano le foto se FrameClub non c'è o non è pronto.** Cuori ed elenco (decisioni 14 e 16) vivono nell'app nuova di FrameClub, che non ha ancora codice, e un altro gruppo FrameClub non ce l'ha. a) Caricamento diretto in FotoZine come seconda strada. b) Solo l'elenco, in un formato documentato che qualunque server può esporre. c) FotoZine aspetta FrameClub. Da decidere con la lettura critica.
+- **Taglio a versioni e Fuori perimetro (decisione 24).** Si giudicano davanti ai mockup. Le idee raccolte prima dell'avvio sono dentro la 0.1 proposta in Destinazione; l'interruttore «Guide di stampa» non c'è ancora e si vede nei mockup.
+- **Come si guida il testo (decisione 27).** Proposta da vedere nei mockup: pochi caratteri adatti alla stampa, al massimo due per numero; misure già pronte; testo che si aggancia alla griglia della pagina; una misura minima sotto cui non si scende. Il mockup deve mostrare come stanno insieme il testo libero e le foto nelle caselle.
+- **Lucchetto sulle doppie pagine finite.** Con la decisione 28 non c'è un curatore che lo mette. a) Niente lucchetto. b) Un lucchetto che chiunque mette e toglie, come promemoria che la doppia pagina è finita. Si decide davanti ai mockup.
+- **Come restano allineati i browser nel lavoro dal vivo (decisione 21).** Proposta della lettura critica, non ancora confermata: il server tiene il numero in SQLite ed è l'unico che decide; ogni gesto è una piccola richiesta che il server registra e gira subito alle altre pagine aperte; se due toccano la stessa casella vince l'ultimo gesto arrivato; Yjs solo per il testo scritto in due nella stessa casella; cursori e «chi è dove» passano senza salvarsi; pagine disegnate in HTML in millimetri con JavaScript semplice, senza librerie di disegno libero. Con le caselle (26) è lavoro di settimane; il testo in qualsiasi punto (27) aggiunge caselle di testo libere, con la stessa regola.
+- **Motore dei PDF.** Proposta: il libretto lo mette in ordine pdfcpu, una libreria in Go che lo fa già (pdfcpu.io/generate/booklet); come comporre le singole pagine lo decide una prova alla prima fetta di codice, con Typst come riserva.
+- **Le altre proposte della lettura critica** (salvataggio a ogni gesto, Annulla per ognuno, segnaposto per la foto tolta, crediti degli autori, originali mai toccati, telefono solo per sfogliare, prove da fare alla prima fetta) entrano nella specifica marcate «proposta». Il file della lettura critica sta nella cartella dei file del progetto, fuori dal repository perché cita materiale privato.
 
 ## Nebbia
 
 Decisioni che si vedono arrivare ma che oggi non si possono formulare con precisione.
 
-- L'uso da soli nel browser, senza server e senza account, che la ricerca indica come richiesta dei fotografi. Non è nella prima versione (decisione 4); resta da capire quanto condiziona l'architettura.
-- Se le regole d'aspetto di FrameClub (niente richiami alla pellicola o alla carta) valgono anche per un'app pubblica.
+- L'uso da soli nel browser, senza server e senza account, che la ricerca indica come richiesta dei fotografi. Non è nella prima versione (decisione 4). Con il numero sul server, le regole del numero scritte in Go potrebbero un giorno girare anche nel browser, ma va provato.
+- Se le regole d'aspetto di FrameClub (niente richiami alla pellicola o alla carta) valgono anche per un'app pubblica: si vede davanti ai mockup, con la decisione 13.
+- Dove vivranno le foto nell'app nuova di FrameClub. Se lascia le cartelle, l'elenco (16) diventa l'unica strada per FrameClub e la cartella (25) resta la strada degli altri gruppi.
+- La modalità libera (26): quante pagine, come convive con le caselle, con il lavoro dal vivo e con le regole del libretto, in quale versione.
+- Che file vuole la copisteria e se la stampante di casa fa il fronte-retro da sola: si scopre alla prima prova di stampa.
 
 ## Fuori perimetro
 
-Ancora vuoto: si riempie con la lettura critica.
+Proposta della lettura critica, da confermare davanti ai mockup (decisione 24).
+
+- Immagini, testi o impaginazioni generati dall'AI.
+- Stampa dalla finestra del browser, che sposta la pagina di qualche millimetro.
+- Cornici, sfondi decorativi e clip-art.
+- Foto deformate.
+- Brossure e dorsi.
