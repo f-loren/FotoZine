@@ -1,6 +1,6 @@
 # Intenzioni di FotoZine
 
-Registro unico delle decisioni del progetto. La specifica (`docs/SPEC.md`, da scrivere) cita i numeri di questa tabella. Una decisione non si corregge sul posto: se cambia, si aggiunge una riga nuova con «supera n» e nella vecchia si scrive «superata da m».
+Registro unico delle decisioni del progetto. La specifica (`docs/SPEC.md`) cita i numeri di questa tabella. Una decisione non si corregge sul posto: se cambia, si aggiunge una riga nuova con «supera n» e nella vecchia si scrive «superata da m».
 
 ## Idea di partenza
 
