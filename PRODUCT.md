@@ -18,7 +18,7 @@ Un piccolo gruppo fotografico amatoriale (il primo è FrameClub, decisione 2) ch
 
 ## Product Purpose
 
-Portare un numero dalle foto del gruppo al libretto stampato: scegliere le foto, impaginare doppie pagine A5 a modelli a caselle (26), aggiungere testi guidati (27), esportare il PDF per la stampa a casa (libretto A4 da piegare e spillare) o in copisteria (23). Riesce quando il primo numero vero di FrameClub esce stampato (6).
+Portare un numero dalle foto del gruppo al libretto stampato: scegliere le foto, impaginare doppie pagine A5 con foto e testi liberi sulla pagina, guide e calamita (29), aggiungere testi guidati (27), esportare il PDF per la stampa a casa (libretto A4 da piegare e spillare) o in copisteria (23). Riesce quando il primo numero vero di FrameClub esce stampato (6).
 
 ## Positioning
 
@@ -31,13 +31,13 @@ Le foto stanno già sul server del gruppo, negli album condivisi, e si leggono s
 ## Capabilities and Constraints
 
 - A5 verticale, da 8 a 24 pagine a multipli di 4; copertina e retro al loro posto.
-- Foto mai deformate, originali mai toccati; modalità libera solo in una versione dopo (26).
+- Foto mai deformate, originali mai toccati; i modelli a caselle sono solo punti di partenza (29).
 - Mai stampare dalla finestra del browser.
 - Fuori perimetro proposto: immagini o testi generati dall'AI, cornici e clip-art, brossure (da confermare, 24).
 
 ## Brand Commitments
 
-Nome FotoZine (7). L'aspetto si sceglie davanti ai mockup fra quattro proposte, una delle quali è la Tela di FrameClub (13).
+Nome FotoZine (7). Aspetto: la Tela di FrameClub con il contrasto morbido di «Mostra» (31); regole in `DESIGN.md` (32).
 
 ## Evidence on Hand
 

@@ -1,0 +1,140 @@
+{
+ "schemaVersion": 2,
+ "generatedAt": "2026-12-14T15:45:37+00:00",
+ "title": "Design System: FotoZine",
+ "extensions": {
+  "shadows": [
+   {
+    "name": "appoggiato",
+    "value": "0 0 0 1px rgba(40,30,20,.05), 0 1px 2px rgba(40,30,20,.05), 0 8px 24px rgba(40,30,20,.07)",
+    "purpose": "Schede, pagine, opzioni."
+   },
+   {
+    "name": "galleggiante",
+    "value": "0 0 0 1px rgba(40,30,20,.06), 0 2px 8px rgba(40,30,20,.07), 0 12px 32px rgba(40,30,20,.09)",
+    "purpose": "Barra, pannelli, striscia delle pagine, con sfocatura 20px."
+   },
+   {
+    "name": "foglio",
+    "value": "0 0 0 1px rgba(40,30,20,.06), 0 2px 8px rgba(40,30,20,.07), 0 12px 32px rgba(40,30,20,.09), 0 30px 80px rgba(40,30,20,.18)",
+    "purpose": "Foglio sopra un velo nero al 18%."
+   }
+  ],
+  "motion": [
+   {
+    "name": "ease",
+    "value": "cubic-bezier(.23,1,.32,1)",
+    "purpose": "Uscite e pressioni."
+   },
+   {
+    "name": "ease-foglio",
+    "value": "cubic-bezier(.32,.72,0,1)",
+    "purpose": "Foglio dal basso, 400ms."
+   }
+  ],
+  "breakpoints": [
+   {
+    "name": "progetto",
+    "value": "1280px"
+   }
+  ],
+  "surface": {
+   "puntini": "radial-gradient(#d9d5cc 1px, transparent 1.3px) 0 0 / 24px 24px"
+  }
+ },
+ "components": [
+  {
+   "name": "Comando principale",
+   "kind": "button",
+   "refersTo": "comando-principale",
+   "description": "Un solo comando giallo per schermata.",
+   "html": "<button class=\"ds-pri\">Crea il numero</button>",
+   "css": ".ds-pri{height:36px;padding:0 14px;border:0;border-radius:18px;background:#ffd60a;color:#1c1b19;font:500 15px/1 Jost,system-ui,sans-serif;transition:transform .16s cubic-bezier(.23,1,.32,1)}.ds-pri:hover{background:#ffdf3d}.ds-pri:active{transform:scale(.97)}.ds-pri:focus-visible{outline:2px solid #1c1b19;outline-offset:2px}"
+  },
+  {
+   "name": "Comando",
+   "kind": "button",
+   "refersTo": "comando",
+   "description": "Comando secondario.",
+   "html": "<button class=\"ds-btn\">Annulla</button>",
+   "css": ".ds-btn{height:36px;padding:0 14px;border:0;border-radius:18px;background:#e8e5de;color:#1c1b19;font:500 15px/1 Jost,system-ui,sans-serif}.ds-btn:hover{background:#e1ded6}.ds-btn:active{transform:scale(.97)}.ds-btn:focus-visible{outline:2px solid #1c1b19;outline-offset:2px}"
+  },
+  {
+   "name": "Scelta",
+   "kind": "chip",
+   "refersTo": "scelta",
+   "description": "Filtri e passi; attiva in inchiostro.",
+   "html": "<span class=\"ds-chip\">Tutte</span><span class=\"ds-chip ds-on\">Con cuori</span>",
+   "css": ".ds-chip{display:inline-flex;align-items:center;height:32px;padding:0 12px;margin-right:6px;border-radius:16px;background:#e8e5de;color:#1c1b19;font:400 14px/1 Jost,system-ui,sans-serif}.ds-on{background:#1c1b19;color:#fbfaf7}"
+  },
+  {
+   "name": "Campo",
+   "kind": "input",
+   "refersTo": "campo",
+   "description": "Campo dentro un pannello, su velo.",
+   "html": "<input class=\"ds-in\" value=\"124 mm\">",
+   "css": ".ds-in{height:40px;padding:0 12px;border:0;border-radius:12px;background:#f1efea;color:#1c1b19;font:400 15px Jost,system-ui,sans-serif}.ds-in:focus-visible{outline:2px solid #1c1b19;outline-offset:1px}"
+  },
+  {
+   "name": "Scheda",
+   "kind": "card",
+   "refersTo": "scheda",
+   "description": "Oggetto appoggiato sulla tela.",
+   "html": "<div class=\"ds-card\"><b>Numero 1 · Di notte</b><p>16 pagine, cambiato oggi</p></div>",
+   "css": ".ds-card{padding:16px;border-radius:20px;background:#fbfaf7;box-shadow:0 0 0 1px rgba(40,30,20,.05), 0 1px 2px rgba(40,30,20,.05), 0 8px 24px rgba(40,30,20,.07);font:400 15px/1.4 Jost,system-ui,sans-serif;color:#1c1b19}.ds-card b{font-weight:500;font-size:19px}.ds-card p{margin:4px 0 0;font-size:14px;color:#5d5952}"
+  },
+  {
+   "name": "Pillola della barra",
+   "kind": "nav",
+   "refersTo": "pannello",
+   "description": "Barra galleggiante con Indietro e nome.",
+   "html": "<div class=\"ds-bar\"><span class=\"ds-back\">‹</span>Numero 1 · Di notte</div>",
+   "css": ".ds-bar{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 16px 0 6px;border-radius:23px;background:rgba(251,250,247,.9);backdrop-filter:blur(20px);box-shadow:0 0 0 1px rgba(40,30,20,.06), 0 2px 8px rgba(40,30,20,.07), 0 12px 32px rgba(40,30,20,.09);font:500 19px/1 Jost,system-ui,sans-serif;color:#1c1b19}.ds-back{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#e8e5de}"
+  }
+ ],
+ "narrative": {
+  "northStar": "La tela a luce morbida",
+  "overview": "Una superficie grigio chiaro a puntini su cui stanno appoggiati gli oggetti del lavoro: le pagine della fanzine, le foto, le schede. I comandi galleggiano sopra, in pillole e pannelli chiari con un velo sfocato. Il resto è neutro: un carattere, un inchiostro quasi nero, grigi caldi, un solo giallo per il comando principale. Il colore vivo sta nelle foto.\n\nIl contrasto è più morbido di quello della Tela di FrameClub: il fondo non è bianco ma grigio caldo, le superfici sono quasi bianche e le ombre hanno una punta di bruno. Serve a due cose. Si lavora spesso la sera, e uno schermo meno bianco stanca meno. E la pagina della fanzine, l'unica cosa bianca pura, è l'oggetto più luminoso sullo schermo: si vede come verrà stampata.\n\nFondo scuro (`buio` con puntini `puntini-buio`) solo per guardare in grande: l'anteprima di una doppia pagina alla volta.\n\nRifiutati da Lorenzo per FrameClub: ogni richiamo alla fotografia a pellicola (pellicola, provino, matita rossa, carta da stampa, stampe storte), oggetti inclinati, nomi simpatici. Con la Tela valgono anche qui; che valgano per un'app pubblica è ancora fra la Nebbia di `docs/INTENZIONI.md` e si conferma con la specifica.",
+  "keyCharacteristics": [
+   "Tela `#eeece7` con puntini da 1 px ogni 24 px.",
+   "Superfici quasi bianche con ombra morbida, mai bordi spessi.",
+   "Barra, pannelli e striscia delle pagine galleggiano a 12 px dai bordi.",
+   "Un solo giallo, solo per il comando principale.",
+   "Jost in due pesi: 400 per il testo, 500 per ciò che va in risalto.",
+   "Ciò che non si stampa (guide, piega, calamita) è viola."
+  ],
+  "rules": [
+   {
+    "name": "One Yellow",
+    "body": "In una schermata c'è al massimo un comando giallo. Gli altri sono `tasto` o trasparenti.",
+    "section": "colors"
+   },
+   {
+    "name": "Paper",
+    "body": "Il bianco puro è solo della carta: pagine e fogli. Nessuna superficie dell'interfaccia è #ffffff.",
+    "section": "colors"
+   },
+   {
+    "name": "Purple Guide",
+    "body": "Il viola segna solo ciò che non si stampa. Una cosa viola sulla pagina non uscirà nel PDF.",
+    "section": "colors"
+   }
+  ],
+  "dos": [
+   "tenere un solo comando giallo per schermata.",
+   "lasciare il bianco puro alla carta: le superfici sono `superficie` (#fbfaf7).",
+   "usare per i comandi le parole delle app comuni: «Annulla», «Elimina», «Esporta il PDF», «Anteprima».",
+   "mettere accanto a ogni punto colorato una parola o un numero.",
+   "dare a ogni azione che toglie qualcosa un «Annulla» nell'avviso breve.",
+   "provare ogni schermata a 1280 × 800, con un numero vuoto, con un nome lunghissimo e con 24 pagine."
+  ],
+  "donts": [
+   "richiamare la pellicola, il provino, la carta da stampa o la camera oscura, né nell'aspetto né nei nomi.",
+   "inclinare oggetti o dare colore alle schede: il colore sta nelle foto.",
+   "mettere etichette in maiuscoletto sopra i titoli o numeri di sezione.",
+   "usare bordi spessi o una barra colorata su un lato di una scheda.",
+   "usare il viola per cose che vanno in stampa, né il giallo per più di un comando.",
+   "fare domande una per schermata o moduli lunghi: le scelte stanno in una schermata (decisione 30)."
+  ]
+ }
+}

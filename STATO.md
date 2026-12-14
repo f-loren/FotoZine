@@ -1,5 +1,21 @@
 # Stato
 
+## Consegna 2026-12-14 (thread «Scrivere il DESIGN.md di FotoZine») · IN ATTESA DEL SÌ
+- Stato: ramo main, niente codice. Passo 3 del piano: aspetto scritto in DESIGN.md, mockup rifatti; si aspettano tre risposte di Lorenzo.
+- Nasce da: «Disegnare i mockup di FotoZine»
+- Checklist:
+  - [x] DESIGN.md nella radice (impeccable document + direzione-visiva): Tela con il contrasto di «Mostra» (31, 32), tabella delle classi e griglia «da regolare»; sidecar `.impeccable/design.json`. PRODUCT.md allineato a 29, 31, 32.
+  - [x] Mockup nell'aspetto scelto: docs/mockup/aspetto-scelto-2026-12-14/ (sei schermate, sorgenti in `sorgenti/`, `python3 build.py ../index.html`; `pannello.js` di strumento-disegno-app per regolare le misure). Artefatto privato: https://claude.ai/artifact/GahXVUGDurWhk5K2HCZc6W. Controllo: screenshot a 1280×800, nessun elemento fuori, Jost caricato, nessun errore; rilevatore di impeccable: restano solo segnaposto delle foto e colori dei contenuti.
+  - [~] Tre domande a Lorenzo davanti ai mockup: taglio della 0.1 e Fuori perimetro (24), lucchetto «Finita» (28), Guide di stampa accese all'apertura → decisioni 33 e seguenti
+  - [ ] Misure: Lorenzo le regola col pulsante «Misure» sui mockup; il tokens.json va in docs/tokens.json e i numeri cambiati in DESIGN.md
+  - [ ] Prova guidata rifatta dal PERCORSO.md nuovo, pubblicata sopra https://claude.ai/artifact/V8zWyt5C8nSxjHAU2YHaNQ (skill disegnare-app; strumento: `git clone https://github.com/f-loren/strumento-disegno-app`)
+  - [ ] Nota del Cervello `Progetti/App Fanzine.md` sul Mac mini con decisioni 24-32, percorso, mockup e DESIGN.md
+  - [ ] docs/SPEC.md e rilettura a occhi freschi; poi passo 4, prima fetta di codice
+- Già verificato (non rileggere): regole della Tela (`server/docs/frameclub/DESIGN.md` di FrameClub) → in DESIGN.md quelle che FotoZine usa, fuori sezioni colorate, Home, calendario, Quaderno, archivio; `.L-tela` e `.L-mostra` dei mockup del 14/12 → valori di partenza in DESIGN.md.
+- Decisioni nuove: nessuna finché Lorenzo non risponde.
+- Proposte aperte (in attesa del sì): in CLAUDE.md togliere «(da scrivere)» accanto a docs/PERCORSO.md e aggiungere la riga «Stack: Go + pagine web · Vedere l'app: Playwright nel cloud»; se i rifiuti della Tela (pellicola, carta, oggetti storti) valgono anche per FotoZine pubblica (Nebbia di INTENZIONI, in DESIGN.md scritti come validi).
+- Prossimo passo: registrare le tre risposte; prova guidata da un thread nuovo.
+
 ## Consegna 2026-12-14 (thread «Disegnare i mockup di FotoZine»)
 - Stato: ramo main, niente codice. Passo 3 del piano: mockup fatti, aspetto scelto (decisione 31: Tela con il contrasto morbido di «Mostra»).
 - Nasce da: «Disegnare percorso e mockup di FotoZine»
