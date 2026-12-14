@@ -12,6 +12,13 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "desk" {
+		if err := deskMain(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "fotozine:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	dbPath := flag.String("db", "fotozine.db", "SQLite database")
 	id := flag.Int64("issue", 1, "issue id")
 	album := flag.String("album", ".", "album folder (read only)")
