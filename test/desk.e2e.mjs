@@ -12,9 +12,10 @@ import path from 'node:path';
 
 const BASE = process.env.FOTOZINE_BASE;
 const OUT = process.env.FOTOZINE_OUT || fs.mkdtempSync(path.join(os.tmpdir(), 'desk-e2e-'));
-const skip = BASE ? false : 'FOTOZINE_BASE is not set (desk_e2e_test.go starts the server)';
+const skip = BASE ? false : 'FOTOZINE_BASE is not set (desk_e2e_test.go starts the server)'; // with FOTOZINE_REQUIRE_BROWSER=1 that fails instead
 let browser;
 before(async () => {
+  if (skip && process.env.FOTOZINE_REQUIRE_BROWSER) throw new Error(skip + ', and FOTOZINE_REQUIRE_BROWSER is set: the browser tests must run');
   if (skip) return;
   const { chromium } = createRequire(import.meta.url)('playwright');
   browser = await chromium.launch({ executablePath: process.env.FOTOZINE_CHROME || undefined });
@@ -194,17 +195,17 @@ T('8: il modello «Due foto» con 20 foto sul tavolo mette le tre meno usate, �
     assert.deepEqual(now.map((o) => o.file), ['f18.jpg', 'f19.jpg', 'f20.jpg']);
     assert.ok(now.every((o) => o.kind === 'photo'));
     assert.match(await p.locator('#hint').innerText(), /Modello messo/);
-    assert.equal(await tray(p, 'f18.jpg').getAttribute('aria-label'), 'Foto f18.jpg, usata 1 volta');
+    assert.equal(await tray(p, 'f18.jpg').getAttribute('aria-label'), 'Metti la foto f18.jpg sulla pagina, usata 1 volta');
     await p.keyboard.press('Control+z'); await saved(p);
     await p.waitForFunction(() => document.querySelectorAll('#objects .obj').length === 2);
     assert.deepEqual((await onSpread(5, 4)).map(lite), was);
-    assert.equal(await tray(p, 'f18.jpg').getAttribute('aria-label'), 'Foto f18.jpg');
+    assert.equal(await tray(p, 'f18.jpg').getAttribute('aria-label'), 'Metti la foto f18.jpg sulla pagina');
   }, { issue: 4 });
 });
 
 T('9: il testo ha solo 9, 11 e 30 pt e due caratteri; si scrive sulla pagina, con a capo ed emoji', () => withPage(async (p) => {
-  await clear(5);
-  await openSpread(p, 5);
+  await clear(6);
+  await openSpread(p, 6); await reopen(p); // the page was opened before the spread was emptied
   await p.click('[data-act=add-text]');
   await p.waitForSelector('[data-field=body]');
   assert.deepEqual(await p.locator('[data-size]').evaluateAll((l) => l.map((e) => +e.dataset.size)), [9, 11, 30]);
@@ -215,7 +216,7 @@ T('9: il testo ha solo 9, 11 e 30 pt e due caratteri; si scrive sulla pagina, co
   assert.equal(await p.locator('#objects .obj.text').evaluate((e) => getComputedStyle(e).fontSize), '40px'); // 30 pt
   assert.ok(await p.locator('#objects .obj.text.s30').count());
   await p.click('[data-font=sans]'); await saved(p);
-  let o = (await onSpread(5))[0];
+  let o = (await onSpread(6))[0];
   assert.deepEqual([o.size, o.font], [30, 'sans']);
   // a size that is not on the list is refused by the server as well
   const bad = await api('POST', '/api/numero/1/gesto', { ops: [{ op: 'put', obj: { id: o.id, size: 10 } }] });
@@ -223,7 +224,7 @@ T('9: il testo ha solo 9, 11 e 30 pt e due caratteri; si scrive sulla pagina, co
   // written on the page: the gesture counts when leaving the text
   const before = p.gestures;
   await p.locator('#objects .obj.text').dblclick();
-  assert.equal(await p.locator('#objects .obj.text[contenteditable=true]').count(), 1);
+  assert.equal(await p.locator('#objects .obj.text[contenteditable]:not([contenteditable=false])').count(), 1);
   assert.equal(await p.locator('.selbox').count(), 0);
   await p.keyboard.type('Ciao àèì 😀 tutti');
   await p.keyboard.press('Enter');
@@ -232,15 +233,14 @@ T('9: il testo ha solo 9, 11 e 30 pt e due caratteri; si scrive sulla pagina, co
   await p.mouse.click(...(await (async () => { const b = await p.locator('#desk').boundingBox(); return [b.x + 8, b.y + 300]; })()));
   await saved(p);
   assert.equal(p.gestures, before + 1);
-  o = (await onSpread(5))[0];
+  o = (await onSpread(6))[0];
   assert.equal(o.body, 'Ciao àèì 😀 tutti\nSeconda riga');
   assert.equal(await p.locator('#objects .obj.text').innerText(), o.body);
   // the textarea of the inspector is the same text
   await p.locator('#objects .obj.text').click();
   await p.locator('[data-field=body]').fill('Da qui\ne basta');
   await p.locator('[data-field=body]').blur(); await saved(p);
-  assert.equal((await onSpread(5))[0].body, 'Da qui\ne basta');
-  await clear(5);
+  assert.equal((await onSpread(6))[0].body, 'Da qui\ne basta'); // stays on the spread: the Go test finds it in the PDF
 }));
 
 T('12: chiuso il browser a metà lavoro e riaperto, la doppia è com\'era all\'ultimo gesto', () => withPage(async (p) => {
@@ -594,16 +594,402 @@ T('la finestra sotto 1100 × 650 mostra l\'avviso e non lascia fare gesti', () =
   assert.equal(await p.locator('#small').isVisible(), false);
 }, { w: 1000, h: 600 }));
 
-T('numero che non c\'è: «Numero non trovato»', async () => {
+T('numero che non c\'è: la pagina si apre e dice «Numero non trovato» (non il JSON)', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage();
   const r = await p.goto(`${BASE}/numero/999/scrivania`);
-  if (r.status() === 200) {
-    await p.waitForSelector('#small.show');
-    assert.equal(await p.locator('#small h2').innerText(), 'Numero non trovato');
-  } else assert.equal(r.status(), 404);
+  assert.equal(r.status(), 200);
+  await p.waitForSelector('#small.show');
+  assert.equal(await p.locator('#small h2').innerText(), 'Numero non trovato');
   assert.equal((await api('GET', '/api/numero/999')).status, 404);
   await ctx.close();
 });
+
+// ---- what the reviewers found ----
+const dragBy = async (p, sel, dx, dy) => { const [cx, cy] = await center(p, sel); await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + dx, cy + dy, { steps: 5 }); await p.mouse.up(); };
+const only = async (pos = 5, kind) => (await onSpread(pos)).filter((o) => !kind || o.kind === kind);
+const toastText = (p) => p.locator('#hint').innerText();
+// a photo on spread 5, put by the API, and the page opened on it
+const withPhoto = async (p, x = 30, y = 20, w = 60, h = 40) => { await clear(5); await create(photoObj(5, 'orizzontale.png', x, y, w, h)); await openSpread(p, 5); await reopen(p); };
+
+T('Annulla: le frecce e subito ⌘Z tolgono la spinta; il gesto di prima resta annullabile e non c\'è un finto conflitto', () => withPage(async (p) => {
+  await clear(5);
+  await openSpread(p, 5);
+  await tray(p, 'orizzontale.png').click();
+  await p.waitForSelector('[data-field=w]'); await saved(p);
+  const x0 = (await only())[0].x;
+  await dragBy(p, '#objects .obj.photo', 60, 20); await saved(p);
+  const x1 = (await only())[0].x;
+  assert.ok(x1 > x0 + 10);
+  for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('Control+z'); // well within the 600 ms
+  await saved(p);
+  assert.equal((await only())[0].x, x1, 'the push is undone, the drag is not');
+  assert.doesNotMatch(await toastText(p), /L'ha cambiata/);
+  await p.keyboard.press('Control+z'); await saved(p);
+  assert.equal((await only())[0].x, x0, 'and the drag was still on the stack');
+  await clear(5);
+}));
+
+T('l\'avviso breve annulla il suo gesto e perde il pulsante quando ne parte un altro', () => withPage(async (p) => {
+  await clear(5);
+  await openSpread(p, 5);
+  await p.click('[data-model=due]'); await saved(p);
+  assert.equal(await p.locator('#hint [data-act=toast-undo]').count(), 1);
+  await p.click('[data-act=toast-undo]'); await saved(p);
+  assert.equal((await only()).length, 0, 'Annulla of the notice took the model off');
+  await p.click('[data-model=due]'); await saved(p);
+  await dragBy(p, '#objects .obj.photo', 40, 10); await saved(p);
+  assert.equal(await p.locator('#hint [data-act=toast-undo]').count(), 0, 'the notice of the model does not offer to undo the move');
+  assert.equal((await only()).length, 3);
+  // the same after a removal
+  await p.keyboard.press('Delete'); await saved(p);
+  assert.equal(await p.locator('#hint [data-act=toast-undo]').count(), 1);
+  await p.keyboard.press('Escape');
+  await dragBy(p, '#objects .obj.photo >> nth=0', 20, 10); await saved(p);
+  assert.equal(await p.locator('#hint [data-act=toast-undo]').count(), 0);
+  await clear(5);
+}));
+
+T('due finestre sullo stesso oggetto: un gesto non manda la versione, vale l\'ultimo arrivato', () => withPage(async (p) => {
+  await withPhoto(p);
+  const mine = (await only())[0];
+  await p.mouse.click(...(await center(p, '#objects .obj.photo')));
+  await gesto([{ op: 'put', obj: { id: mine.id, x: 100, y: 100 } }], 1, 'Bruno'); // somebody else moves it; this page still has the old version
+  await dragBy(p, '#objects .obj.photo', 50, 0); await saved(p);
+  const now = (await only())[0];
+  assert.equal(now.by, 'Tu');
+  assert.ok(Math.abs(now.x - (mine.x + 50 / (await geo(p)).k)) < 1, `x ${now.x}: the drag landed on this page's idea of the photo`);
+  assert.doesNotMatch(await toastText(p), /L'ha cambiata/);
+  await clear(5);
+}, { ignore: /409/ }));
+
+T('un testo lungo non si butta: 840 caratteri a 30 pt entrano; uno troppo alto resta com\'è scritto e il motivo si dice', () => withPage(async (p) => {
+  await clear(5);
+  await openSpread(p, 5);
+  await p.click('[data-act=add-text]');
+  await p.waitForSelector('[data-field=body]');
+  await p.click('[data-size="30"]'); await saved(p);
+  const long = Array(120).fill('Parola').join(' ');
+  await p.locator('[data-field=body]').fill(long);
+  await p.locator('[data-field=body]').blur(); await saved(p);
+  const o = (await only())[0];
+  assert.equal(o.body, long);
+  assert.ok(o.h > 400 && o.h <= 2000, `h ${o.h}`);
+  assert.doesNotMatch(await toastText(p), /Non sono riuscito/);
+  // too tall for any server: not sent, not reloaded, still in the field, and the notice says why
+  const huge = Array(700).fill('Parola').join(' ');
+  await p.locator('[data-field=body]').fill(huge);
+  await p.locator('[data-field=body]').blur();
+  await p.waitForFunction(() => /troppo lungo/.test(document.getElementById('hint').innerText));
+  assert.equal(await p.locator('[data-field=body]').inputValue(), huge);
+  assert.equal((await only())[0].body, long);
+  await clear(5);
+}));
+
+T('scrivere sulla pagina: le righe in scrittura sono quelle salvate (Invio ripetuto), e un doppio clic su una parola non ricomincia', () => withPage(async (p) => {
+  await clear(5);
+  await openSpread(p, 5);
+  await p.click('[data-act=add-text]');
+  await p.waitForSelector('[data-field=body]');
+  const el = p.locator('#objects .obj.text');
+  await el.dblclick();
+  await p.keyboard.type('a');
+  await p.keyboard.press('Enter'); await p.keyboard.press('Enter');
+  await p.keyboard.type('b');
+  await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); await p.keyboard.press('Enter');
+  await p.keyboard.type('uno due tre');
+  const editing = await el.evaluate((e) => Math.round(e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight)));
+  // a double click on a word selects the word, it does not start the writing again
+  const [wx, wy] = await el.evaluate((e) => { const tn = e.lastChild, i = tn.data.indexOf('due'), r = document.createRange(); r.setStart(tn, i + 1); r.setEnd(tn, i + 2); const b = r.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; });
+  await p.mouse.dblclick(wx, wy);
+  assert.equal(await p.evaluate(() => getSelection().toString().trim()), 'due');
+  await p.keyboard.press('Escape'); await saved(p);
+  const o = (await only())[0];
+  assert.equal(o.body, 'a\n\nb\n\n\nuno due tre');
+  const saved_ = await el.evaluate((e) => Math.round(e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight)));
+  assert.equal(saved_, editing, 'as many lines saved as were written');
+  assert.equal(saved_, 6);
+  await clear(5);
+}));
+
+T('un doppio clic crea una cosa sola: una foto, un testo; e il secondo testo sta accanto o sotto, non sopra', () => withPage(async (p) => {
+  await clear(5);
+  await openSpread(p, 5);
+  await p.route('**/gesto', async (r) => { await new Promise((ok) => setTimeout(ok, 300)); r.continue(); }); // the first answer is slow: the second click comes before it
+  await tray(p, 'foto-600.jpg').click(); await tray(p, 'foto-600.jpg').click(); await saved(p);
+  await p.click('[data-act=add-text]'); await p.click('[data-act=add-text]'); await saved(p);
+  assert.equal((await only(5, 'photo')).length, 1);
+  assert.equal((await only(5, 'text')).length, 1);
+  await p.unroute('**/gesto');
+  await p.click('[data-act=add-text]'); await saved(p);
+  const [a, b] = await only(5, 'text');
+  assert.equal((await only(5, 'text')).length, 2);
+  const touch = a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  assert.equal(touch, false, JSON.stringify([a, b].map(lite)));
+  await clear(5);
+}));
+
+T('il pulsante Annulla della barra annulla l\'ultimo gesto (come ⌘Z)', () => withPage(async (p) => {
+  await clear(5);
+  await openSpread(p, 5);
+  await p.click('[data-act=add-text]'); await saved(p);
+  assert.equal((await only(5, 'text')).length, 1);
+  await p.click('[data-act=undo]'); await saved(p);
+  assert.equal((await only(5, 'text')).length, 0);
+}));
+
+T('Esc durante un trascinamento lo annulla: l\'oggetto torna dov\'era e non parte nessun gesto', () => withPage(async (p) => {
+  await withPhoto(p);
+  const before = await dom(p), n = p.gestures, v = (await only())[0].version;
+  const [cx, cy] = await center(p, '#objects .obj.photo');
+  await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + 80, cy + 30, { steps: 5 });
+  assert.notDeepEqual(await dom(p), before);
+  await p.keyboard.press('Escape');
+  await p.mouse.move(cx + 120, cy + 30, { steps: 3 }); await p.mouse.up();
+  assert.deepEqual(await dom(p), before);
+  await p.waitForTimeout(200);
+  assert.equal(p.gestures, n);
+  assert.equal((await only())[0].version, v);
+  assert.equal(await p.locator('#app.is-dragging').count(), 0);
+  // a resize from a handle too
+  await p.mouse.click(cx, cy);
+  const h = await p.locator('.selbox i[data-h=se]').boundingBox();
+  await p.mouse.move(h.x + 4, h.y + 4); await p.mouse.down(); await p.mouse.move(h.x + 60, h.y + 40, { steps: 4 }); await p.keyboard.press('Escape'); await p.mouse.up();
+  assert.deepEqual(await dom(p), before);
+  assert.equal(p.gestures, n);
+  await clear(5);
+}));
+
+T('chiudere o nascondere la pagina: le frecce in attesa e il testo in scrittura partono subito', () => withPage(async (p) => {
+  await withPhoto(p);
+  const x0 = (await only())[0].x;
+  await p.mouse.click(...(await center(p, '#objects .obj.photo')));
+  for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowRight');
+  const t0 = Date.now();
+  await p.evaluate(() => dispatchEvent(new Event('pagehide')));
+  await saved(p);
+  assert.ok(Date.now() - t0 < 500, 'it did not wait for the 600 ms of the arrows');
+  assert.equal((await only())[0].x, x0 + 3);
+  // a text being written
+  await clear(5); await create(textObj(5, 'Prima', 20, 20, 100, 8)); await reopen(p);
+  await p.locator('#objects .obj.text').dblclick();
+  await p.keyboard.type('Scritto e chiuso');
+  await p.evaluate(() => dispatchEvent(new Event('pagehide')));
+  await saved(p);
+  assert.equal((await only())[0].body, 'Scritto e chiuso');
+  await clear(5);
+}));
+
+T('rete caduta: avviso fisso, nessun gesto, e quando torna la pagina è quella del server', () => withPage(async (p) => {
+  await withPhoto(p);
+  const was = await dom(p);
+  await p.route('**/api/**', (r) => r.abort());
+  await dragBy(p, '#objects .obj.photo', 70, 30);
+  await p.waitForSelector('#live:not([hidden])');
+  assert.match(await p.locator('#live').innerText(), /Non sono riuscito a salvare.*mi ricollego/);
+  assert.equal(await p.locator('#app.offline').count(), 1);
+  const n = p.gestures;
+  await p.keyboard.press('Control+a'); await p.keyboard.press('Delete'); await p.keyboard.press('ArrowRight');
+  await dragBy(p, '#objects .obj.photo', 20, 20).catch(() => { });
+  await p.waitForTimeout(900);
+  assert.equal(p.gestures, n, 'no gesture is sent while the server cannot be reached');
+  assert.equal(await p.locator('#live:not([hidden])').count(), 1, 'the notice does not go away by itself');
+  await p.unroute('**/api/**');
+  await p.waitForSelector('#live[hidden]', { state: 'attached', timeout: 15000 });
+  assert.deepEqual(await dom(p), was, 'the page is the server\'s again');
+  assert.equal(await p.locator('#app.offline').count(), 0);
+  assert.equal((await only()).length, 1);
+  await clear(5);
+}, { ignore: /Failed to load resource|ERR_/ }));
+
+T('l\'anteprima non arriva ma la foto c\'è: un\'altra prova dopo qualche secondo, poi «Anteprima non disponibile»', () => withPage(async (p) => {
+  await clear(5); await create(photoObj(5, 'orizzontale.png', 30, 20, 60, 40)); await openSpread(p, 5);
+  let asked = 0;
+  await p.route(/anteprima\?f=orizzontale\.png&n=2000/, (r) => { asked++; r.fulfill({ status: 500, body: '' }); });
+  await reopen(p);
+  const m = p.locator('#objects .obj.missing');
+  await m.waitFor({ timeout: 10000 });
+  assert.equal(await m.locator('b').innerText(), 'Anteprima non disponibile');
+  assert.equal(await p.locator('#objects .obj.missing b', { hasText: 'Foto mancante' }).count(), 0);
+  assert.equal(asked, 2, 'tried again once');
+  assert.equal(await m.getAttribute('role'), 'button');
+  // a hiccup that passes: the second try works and the photo is there
+  await p.unroute(/anteprima\?f=orizzontale\.png&n=2000/);
+  let n = 0;
+  await p.route(/anteprima\?f=orizzontale\.png&n=2000/, (r) => (n++ ? r.continue() : r.fulfill({ status: 500, body: '' })));
+  await reopen(p);
+  await p.waitForFunction(() => { const i = document.querySelector('#objects .obj.photo img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 10000 });
+  assert.equal(await p.locator('#objects .obj.missing').count(), 0);
+  await clear(5);
+}, { ignore: /500|Failed to load resource/ }));
+
+T('la tessera «Mancante» del tavolo dice quante volte è usata e il clic dice che cosa fare', () => withPage(async (p) => {
+  await clear(5);
+  await create(photoObj(5, 'sparita.jpg', 20, 20, 80, 50), photoObj(5, 'sparita.jpg', 20, 80, 80, 50));
+  await openSpread(p, 5); await reopen(p);
+  const tt = p.locator('.tt.missing');
+  assert.equal(await tt.locator('.cnt').innerText(), '2');
+  assert.match(await tt.getAttribute('aria-label'), /Foto mancante: sparita\.jpg, usata 2 volte/);
+  await tt.click();
+  assert.match(await toastText(p), /«sparita\.jpg» non c'è più nella cartella degli album\. Rimettila al suo posto e ricarica/);
+  assert.equal((await only()).length, 2, 'a click on it puts nothing on the page');
+  await clear(5);
+}));
+
+T('tastiera: gli oggetti si raggiungono con Tab e hanno un nome; Invio sceglie e su un testo scrive; il fuoco resta sul posto', () => withPage(async (p) => {
+  await clear(5);
+  await create(photoObj(5, 'orizzontale.png', 20, 20, 60, 40), textObj(5, 'Una didascalia', 20, 150, 60, 8, 9));
+  await openSpread(p, 5); await reopen(p);
+  const labels = await p.locator('#objects .obj').evaluateAll((l) => l.map((e) => [e.tabIndex, e.getAttribute('aria-label')]));
+  assert.match(labels[0][1], /^Foto orizzontale\.png, pagina sinistra, \d+ ppi$/);
+  assert.equal(labels[1][1], 'Testo «Una didascalia», pagina sinistra');
+  assert.deepEqual(labels.map((l) => l[0]), [0, 0]);
+  await p.locator('#objects .obj').first().focus();
+  await p.keyboard.press('Tab');
+  assert.equal(await p.evaluate(() => document.activeElement.classList.contains('text')), true, 'Tab goes on to the next object');
+  await p.keyboard.press('Shift+Tab');
+  await p.keyboard.press('Enter');
+  assert.equal(await p.locator('#objects .obj.photo').getAttribute('aria-pressed'), 'true');
+  assert.equal(await p.locator('.selbox').count(), 1);
+  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(800); await saved(p);
+  assert.equal((await only(5, 'photo'))[0].x, 21);
+  // Enter on a text starts the writing; leaving it keeps the focus on the text
+  await p.locator('#objects .obj.text').focus();
+  await p.keyboard.press('Enter');
+  assert.equal(await p.locator('#objects .obj.text[contenteditable]:not([contenteditable=false])').count(), 1);
+  await p.keyboard.type('Cambiata');
+  await p.keyboard.press('Escape'); await saved(p);
+  assert.equal((await only(5, 'text'))[0].body, 'Cambiata');
+  assert.equal(await p.evaluate(() => document.activeElement.classList.contains('text')), true);
+  // the strip: the focus stays on the button of the spread that was opened
+  await p.locator('[data-spread="3"]').focus();
+  await p.keyboard.press('Enter');
+  await p.waitForSelector('[data-spread="3"][aria-current]');
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.spread), '3');
+  await p.keyboard.press('Control+z');
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.spread), '3');
+  // «Togli dalla pagina»: the focus goes to what is left, not to the page
+  await openSpread(p, 5);
+  await p.locator('#objects .obj.photo').focus(); await p.keyboard.press('Enter');
+  await p.locator('[data-act=remove]').focus(); await p.keyboard.press('Enter'); await saved(p);
+  assert.equal((await only(5, 'photo')).length, 0);
+  assert.notEqual(await p.evaluate(() => document.activeElement.tagName), 'BODY');
+  await clear(5);
+}));
+
+T('un campo sbagliato è aria-invalid="true", legato al suo messaggio; si scrive di nuovo e torna a posto', () => withPage(async (p) => {
+  await withPhoto(p);
+  await p.mouse.click(...(await center(p, '#objects .obj.photo')));
+  const x = field(p, 'x');
+  await x.fill('abc'); await x.press('Enter');
+  assert.equal(await x.getAttribute('aria-invalid'), 'true');
+  const id = await x.getAttribute('aria-describedby');
+  assert.equal(await p.locator('#' + id).innerText(), 'Scrivi un numero.');
+  await x.fill('4');
+  assert.equal(await x.getAttribute('aria-invalid'), null);
+  assert.equal(await x.getAttribute('aria-describedby'), null);
+  assert.equal(await p.locator('#insp .err').count(), 0);
+  // an error left behind goes when the photo is moved and the field shows the page again
+  await x.fill('abc'); await x.press('Enter'); await p.locator('#objects .obj.photo').focus(); // out of the field
+  await p.mouse.move(0, 0);
+  await p.keyboard.press('ArrowDown'); await p.waitForTimeout(800); await saved(p);
+  assert.equal(await p.locator('#insp .err').count(), 0);
+  assert.equal(await x.getAttribute('aria-invalid'), null);
+  await clear(5);
+}));
+
+T('con la finestra troppo piccola la scrivania è chiusa anche alla tastiera (⌘A, Canc, frecce, Tab)', () => withPage(async (p) => {
+  await withPhoto(p);
+  await p.mouse.click(...(await center(p, '#objects .obj.photo')));
+  await p.keyboard.press('Control+a');
+  await p.setViewportSize({ width: 1000, height: 600 });
+  await p.waitForSelector('#small', { state: 'visible' });
+  await p.waitForFunction(() => document.getElementById('desk').inert);
+  await p.keyboard.press('Delete'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Control+a'); await p.keyboard.press('Tab');
+  await p.waitForTimeout(800);
+  assert.equal((await only()).length, 1, 'nothing was taken off');
+  assert.equal((await only())[0].x, 30);
+  assert.equal(await p.evaluate(() => ['bar', 'lib', 'desk', 'insp', 'strip'].every((id) => document.getElementById(id).inert)), true);
+  assert.equal(await p.evaluate(() => !!document.activeElement.closest('#bar,#lib,#desk,#insp,#strip')), false, 'the focus cannot be under the card');
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.waitForFunction(() => ['bar', 'lib', 'desk', 'insp', 'strip'].every((id) => !document.getElementById(id).inert));
+  await clear(5);
+}));
+
+for (const [w, h] of [[1100, 650], [1280, 800]]) {
+  T(`la barra con un nome lungo non si sovrappone (${w}×${h}): il nome si accorcia con i puntini`, () => withPage(async (p) => {
+    const r = await p.evaluate(() => { const b = (s) => document.querySelector(s).getBoundingClientRect(); const l = b('#bar .grp:first-child'), m = b('#bar .grp.mid'), e = b('#bar .grp.end'), sub = b('#spread-name'), ttl = document.querySelector('#bar .ttl');
+      return { l: [l.left, l.right], m: [m.left, m.right], e: [e.left, e.right], sub: sub.right, cut: ttl.scrollWidth > ttl.clientWidth, win: innerWidth }; });
+    assert.ok(r.l[1] <= r.m[0], `name box ends at ${r.l[1]}, the steps start at ${r.m[0]}`);
+    assert.ok(r.m[1] <= r.e[0], `steps end at ${r.m[1]}, the right box starts at ${r.e[0]}`);
+    assert.ok(r.sub <= r.l[1] + 0.5 && r.e[1] <= r.win);
+    assert.equal(r.cut, true);
+    assert.ok(Math.abs((r.m[0] + r.m[1]) / 2 - r.win / 2) < 2, 'the steps stay in the middle');
+  }, { issue: 2, pos: 0, w, h }));
+}
+
+T('oggetti piccoli: solo gli angoli e una presa piccola; un angolo si afferra anche a 12 × 8 mm e il corpo si sposta', () => withPage(async (p) => {
+  await clear(5);
+  await create(photoObj(5, 'orizzontale.png', 60, 60, 12, 8), photoObj(5, 'verticale.jpg', 120, 60, 60, 80));
+  await openSpread(p, 5); await reopen(p);
+  const tiny = p.locator('#objects .obj.photo >> nth=0');
+  await p.mouse.click(...(await center(p, '#objects .obj.photo >> nth=0')));
+  assert.equal(await p.locator('.selbox i').count(), 4);
+  assert.deepEqual(await p.locator('.selbox i').evaluateAll((l) => l.map((e) => e.dataset.h).sort()), ['ne', 'nw', 'se', 'sw']);
+  const hit = async (x, y) => p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e.dataset.h || e.className; }, [x, y]);
+  const [bx, by] = await center(p, '#objects .obj.photo >> nth=0');
+  assert.match(await hit(bx, by), /obj photo/, 'the middle is the photo, not a handle');
+  const se = await p.locator('.selbox i[data-h=se]').boundingBox();
+  assert.equal(await hit(se.x + se.width / 2, se.y + se.height / 2), 'se');
+  const nw = await p.locator('.selbox i[data-h=nw]').boundingBox();
+  assert.equal(await hit(nw.x + nw.width / 2, nw.y + nw.height / 2), 'nw');
+  // the corner is taken and pulled: the frame grows; the body moves it
+  const g = await geo(p);
+  await p.mouse.move(se.x + se.width / 2, se.y + se.height / 2); await p.mouse.down(); await p.mouse.move(se.x + 40, se.y + 30, { steps: 4 }); await p.mouse.up(); await saved(p);
+  const grown = (await only())[0];
+  assert.ok(grown.w > 20 && grown.x === 60, JSON.stringify(grown));
+  const [mx, my] = await center(p, '#objects .obj.photo >> nth=0');
+  await p.mouse.move(mx, my); await p.mouse.down(); await p.mouse.move(mx + 30, my, { steps: 4 }); await p.mouse.up(); await saved(p);
+  assert.ok((await only())[0].x > grown.x + 5, 'pulling the body moves the photo');
+  assert.equal((await only())[0].w, grown.w);
+  void tiny; void g;
+  await clear(5);
+}));
+
+T('i suggerimenti: «Spostala…» solo con una foto scelta; i tasti secondo la piattaforma; il testo ha x, y e larghezza', () => withPage(async (p) => {
+  await withPhoto(p);
+  assert.doesNotMatch(await toastText(p), /Spostala/);
+  await p.mouse.click(...(await center(p, '#objects .obj.photo')));
+  assert.match(await toastText(p), /^Spostala, o allargala dagli angoli/);
+  const mod = await p.evaluate(() => (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'));
+  await p.keyboard.press('Escape');
+  const keys = await p.locator('#insp .keys').innerText();
+  assert.ok(keys.includes(mod === '⌘' ? '⌘Z' : 'Ctrl+Z') && keys.includes(`⇧ o ${mod} ne aggiungi`), keys);
+  // the text: x, y and width, written like the photo's (no height: the words decide)
+  await clear(5);
+  await p.click('[data-act=add-text]');
+  await p.waitForSelector('[data-field=body]');
+  assert.deepEqual(await p.locator('#insp [data-field]:not([data-field=body])').evaluateAll((l) => l.map((e) => e.dataset.field)), ['x', 'y', 'w']);
+  for (const [f, v] of [['x', 50], ['y', 60], ['w', 80]]) await setField(p, f, v);
+  await saved(p);
+  const o = (await only())[0];
+  assert.deepEqual([o.x, o.y, o.w], [50, 60, 80]);
+  await setField(p, 'w', 500);
+  assert.equal(await p.locator('#insp .err').innerText(), 'Da 5 a 400 mm.');
+  await clear(5);
+}));
+
+T('la foto che si toglie con Annulla non lascia «sposta dentro la cornice» sullo schermo', () => withPage(async (p) => {
+  await clear(5);
+  await openSpread(p, 5);
+  await tray(p, 'orizzontale.png').click();
+  await p.waitForSelector('[data-field=w]'); await saved(p);
+  await p.locator('#objects .obj.photo').dblclick();
+  assert.match(await toastText(p), /dentro la cornice/);
+  await p.keyboard.press('Control+z'); await saved(p);
+  assert.equal(await p.locator('#objects .obj').count(), 0);
+  assert.doesNotMatch(await toastText(p), /dentro la cornice/);
+}));
 
 // Last on purpose: the circle stays on the sheet, so that the Go test finds it in the PDF.
 T('6: allargando solo la larghezza un cerchio resta un cerchio (schermo; il PDF lo confronta il test Go)', () => withPage(async (p) => {

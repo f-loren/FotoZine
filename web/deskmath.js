@@ -3,7 +3,7 @@
 // except where a name says "px". Loaded as a plain script (DeskMath) and as a CommonJS module.
 (function (root) {
   const SPREAD_W = 296, PAGE_W = 148, PAGE_H = 210, BLEED = 3, SAFE = 10, MM_PX = 96 / 25.4;
-  const SNAP_PX = 6, MIN = 5, MAX = 400;
+  const SNAP_PX = 6, MIN = 5, MAX = 400, MAX_TEXT_H = 2000; // a text is as tall as its words: the server allows 2000 mm
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
   // Print resolution of a photo frame: the photo is enlarged until it covers the frame.
@@ -101,9 +101,9 @@
   const fmt = (v) => (Math.round(v * 10) / 10 + 0).toFixed(1).replace('.', ',');
   const parse = (s) => (/^\s*-?\d+([.,]\d+)?\s*$/.test(s) ? parseFloat(s.replace(',', '.')) : NaN);
   // null when a frame is fine, otherwise which rule it breaks.
-  function checkBox(b) {
+  function checkBox(b, kind) {
     if (![b.x, b.y, b.w, b.h].every(Number.isFinite)) return 'num';
-    if (b.w < MIN || b.w > MAX || b.h < MIN || b.h > MAX) return 'size';
+    if (b.w < MIN || b.w > MAX || b.h < MIN || b.h > (kind === 'text' ? MAX_TEXT_H : MAX)) return 'size';
     return b.x + b.w > -BLEED && b.x < SPREAD_W + BLEED && b.y + b.h > -BLEED && b.y < PAGE_H + BLEED ? null : 'out';
   }
 
@@ -142,7 +142,7 @@
     return w.length > 1 ? (w[0][0] + w[1][0]).toUpperCase() : w[0] && w[0].length <= 2 ? w[0] : (w[0] || '?')[0].toUpperCase();
   };
 
-  const M = { SPREAD_W, PAGE_W, PAGE_H, BLEED, SAFE, MM_PX, SNAP_PX, MIN, MAX, clamp, ppi, level, snapLines, snapAxis, snapBox,
+  const M = { SPREAD_W, PAGE_W, PAGE_H, BLEED, SAFE, MM_PX, SNAP_PX, MIN, MAX, MAX_TEXT_H, clamp, ppi, level, snapLines, snapAxis, snapBox,
     clampMove, resizeBox, bleedBox, wholeBox, panPhoto, fitStage, fmt, parse, checkBox, label, bbox, touches, fields, inverse,
     patchVersions, initials };
   if (typeof module !== 'undefined') module.exports = M; else root.DeskMath = M;

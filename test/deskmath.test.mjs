@@ -95,10 +95,11 @@ test('pan moves the photo inside its frame and never past its edges', () => {
   near(p.fx, 30 / 90); // offset stopped at 0
   p = D.panPhoto(o, -1000, 0);
   near(p.fx, 60 / 90);
-  // starting from a centre that was past the edge (the frame clamps it), the first move starts from the clamped value
+  p = D.panPhoto(o, -5, 0); // 5 mm to the left from the middle: the picture's offset goes -15 -> -20
+  near(p.fx, 50 / 90);
+  // starting from a centre that was past the edge (the frame clamps it to offset 0), the first move starts from the clamped value
   p = D.panPhoto({ ...o, fx: 0 }, -5, 0);
-  near(p.fx, (30 - -15 + 0) / 90 + 0, 1); // within range
-  assert.ok(p.fx >= 30 / 90 && p.fx <= 60 / 90);
+  near(p.fx, 35 / 90);
 });
 
 test('clampMove keeps the centre on the sheet', () => {
@@ -126,6 +127,11 @@ test('millimetres in the inspector', () => {
   assert.equal(D.checkBox({ x: 300, y: 10, w: 100, h: 100 }), 'out');
   assert.equal(D.checkBox({ x: -200, y: 10, w: 100, h: 100 }), 'out');
   assert.equal(D.checkBox({ x: NaN, y: 10, w: 100, h: 100 }), 'num');
+  // a text is as tall as its words, up to 2000 mm; its width is bounded like a photo's
+  assert.equal(D.checkBox({ x: 10, y: 10, w: 100, h: 1500 }, 'text'), null);
+  assert.equal(D.checkBox({ x: 10, y: 10, w: 100, h: 2001 }, 'text'), 'size');
+  assert.equal(D.checkBox({ x: 10, y: 10, w: 100, h: 1500 }, 'photo'), 'size');
+  assert.equal(D.checkBox({ x: 10, y: 10, w: 401, h: 10 }, 'text'), 'size');
 });
 
 test('labels of the spreads', () => {

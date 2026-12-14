@@ -73,14 +73,31 @@ func deskFixture(t *testing.T) *deskEnv {
 	return e
 }
 
+// needNode gives the Chromium to use. A missing piece skips the browser tests, unless FOTOZINE_REQUIRE_BROWSER is set
+// (as in a run that must prove the desk): then it is a failure, so that nothing passes by not having run.
 func needNode(t *testing.T) (chrome string) {
+	t.Helper()
 	if _, err := exec.LookPath("node"); err != nil {
-		t.Skip("no node")
+		missing(t, "no node")
 	}
 	if err := exec.Command("node", "-e", "require('playwright')").Run(); err != nil {
-		t.Skip("no Playwright")
+		missing(t, "no Playwright")
 	}
-	return findChrome(t)
+	for _, c := range []string{os.Getenv("FOTOZINE_CHROME"), "chromium", "chromium-browser", "google-chrome"} {
+		if _, err := exec.LookPath(c); c != "" && err == nil {
+			return findChrome(t)
+		}
+	}
+	missing(t, "no Chromium")
+	return ""
+}
+
+func missing(t *testing.T, what string) {
+	t.Helper()
+	if os.Getenv("FOTOZINE_REQUIRE_BROWSER") != "" {
+		t.Fatalf("%s, and FOTOZINE_REQUIRE_BROWSER is set: the browser tests must run", what)
+	}
+	t.Skip(what)
 }
 
 func TestDeskServe(t *testing.T) {
@@ -119,7 +136,7 @@ func TestDeskBrowser(t *testing.T) {
 		a := append([]string{"-f", fmt.Sprint(page), "-l", fmt.Sprint(page)}, args...)
 		b, err := exec.Command("pdftotext", append(a, pdf, "-")...).Output()
 		if err != nil {
-			t.Skip("no pdftotext")
+			missing(t, "no pdftotext")
 		}
 		return string(b)
 	}
@@ -170,6 +187,14 @@ func TestDeskBrowser(t *testing.T) {
 		}
 	})
 
+	// 9, again: what was written in the browser (not a seeded text) is text in the PDF, on page 12 (spread 6).
+	t.Run("9 testo scritto nel browser", func(t *testing.T) {
+		got := strings.Join(strings.Fields(pdfText(shop, 12)), " ")
+		if !strings.Contains(got, "Da qui e basta") {
+			t.Errorf("page 12 of the PDF has %q, want the text written on the desk", got)
+		}
+	})
+
 	// 15: the print guides are only on the screen.
 	t.Run("15 guide fuori dal PDF", func(t *testing.T) {
 		for _, pdf := range []string{home, shop} {
@@ -201,7 +226,7 @@ func TestDeskBrowser(t *testing.T) {
 		}
 		base := filepath.Join(t.TempDir(), "p")
 		if err := exec.Command("pdftoppm", "-r", "200", "-f", fmt.Sprint(page), "-l", fmt.Sprint(page), "-singlefile", "-png", shop, base).Run(); err != nil {
-			t.Skip("no pdftoppm")
+			missing(t, "no pdftoppm")
 		}
 		ppm := 200 / 25.4
 		pg := readPNG(t, base+".png")

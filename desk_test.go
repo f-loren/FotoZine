@@ -3,15 +3,20 @@ package main
 import (
 	"bytes"
 	"database/sql"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"hash/crc32"
 	"image"
 	"image/jpeg"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -82,6 +87,9 @@ func (e *deskEnv) do(method, path, who string, body any) (int, J) {
 	}
 	req, _ := http.NewRequest(method, e.srv.URL+path, &rd)
 	req.Header.Set("X-Who", who)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		e.t.Fatal(err)
@@ -290,6 +298,9 @@ func TestDeskValidation(t *testing.T) {
 		"w 0":             P(func(o J) { o["w"] = 0 }),
 		"h negative":      P(func(o J) { o["h"] = -1 }),
 		"w 401":           P(func(o J) { o["w"] = 401 }),
+		"photo h 401":     P(func(o J) { o["h"] = 401 }),
+		"text w 401":      T(func(o J) { o["w"] = 401 }),
+		"text h 2001":     T(func(o J) { o["h"] = 2001 }),
 		"fx":              P(func(o J) { o["fx"] = -0.1 }),
 		"spread 8":        P(func(o J) { o["spread"] = 8 }),
 		"no size":         T(func(o J) { delete(o, "size") }),
@@ -299,6 +310,19 @@ func TestDeskValidation(t *testing.T) {
 			t.Errorf("%s: %d %v", name, code, r)
 		}
 	}
+	// z is bounded, on an update and on a put back (a created object gets its z from the server).
+	zid := after(e.ok("Tu", put(P(func(o J) {}))), 0)
+	for _, z := range []any{1000001, -1000001, int64(9223372036854775807)} {
+		if code, _ := e.gesto("Tu", put(J{"id": zid["id"], "z": z})); code != 400 {
+			t.Errorf("update z %v: %d", z, code)
+		}
+		bad := P(func(o J) { o["id"], o["z"] = 4000, z })
+		if code, _ := e.gesto("Tu", put(bad, J{"restore": true})); code != 400 {
+			t.Errorf("restore z %v: %d", z, code)
+		}
+	}
+	// A text is as tall as its words (up to 2000 mm), a photo frame is not; z at the limit is fine.
+	e.ok("Tu", put(T(func(o J) { o["h"] = 2000 })), put(P(func(o J) { o["z"] = 1000000 })))
 	// Right at the edge or in a subfolder is fine; a missing file too (shown as missing).
 	r := e.ok("Tu", put(P(func(o J) { o["x"], o["w"] = -3+0.1, 10 })), put(P(func(o J) { o["file"] = "Uscita/IMG_1.jpg" })), put(P(func(o J) { o["file"] = "non-c-e.jpg" })))
 	if after(r, 2)["missing"] != true || after(r, 2)["pw"] != nil {
@@ -551,7 +575,7 @@ func TestDeskRoutes(t *testing.T) {
 	if code, _ := e.do("GET", "/api/numero/1", "nessuno", nil); code != 401 {
 		t.Fatal("401:", code)
 	}
-	for _, p := range []string{"/api/numero/99", "/api/numero/x", "/numero/99/scrivania"} {
+	for _, p := range []string{"/api/numero/99", "/api/numero/x"} {
 		if code, r := e.do("GET", p, "Tu", nil); code != 404 {
 			t.Fatal(p, code, r)
 		}
@@ -569,20 +593,13 @@ func TestDeskRoutes(t *testing.T) {
 	if res, _ := http.Get(e.srv.URL + "/s/nulla.js"); res.StatusCode != 404 {
 		t.Fatal(res.StatusCode)
 	}
-	if _, err := webFiles.ReadFile("web/desk.html"); err == nil { // written by another thread
-		res, _ := http.Get(e.srv.URL + "/numero/1/scrivania")
+	// The page is the same for every number, also one that does not exist: it is the page that says so.
+	for _, id := range []string{"1", "99", "x"} {
+		res, _ := http.Get(e.srv.URL + "/numero/" + id + "/scrivania")
 		var b bytes.Buffer
 		b.ReadFrom(res.Body)
-		if res.StatusCode != 200 || !strings.Contains(b.String(), `<base href="/s/">`) {
-			t.Fatal("desk page", res.StatusCode)
-		}
-	}
-	for in, want := range map[string]string{
-		"<html><head><title>x</title></head>": `<html><head><base href="/s/"><title>x</title></head>`,
-		`<HEAD lang="it"><base href="/x/">`:   `<HEAD lang="it"><base href="/x/">`,
-	} {
-		if got := string(withBase([]byte(in))); got != want {
-			t.Errorf("withBase(%q) = %q", in, got)
+		if res.StatusCode != 200 || !strings.Contains(res.Header.Get("Content-Type"), "text/html") || !strings.Contains(b.String(), `<base href="/s/">`) {
+			t.Fatal("desk page", id, res.StatusCode)
 		}
 	}
 }
@@ -594,5 +611,173 @@ func TestDeskChangedAt(t *testing.T) {
 	e.ok("Tu", put(text(1, "x", 9)))
 	if e.n(`SELECT coalesce(changed_at, 0) > 1000 FROM issue`) != 1 {
 		t.Fatal("changed_at not set")
+	}
+}
+
+// SQLite hands out the id of a removed object again, so "put back" on an id that exists is somebody else's object.
+func TestDeskRestoreTaken(t *testing.T) {
+	e := newDesk(t, "")
+	gone := after(e.ok("Anna", put(photo("verticale.jpg", 2, 10, 10, 50, 70))), 0)
+	id := gone["id"]
+	e.ok("Anna", J{"op": "del", "id": id})
+	// Bruno's new text gets the same id, and somebody changes it.
+	if got := after(e.ok("Bruno", put(text(4, "di Bruno", 11))), 0)["id"]; got != id {
+		t.Skipf("this SQLite did not reuse the id (%v, %v)", got, id)
+	}
+	e.ok("Carla", put(J{"id": id, "x": 77}))
+	code, r := e.gesto("Anna", put(gone, J{"restore": true}))
+	if code != 409 || r["error"] != "conflict" || r["message"] == "" {
+		t.Fatal(code, r)
+	}
+	var x float64
+	var body string
+	var v int
+	if err := e.db.QueryRow(`SELECT x, body, version FROM object WHERE id = ?`, id).Scan(&x, &body, &v); err != nil || x != 77 || body != "di Bruno" || v != 2 {
+		t.Fatal("the other person's text was touched:", x, body, v, err)
+	}
+	// Put back after all of it is gone still works.
+	e.ok("Tu", J{"op": "del", "id": id})
+	if r := e.ok("Anna", put(gone, J{"restore": true})); after(r, 0)["id"] != id || after(r, 0)["file"] != "verticale.jpg" {
+		t.Fatal(r)
+	}
+}
+
+// A page of another site can post without a preflight only with a "simple" content type: refuse those.
+func TestDeskNeedsJSON(t *testing.T) {
+	e := newDesk(t, "")
+	body := `{"ops":[{"op":"put","obj":{"spread":1,"kind":"text","body":"x","font":"serif","size":9,"x":1,"y":1,"w":10,"h":10}}]}`
+	for _, ct := range []string{"text/plain", "application/x-www-form-urlencoded", "multipart/form-data; boundary=x", ""} {
+		for _, path := range []string{"/gesto", "/modello"} {
+			req, _ := http.NewRequest("POST", e.srv.URL+"/api/numero/1"+path, strings.NewReader(body))
+			if ct != "" {
+				req.Header.Set("Content-Type", ct)
+			}
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			res.Body.Close()
+			if res.StatusCode != 415 {
+				t.Errorf("%q to %s: %d", ct, path, res.StatusCode)
+			}
+		}
+	}
+	if e.n(`SELECT count(*) FROM object`) != 0 {
+		t.Fatal("a refused request changed something")
+	}
+	req, _ := http.NewRequest("POST", e.srv.URL+"/api/numero/1/gesto", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json; charset=utf-8")
+	if res, _ := http.DefaultClient.Do(req); res.StatusCode != 200 {
+		t.Fatal("json with a charset:", res.StatusCode)
+	}
+}
+
+// A photo that is on the tray but not on the disk is a grey frame: the models take the others first
+// (even if that leaves a place empty).
+func TestDeskModelsSkipMissing(t *testing.T) {
+	e := newDesk(t, "")
+	e.tray("sparita.jpg", "verticale.jpg", "orizzontale.png")
+	_, r := e.do("POST", "/api/numero/1/modello", "Tu", J{"spread": 1, "model": "due", "lang": "it"})
+	var got []any
+	for i := range r["changes"].([]any) {
+		got = append(got, after(r, i)["file"])
+	}
+	if len(got) != 2 || got[0] != "verticale.jpg" || got[1] != "orizzontale.png" { // the third place stays empty rather than grey
+		t.Fatal(got)
+	}
+	// Only missing ones left: they are used, the spread is not left empty.
+	e.sql(`DELETE FROM tray WHERE file <> 'sparita.jpg'`)
+	_, r = e.do("POST", "/api/numero/1/modello", "Tu", J{"spread": 2, "model": "margine", "lang": "it"})
+	if len(r["changes"].([]any)) == 0 || after(r, 0)["file"] != "sparita.jpg" || after(r, 0)["missing"] != true {
+		t.Fatal(r)
+	}
+}
+
+// pngHeader is a PNG of 150 bytes whose header claims w × h: all a decoder needs to be asked for gigabytes.
+func pngHeader(w, h uint32) []byte {
+	chunk := func(kind string, data []byte) []byte {
+		b := binary.BigEndian.AppendUint32(nil, uint32(len(data)))
+		b = append(b, kind...)
+		b = append(b, data...)
+		return binary.BigEndian.AppendUint32(b, crc32.ChecksumIEEE(append([]byte(kind), data...)))
+	}
+	ihdr := binary.BigEndian.AppendUint32(binary.BigEndian.AppendUint32(nil, w), h)
+	ihdr = append(ihdr, 8, 2, 0, 0, 0)
+	return append(append([]byte("\x89PNG\r\n\x1a\n"), chunk("IHDR", ihdr)...), chunk("IEND", nil)...)
+}
+
+func TestDeskPreviewLimits(t *testing.T) {
+	e := newDesk(t, "")
+	for name, wh := range map[string][2]uint32{"enorme.png": {65535, 65535}, "grande.png": {20000, 20000}} {
+		os.WriteFile(filepath.Join(e.album, name), pngHeader(wh[0], wh[1]), 0o644)
+	}
+	for _, f := range []string{"enorme.png", "grande.png"} {
+		for _, n := range []string{"400", "2000"} {
+			code, r := e.do("GET", "/anteprima?f="+f+"&n="+n, "Tu", nil)
+			if code != 422 || r["error"] != "unreadable" || !strings.Contains(fmt.Sprint(r["message"]), "illeggibile") {
+				t.Fatalf("%s %s: %d %v", f, n, code, r)
+			}
+		}
+	}
+	// It is still alive and the same photo in a tray reads as unopenable, not as a crash.
+	if w, _, res := imageSize(t, e, "f=verticale.jpg&n=400"); w == 0 {
+		t.Fatal("the server does not answer any more", res.StatusCode)
+	}
+	e.tray("enorme.png")
+	_, st := e.do("GET", "/api/numero/1", "Tu", nil)
+	if f := st["tray"].([]any)[0].(J); f["missing"] != true || f["pw"] != 0.0 {
+		t.Fatal(f)
+	}
+}
+
+// A quarter-turned JPEG (EXIF 6) is a portrait photo in the state and in its preview.
+func TestDeskPreviewExif(t *testing.T) {
+	e := newDesk(t, "")
+	img := image.NewRGBA(image.Rect(0, 0, 60, 40)) // landscape in the file
+	var buf bytes.Buffer
+	jpeg.Encode(&buf, img, nil)
+	os.WriteFile(filepath.Join(e.album, "cam.jpg"), withOrientation(buf.Bytes(), 6), 0o644)
+	e.tray("cam.jpg")
+	_, st := e.do("GET", "/api/numero/1", "Tu", nil)
+	if f := st["tray"].([]any)[0].(J); f["pw"] != 40.0 || f["ph"] != 60.0 {
+		t.Fatalf("state: %v, want 40 × 60", f)
+	}
+	for _, n := range []string{"400", "2000"} {
+		if w, h, _ := imageSize(t, e, "f=cam.jpg&n="+n); w != 40 || h != 60 {
+			t.Fatalf("preview %s is %d × %d, want 40 × 60", n, w, h)
+		}
+	}
+}
+
+// The page asks for the 400 and the 2000 of every photo at once: no more reductions than processors at a time.
+func TestDeskPreviewSemaphore(t *testing.T) {
+	e := newDesk(t, "")
+	var now, most atomic.Int32
+	real := reduceFn
+	reduceFn = func(src, dst string, w float64) error {
+		n := now.Add(1)
+		for m := most.Load(); n > m && !most.CompareAndSwap(m, n); m = most.Load() {
+		}
+		time.Sleep(60 * time.Millisecond)
+		defer now.Add(-1)
+		return real(src, dst, w)
+	}
+	t.Cleanup(func() { reduceFn = real })
+	b, _ := os.ReadFile(filepath.Join(e.album, "verticale.jpg"))
+	var wg sync.WaitGroup
+	for i := 0; i < 3*runtime.NumCPU()+2; i++ {
+		name := fmt.Sprintf("c%d.jpg", i)
+		os.WriteFile(filepath.Join(e.album, name), b, 0o644)
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, _, res := imageSize(t, e, "f="+name+"&n=400"); res.StatusCode != 200 {
+				t.Error(name, res.StatusCode)
+			}
+		}()
+	}
+	wg.Wait()
+	if m := int(most.Load()); m < 1 || m > runtime.NumCPU() {
+		t.Fatalf("%d reductions at once with %d processors", m, runtime.NumCPU())
 	}
 }

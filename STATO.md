@@ -1,5 +1,22 @@
 # Stato
 
+## Consegna 2026-12-14 (thread «Codice: scrivania per una persona») · IN ATTESA DELL'«UNISCI»
+- Stato: ramo `claude/project-thread-0i91y3`, PR con la scrivania per una persona (passo 3 della SPEC, sezione 11). `go test .` completo verde (con Chromium: `FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`), `node --test` verde.
+- Nasce da: «Scrivere la specifica di FotoZine 0.1»
+- Checklist:
+  - [x] Server `desk.go`: rotte `/numero/{id}/scrivania`, `/s/…` (file di `web/`), `/api/numero/{id}`, `/api/numero/{id}/gesto` (un gesto = una transazione: tutto o niente, 409 se un altro ha cambiato l'oggetto), `/api/numero/{id}/modello`, `/anteprima?f=…&n=2000|400`; sottocomando `fotozine desk -db -album -data -listen` (senza login: `who` fisso «Tu»). Contratto in testa a `desk.go`.
+  - [x] Pagina `web/desk.js`, `deskmath.js`, `desk-it.js`, `desk.css`, `desk.html`: gesti, calamita (6 px), semaforo, guide di stampa accese, quattro modelli, testi (9/11/30 pt, due caratteri), Annulla (50 gesti, tutto o niente), salvataggio a ogni gesto, striscia con «Finita», ispettore con x, y, larghezza, altezza. Le pagine si disegnano con `drawObject` di `page.js`, lo stesso codice del PDF (40). Ogni cambiamento passa da `apply(changes)`: il lavoro dal vivo (passo 4) lo userà per le modifiche che arrivano dal server.
+  - [x] Prove: `desk_test.go` (server), `test/deskmath.test.mjs`, `test/desk.e2e.mjs` + `desk_e2e_test.go` (45 prove nel browser, con confronto schermo-PDF per i criteri 6, 9, 15, 23). Criteri coperti: 5-9, 12, 14, 15, 23.
+  - [x] Revisione indipendente in tre (specifica, interfaccia, codice) con verifica: 37 rilievi, tutti corretti tranne quelli sotto; un controllo in contesto pulito ha trovato altri 5, corretti i 3 principali.
+  - [ ] Lavoro dal vivo (passo 4): presenze, cursori, «Mi ricollego…», modifiche degli altri; per ora c'è solo un avviso fisso quando il server non risponde.
+  - [ ] Prova a mano di Lorenzo davanti alla pagina viva (`go run . desk -db x.db -album <cartella> -data <cartella>`, poi l'indirizzo che stampa).
+- Cosa hanno aggiunto al modello dei dati (gli altri thread non si scontrino): colonne `by` e `auto` in `object` (con `ensureColumn`, `store.go` non toccato); tabelle `tray(issue_id, file, added)` (stessa forma di quella del passo 2) e `desk_rev(issue_id, rev)`; `changed_at` scritto come secondi Unix solo se la colonna esiste. Il CHECK di `object.kind` ammette solo `photo` e `text`: per il colophon del passo 5 serve una migrazione; la pagina disegna come testo ogni tipo sconosciuto con `body`.
+- Per chi unisce con il passo 2: `main.go` ha il sottocomando `desk` (7 righe); `deskAPI.who` è il gancio del login (il passo 2 lo avvolge con la sessione); le anteprime usano `reducePhoto` di `export.go` (se il passo 2 lo rinomina in `writeReduced`, adeguare `reduceFn` in `desk.go`); i file di Jost in `web/fonts/` sono identici a quelli del passo 2. Le scritte stanno in `web/desk-it.js`: il thread delle lingue aggiunge l'inglese.
+- Non fatto, decisioni per Lorenzo: (1) testo bianco: la SPEC dice «nero o bianco» ma serve un campo colore in `store.go` e in `export.go`, di altri thread; (2) il Titolo a 30 pt ha peso 400 e non 500: SPEC e prova guidata dicono cose diverse, e Newsreader-30 è un'istanza a 400; (3) «quando» è cambiato un oggetto non si salva. Limiti noti: le due anteprime (400 e 2000 px) decodificano due volte l'originale; un testo scritto mentre cade la rete può andare perso (c'è l'avviso); solo Chromium provato, niente tocco.
+- Già verificato (non rileggere): comportamento di riferimento = `docs/prova-guidata/sorgenti/prova.js`; screenshot degli stati in `fotozine/scrivania/aspetto/` e della pagina viva in `fotozine/scrivania/pagina/` (cartella file del progetto).
+- Decisioni nuove: nessuna; scelte di Claude da confermare: clic sul tavolo mette la foto larga 88 mm (orizzontale) o 65 mm (verticale), il trascinamento 70 e 50; i gesti normali non mandano la versione (vale l'ultimo gesto, SPEC 7), solo l'Annulla.
+- Prossimo passo: «unisci» di Lorenzo, poi il passo 4 (lavoro dal vivo) in un thread nuovo.
+
 ## Consegna 2026-12-14 (thread «Esportare i primi PDF di FotoZine») · IN CORSO
 - Stato: ramo `claude/project-thread-jxpafi`, PR 20 aperta con il primo codice (Go 1.26). Un numero scritto a mano nel database (`prova/numero.sql`, 16 pagine) diventa i due PDF; `go test .` lo verifica. La PR aspetta l'«unisci» di Lorenzo.
 - Nasce da: «Scrivere la specifica di FotoZine 0.1»

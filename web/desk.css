@@ -65,11 +65,11 @@
 @media (prefers-reduced-transparency: reduce) { .bar .grp, .lib, .insp, .strip, .hint, .live { background: var(--superficie); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
 /* ---- bar ---- */
-.bar { position: absolute; left: 0; right: 0; top: 0; height: var(--barra-altezza); display: flex; align-items: center; gap: var(--spazio-medio); padding: 0 var(--spazio-grande); z-index: 3; }
+/* three columns: the middle one (the steps) keeps its width, the sides share the rest and the name on the left gives way with dots */
+.bar { position: absolute; left: 0; right: 0; top: 0; height: var(--barra-altezza); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--spazio-medio); padding: 0 var(--spazio-grande); z-index: 3; }
 .grp { display: flex; align-items: center; gap: 10px; height: var(--pillola-altezza); padding: 0 6px; border-radius: var(--pillola-angolo); }
-.grp:first-child { padding: 0 16px 0 6px; max-width: 400px; min-width: 0; }
-.grp.mid { position: absolute; left: 50%; transform: translateX(-50%); }
-.grp.end { margin-left: auto; gap: var(--spazio-piccolo); }
+.grp:first-child { padding: 0 16px 0 6px; width: max-content; max-width: min(100%, 400px); min-width: 0; justify-self: start; } /* max-content: the name's own width must not push the column */
+.grp.end { justify-self: end; gap: var(--spazio-piccolo); }
 .back { width: var(--tondo-altezza); height: var(--tondo-altezza); display: grid; place-items: center; border-radius: 50%; background: var(--tasto); flex: none; }
 .ttl { font-weight: 500; font-size: var(--titolo-corpo); line-height: 1.2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub { flex: none; color: var(--grigio-caldo); font-size: var(--secondario-corpo); white-space: nowrap; }
@@ -140,6 +140,7 @@
 .cnt { position: absolute; right: 5px; bottom: 5px; padding: 3px 6px; border-radius: var(--pagina-angolo); font: 500 var(--segno-corpo)/1 var(--carattere); color: var(--carta); background: color-mix(in srgb, var(--buio) 66%, transparent); }
 .tt.missing { display: grid; place-items: center; align-content: center; gap: 2px; background: var(--velo); box-shadow: inset 0 0 0 var(--contorno) var(--linea-forte); color: var(--avviso-testo); font-size: var(--segno-corpo); font-weight: 500; text-align: center; }
 .tt.missing svg { width: 18px; height: 18px; }
+.tt.missing .cnt { top: 5px; bottom: auto; }
 .models { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 .tpl { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px; border-radius: var(--campo-angolo); font-size: var(--segno-corpo); line-height: 1.15; color: var(--grigio-caldo); }
 .tpl:hover { background: var(--velo); color: var(--inchiostro); }
@@ -160,6 +161,9 @@
 .sema b { font-weight: 500; }
 .sema[hidden] { display: none; } /* an empty spread has nothing to say about photos */
 .dims { display: grid; grid-template-columns: 1fr 1fr; gap: 10px var(--spazio-piccolo); }
+.dims.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; } /* a text: x, y and width on one line */
+.dims.three .unit .inp { padding: 0 22px 0 8px; font-size: var(--secondario-corpo); }
+.dims.three .unit em { right: 7px; font-size: 11px; }
 .opts { display: flex; flex-direction: column; gap: 6px; }
 .opts .chip { justify-content: space-between; width: 100%; }
 .pair { display: flex; gap: 6px; }
@@ -186,7 +190,8 @@
 .obj.photo { cursor: grab; background: var(--velo); }
 .obj.photo img { pointer-events: none; user-select: none; -webkit-user-drag: none; }
 .obj.text { cursor: grab; user-select: none; }
-.obj.text[contenteditable=true] { cursor: text; user-select: text; outline: calc(1.5px / var(--s)) dashed var(--guida); outline-offset: calc(3px / var(--s)); }
+.obj.text[contenteditable]:not([contenteditable=false]) { cursor: text; user-select: text; outline: calc(1.5px / var(--s)) dashed var(--guida); outline-offset: calc(3px / var(--s)); }
+.obj:focus-visible { outline: calc(2px / var(--s)) solid var(--inchiostro); outline-offset: calc(2px / var(--s)); }
 .obj.pan { cursor: move; outline: calc(1.5px / var(--s)) dashed var(--guida); outline-offset: calc(-1.5px / var(--s)); }
 /* missing photo: a placeholder with the file name, text kept at screen size whatever the scale */
 .obj.missing { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2px / var(--s)); padding: calc(6px / var(--s)); text-align: center;
@@ -199,6 +204,8 @@
 .selbox.multi { box-shadow: none; }
 .selbox i { position: absolute; width: var(--maniglia); height: var(--maniglia); background: var(--carta); border: var(--contorno) solid var(--inchiostro); pointer-events: auto; touch-action: none; }
 .selbox i::after { content: ""; position: absolute; inset: calc((var(--maniglia) - var(--maniglia-presa)) / 2 - var(--contorno)); }
+/* a small object: the grip stays on the handle, so that the corners do not cover the object (it can still be moved) */
+.selbox.tiny i::after { inset: -4px; }
 .selbox i[data-h=nw] { left: -5px; top: -5px; cursor: nwse-resize; } .selbox i[data-h=ne] { right: -5px; top: -5px; cursor: nesw-resize; }
 .selbox i[data-h=sw] { left: -5px; bottom: -5px; cursor: nesw-resize; } .selbox i[data-h=se] { right: -5px; bottom: -5px; cursor: nwse-resize; }
 .selbox i[data-h=n] { left: calc(50% - 5px); top: -5px; cursor: ns-resize; } .selbox i[data-h=s] { left: calc(50% - 5px); bottom: -5px; cursor: ns-resize; }
@@ -233,7 +240,7 @@
 .hint.toast svg { color: var(--superficie); }
 .hint.toast .btn { background: var(--superficie); color: var(--inchiostro); }
 .live { position: absolute; left: 50%; bottom: var(--griglia-bordo); transform: translateX(-50%); display: flex; align-items: center; gap: var(--spazio-piccolo); height: var(--pulsante-altezza); padding: 0 var(--spazio-grande);
-  border-radius: var(--pulsante-angolo); background: var(--avviso-velo); color: var(--avviso-testo); font-weight: 500; font-size: var(--secondario-corpo); z-index: 4; }
+  border-radius: var(--pulsante-angolo); background: var(--avviso-velo); color: var(--avviso-testo); font-weight: 500; font-size: var(--secondario-corpo); white-space: nowrap; z-index: 4; }
 .live[hidden] { display: none; }
 .live ~ .hint { display: none; } /* shown instead of the hint: same slot */
 .live[hidden] ~ .hint { display: flex; }

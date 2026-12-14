@@ -4,3 +4,4 @@
 
 - 2026-12-14 · prima fetta: numero → due PDF (SPEC 11) · 2 → Opus da solo (thread) · nessuna · test verdi, review a occhi freschi · non misurato
 - 2026-12-14 · prova dei colori: profilo ICC dalla scansione al PDF · 1 → Opus da solo (thread) · nessuna · test verdi, review in contesto pulito (3 rilievi corretti) · non misurato
+- 2026-12-14 · scrivania per una persona (SPEC 11, passo 3) · 2 → Sonnet con agenti in parallelo (server, aspetto, pagina), tre revisioni e verifica · nessuna · test verdi, 42 rilievi corretti · non misurato

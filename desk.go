@@ -6,7 +6,7 @@
 // 400 {"error":"invalid","message"}, 404 {"error":"not_found"},
 // 409 {"error":"conflict","id","by","message"}.
 //
-//	GET  /numero/{id}/scrivania       web/desk.html with <base href="/s/">
+//	GET  /numero/{id}/scrivania       web/desk.html (always: the page itself says "Numero non trovato")
 //	GET  /s/{path...}                 embedded web/ files
 //	GET  /api/numero/{id}             {id,name,pages,rev,me,spreads[{pos,finished,objects}],tray[{file,pw,ph,missing,used}]}
 //	POST /api/numero/{id}/gesto       {"ops":[<=200]}, one transaction: put | del | finished
@@ -14,7 +14,9 @@
 //	GET  /anteprima?f=<file>&n=2000|400   upright JPEG with colour profile, cached in <data>/anteprime
 //
 // put: no obj.id creates (z on top, version 1); known id updates x,y,w,h,z,fx,fy,body,font,size;
-// restore:true with an unknown id puts back a deleted object (version+1). ifVersion that differs: 409.
+// restore:true with an unknown id puts back a deleted object (version+1); with an id that exists again: 409.
+// ifVersion that differs: 409 (the desk sends it only for Annulla: the last gesture to arrive wins, SPEC 7).
+// Bodies must be application/json (415 otherwise: a page of another site cannot post without a preflight).
 // del: unknown kinds (colophon) are not deleted. finished: toggles "Finita".
 // Response: {"rev","changes":[{"before","after"}],"finished":[{"spread","value"}]}.
 // A model removes the auto=0 objects of the spread, then fills the least used tray photos.
@@ -23,7 +25,6 @@
 package main
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
@@ -33,11 +34,12 @@ import (
 	"io/fs"
 	"log"
 	"math"
+	"mime"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
-	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -53,6 +55,9 @@ const (
 	deskMaxBody  = 5000
 	spreadW      = 2 * pageW // 296
 	maxObjectMM  = 400.0
+	maxTextH     = 2000.0 // a text is as tall as its words: only its width is bounded by the sheet
+	maxZ         = 1e6
+	maxPixels    = 300e6 // above this a photo is not opened: its header may lie, and the decoded image is 4 bytes a pixel
 	safeMarginMM = 10.0
 )
 
@@ -274,6 +279,9 @@ func (d *deskAPI) dim(file string) (pw, ph int) {
 	if err != nil {
 		return 0, 0
 	}
+	if float64(cfg.Width)*float64(cfg.Height) > maxPixels {
+		return 0, 0
+	}
 	pw, ph = cfg.Width, cfg.Height
 	if orientation(p) >= 5 {
 		pw, ph = ph, pw
@@ -481,6 +489,9 @@ func (d *deskAPI) state(w http.ResponseWriter, r *http.Request, who string) {
 // ---- gestures ----
 
 func readJSON(w http.ResponseWriter, r *http.Request, v any) error {
+	if mt, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); mt != "application/json" {
+		return &deskErr{415, map[string]any{"error": "unsupported", "message": "La richiesta deve essere application/json."}}
+	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<20)).Decode(v); err != nil {
 		return invalid("Richiesta non valida.")
 	}
@@ -553,6 +564,9 @@ func (t *deskTx) put(o *objIn, ifV *int, restore bool) error {
 	cur, err := t.find(*o.ID, ifV)
 	if err != nil {
 		return err
+	}
+	if cur != nil && restore { // SQLite hands out the id of a removed object again: it is not the one to put back
+		return &deskErr{409, map[string]any{"error": "conflict", "id": cur.ID, "by": cur.By, "message": "Non si può annullare: quel posto adesso è di un'altra cosa."}}
 	}
 	if cur == nil {
 		switch {
@@ -632,9 +646,6 @@ func (t *deskTx) create(o *objIn, restore bool) error {
 	default:
 		return invalid("Tipo di oggetto sconosciuto.")
 	}
-	if err := t.d.validate(n); err != nil {
-		return err
-	}
 	z, err := t.top(n.Spread)
 	if err != nil {
 		return err
@@ -649,6 +660,9 @@ func (t *deskTx) create(o *objIn, restore bool) error {
 			n.Version = *o.Version + 1
 		}
 	}
+	if err := t.d.validate(n); err != nil { // after z: a restored object brings its own
+		return err
+	}
 	return t.insert(n)
 }
 
@@ -656,7 +670,7 @@ func (t *deskTx) create(o *objIn, restore bool) error {
 func (t *deskTx) top(pos int) (z int, err error) {
 	err = t.tx.QueryRow(`SELECT coalesce(max(o.z) + 1, 0) FROM object o JOIN spread s ON s.id = o.spread_id
 		WHERE s.issue_id = ? AND s.pos = ?`, t.id, pos).Scan(&z)
-	return
+	return min(z, maxZ), err // an object already at the limit must not block every new one
 }
 
 // insert writes a validated object (with its own id if it has one) and records the change.
@@ -727,8 +741,15 @@ func (d *deskAPI) validate(n *deskObj) error {
 			return invalid("Le misure devono essere numeri.")
 		}
 	}
-	if n.W <= 0 || n.W > maxObjectMM || n.H <= 0 || n.H > maxObjectMM {
-		return invalid("Larghezza e altezza devono stare fra 0 e %d mm.", int(maxObjectMM))
+	maxH, msg := maxObjectMM, fmt.Sprintf("Larghezza e altezza devono stare fra 0 e %d mm.", int(maxObjectMM))
+	if n.Kind == "text" {
+		maxH, msg = maxTextH, fmt.Sprintf("La larghezza deve stare fra 0 e %d mm e l'altezza fra 0 e %d mm.", int(maxObjectMM), int(maxTextH))
+	}
+	if n.W <= 0 || n.W > maxObjectMM || n.H <= 0 || n.H > maxH {
+		return invalid("%s", msg)
+	}
+	if n.Z < -maxZ || n.Z > maxZ {
+		return invalid("La posizione in alto o in basso è fuori misura.")
 	}
 	if !(n.X+n.W > -bleedMM && n.X < spreadW+bleedMM && n.Y+n.H > -bleedMM && n.Y < pageH+bleedMM) {
 		return invalid("L'oggetto deve stare sulla doppia pagina.")
@@ -828,6 +849,15 @@ func (d *deskAPI) model(w http.ResponseWriter, r *http.Request, who string) {
 		if len(files) == 0 {
 			return nil, invalid("Prima metti qualche foto sul tavolo.")
 		}
+		var here []string // a missing photo would only be a grey frame: skip it unless nothing else is left
+		for _, f := range files {
+			if pw, _ := t.d.dim(f); pw > 0 {
+				here = append(here, f)
+			}
+		}
+		if len(here) > 0 {
+			files = here
+		}
 		old, err := t.objs(`WHERE s.issue_id = ? AND s.pos = ? AND o.auto = 0 ORDER BY o.z, o.id`, t.id, pos)
 		if err != nil {
 			return nil, err
@@ -887,34 +917,17 @@ func (d *deskAPI) model(w http.ResponseWriter, r *http.Request, who string) {
 
 // ---- pages, files and previews ----
 
-var headTag = regexp.MustCompile(`(?i)<head[^>]*>`)
-
-// withBase adds <base href="/s/"> to the page unless it has one: its files are served under /s/.
-func withBase(page []byte) []byte {
-	if bytes.Contains(bytes.ToLower(page), []byte("<base ")) {
-		return page
-	}
-	done := false
-	return headTag.ReplaceAllFunc(page, func(m []byte) []byte {
-		if done {
-			return m
-		}
-		done = true
-		return append(append([]byte{}, m...), `<base href="/s/">`...) // m aliases the page: copy before appending
-	})
-}
-
+// page serves the same file for every issue number: whether the issue exists is for the page to find out
+// from the API, which answers 404 and makes it say "Numero non trovato" instead of showing JSON.
 func (d *deskAPI) page(w http.ResponseWriter, r *http.Request, _ string) {
-	var one int
-	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	page, err := webFiles.ReadFile("web/desk.html")
-	if d.db.QueryRow(`SELECT 1 FROM issue WHERE id = ?`, id).Scan(&one) != nil || err != nil {
-		fail(w, errNotFound)
+	if err != nil {
+		fail(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
-	w.Write(withBase(page))
+	w.Write(page)
 }
 
 func (d *deskAPI) static(w http.ResponseWriter, r *http.Request, _ string) {
@@ -946,9 +959,13 @@ func (d *deskAPI) preview(w http.ResponseWriter, r *http.Request, _ string) {
 		return
 	}
 	fi, err := os.Stat(src)
-	pw, ph := d.dim(file)
-	if err != nil || !fi.Mode().IsRegular() || pw == 0 {
+	if err != nil || !fi.Mode().IsRegular() {
 		fail(w, errNotFound)
+		return
+	}
+	pw, ph := d.dim(file)
+	if pw == 0 { // there, but not a photo we can open (damaged, or over the pixel limit)
+		fail(w, &deskErr{422, map[string]any{"error": "unreadable", "message": "La foto è illeggibile: è rovinata o troppo grande (oltre 300 megapixel)."}})
 		return
 	}
 	sum := sha256.Sum256([]byte(file))
@@ -972,6 +989,12 @@ func (d *deskAPI) preview(w http.ResponseWriter, r *http.Request, _ string) {
 	http.ServeContent(w, r, "", st.ModTime(), f)
 }
 
+// At most one reduction per processor at a time. reduceFn is a variable so that a test can watch it.
+var (
+	reduceSem = make(chan struct{}, runtime.NumCPU())
+	reduceFn  = reducePhoto
+)
+
 // makePreview writes the cached JPEG unless it is there; one at a time per file and size.
 func (d *deskAPI) makePreview(src, dir, cache, key string, long, pw, ph int) error {
 	lock, _ := d.gen.LoadOrStore(key, &sync.Mutex{})
@@ -987,7 +1010,12 @@ func (d *deskAPI) makePreview(src, dir, cache, key string, long, pw, ph int) err
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	if err := reducePhoto(src, cache+".tmp", (float64(px)-0.5)/printPPI*25.4); err != nil {
+	err := func() error {
+		reduceSem <- struct{}{} // a decoded photo is hundreds of MB, and the page asks for many at once
+		defer func() { <-reduceSem }()
+		return reduceFn(src, cache+".tmp", (float64(px)-0.5)/printPPI*25.4)
+	}()
+	if err != nil {
 		return err
 	}
 	return os.Rename(cache+".tmp", cache)
