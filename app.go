@@ -6,12 +6,15 @@ import (
 	"fmt"
 	"html/template"
 	"log"
+	"maps"
 	"net/http"
 	"net/url"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // server is the web app: login, the list of issues, a new issue, choosing the photos.
@@ -19,8 +22,8 @@ type server struct {
 	db     *sql.DB
 	albums *albums
 	oidc   *oidc
-	secure bool // https: cookies only over TLS
-	tmpl   *template.Template
+	secure bool                          // https: cookies only over TLS
+	tmpl   map[string]*template.Template // by language
 }
 
 var icons = map[string]string{
@@ -28,53 +31,30 @@ var icons = map[string]string{
 	"lock":  `<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>`,
 	"check": `<path d="M5 12.5l4.5 4.5L19 7.5"/>`, "arrow": `<path d="M5 12h14M13 6l6 6-6 6"/>`,
 	"group": `<circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14a5 5 0 0 1 5 5"/>`,
+	"warn":  `<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>`,
 	"img":   `<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/>`,
 }
 
-var monthsIT = []string{"gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"}
-
-// dateIT writes «11 gennaio 2026», without the year when it is this year.
-func dateIT(t time.Time, now time.Time) string {
-	s := fmt.Sprintf("%d %s", t.Day(), monthsIT[t.Month()-1])
-	if t.Year() != now.Year() {
-		s += fmt.Sprintf(" %d", t.Year())
-	}
-	return s
-}
-
-func changedIT(unix int64, now time.Time) string {
-	t := time.Unix(unix, 0)
-	y1, m1, d1 := t.Date()
-	y2, m2, d2 := now.Date()
-	switch {
-	case unix == 0:
-		return ""
-	case y1 == y2 && m1 == m2 && d1 == d2:
-		return "cambiato oggi"
-	case now.AddDate(0, 0, -1).Format(time.DateOnly) == t.Format(time.DateOnly):
-		return "cambiato ieri"
-	}
-	return "cambiato il " + dateIT(t, now)
-}
+// pageCounts: multiples of 4, because every A4 sheet carries four pages (SPEC 3).
+var pageCounts = []int{8, 12, 16, 20, 24}
 
 func thumbURL(p string) string { return "/miniatura?f=" + url.QueryEscape(p) }
 
 func newServer(db *sql.DB, al *albums, o *oidc, secure bool) (*server, error) {
-	s := &server{db: db, albums: al, oidc: o, secure: secure}
-	var err error
-	s.tmpl, err = template.New("").Funcs(template.FuncMap{
-		"icon": func(name string) template.HTML {
+	s := &server{db: db, albums: al, oidc: o, secure: secure, tmpl: map[string]*template.Template{}}
+	for _, lang := range supportedLangs { // one set of pages per language: its words are in its functions
+		funcs := langFuncs(lang)
+		funcs["icon"] = func(name string) template.HTML {
 			return template.HTML(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` + icons[name] + `</svg>`)
-		},
-		"thumb": thumbURL,
-		"plural": func(n int, one, many string) string {
-			if n == 1 {
-				return "1 " + one
-			}
-			return strconv.Itoa(n) + " " + many
-		},
-	}).ParseFS(webFiles, "web/app.html")
-	return s, err
+		}
+		funcs["thumb"] = thumbURL
+		t, err := template.New("").Funcs(funcs).ParseFS(webFiles, "web/app.html")
+		if err != nil {
+			return nil, err
+		}
+		s.tmpl[lang] = t
+	}
+	return s, nil
 }
 
 func (s *server) routes() http.Handler {
@@ -82,13 +62,15 @@ func (s *server) routes() http.Handler {
 	mux.Handle("GET /web/", http.FileServerFS(webFiles))
 	mux.HandleFunc("GET /accesso", s.login)
 	mux.HandleFunc("GET /accesso/ritorno", s.loginReturn)
-	mux.HandleFunc("GET /uscito", func(w http.ResponseWriter, r *http.Request) { s.page(w, http.StatusOK, "out", nil) })
+	mux.HandleFunc("GET /uscito", func(w http.ResponseWriter, r *http.Request) { s.page(w, r, http.StatusOK, "out", nil) })
 	mux.HandleFunc("POST /esci", s.logout)
+	mux.HandleFunc("POST /lingua", s.setLang)
 	mux.HandleFunc("GET /{$}", s.member(s.issues))
 	mux.HandleFunc("GET /nuovo", s.member(s.newIssueForm))
 	mux.HandleFunc("POST /nuovo", s.member(s.createIssue))
 	mux.HandleFunc("GET /numero/{id}/foto", s.member(s.choose))
 	mux.HandleFunc("POST /numero/{id}/tavolo", s.member(s.toggleTray))
+	mux.HandleFunc("POST /numero/{id}/autore", s.member(s.setAuthor))
 	mux.HandleFunc("GET /miniatura", s.member(s.thumbnail))
 	return http.NewCrossOriginProtection().Handler(headers(mux))
 }
@@ -96,7 +78,7 @@ func (s *server) routes() http.Handler {
 // headers: only our own files run in the page.
 func headers(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self'; frame-ancestors 'none'; form-action 'self' https:")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self'; frame-ancestors 'none'; form-action 'self'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "same-origin")
 		h.ServeHTTP(w, r)
@@ -111,7 +93,7 @@ func (s *server) member(h func(http.ResponseWriter, *http.Request, person)) http
 			if r.Method == http.MethodGet && r.URL.Path == "/" {
 				http.Redirect(w, r, "/accesso", http.StatusSeeOther)
 			} else {
-				s.fail(w, http.StatusUnauthorized, "Devi entrare con il login del club.")
+				s.fail(w, r, http.StatusUnauthorized, "err.login_needed")
 			}
 			return
 		}
@@ -119,22 +101,24 @@ func (s *server) member(h func(http.ResponseWriter, *http.Request, person)) http
 	}
 }
 
-func (s *server) page(w http.ResponseWriter, code int, name string, data any) {
+// page writes a page of the app in the language of the request.
+func (s *server) page(w http.ResponseWriter, r *http.Request, code int, name string, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(code)
-	if err := s.tmpl.ExecuteTemplate(w, name, data); err != nil {
+	if err := s.tmpl[pickLang(r)].ExecuteTemplate(w, name, data); err != nil {
 		log.Printf("template %s: %v", name, err)
 	}
 }
 
-func (s *server) fail(w http.ResponseWriter, code int, msg string) {
-	s.page(w, code, "fail", msg)
+// fail shows a message, given by the key of its text.
+func (s *server) fail(w http.ResponseWriter, r *http.Request, code int, key string) {
+	s.page(w, r, code, "fail", tr(pickLang(r), key))
 }
 
-func (s *server) error(w http.ResponseWriter, err error) {
+func (s *server) error(w http.ResponseWriter, r *http.Request, err error) {
 	log.Printf("error: %v", err)
-	s.fail(w, http.StatusInternalServerError, "Qualcosa non ha funzionato. Riprova; se succede ancora, avvisa chi tiene il server.")
+	s.fail(w, r, http.StatusInternalServerError, "err.generic")
 }
 
 type issueCard struct {
@@ -151,7 +135,7 @@ func (s *server) issues(w http.ResponseWriter, r *http.Request, me person) {
 		   ORDER BY o.z DESC, o.id DESC LIMIT 1)
 		FROM issue i WHERE i.owner IS NULL OR i.owner = ? ORDER BY i.changed_at DESC, i.id DESC`, me.Sub)
 	if err != nil {
-		s.error(w, err)
+		s.error(w, r, err)
 		return
 	}
 	defer rows.Close()
@@ -160,7 +144,7 @@ func (s *server) issues(w http.ResponseWriter, r *http.Request, me person) {
 		Group, Mine []issueCard
 	}
 	data.Me = me
-	now := time.Now()
+	now, lg := time.Now(), pickLang(r)
 	for rows.Next() {
 		var c issueCard
 		var pages int
@@ -168,12 +152,12 @@ func (s *server) issues(w http.ResponseWriter, r *http.Request, me person) {
 		var changed int64
 		var cover sql.NullString
 		if err := rows.Scan(&c.ID, &c.Name, &pages, &mine, &changed, &cover); err != nil {
-			s.error(w, err)
+			s.error(w, r, err)
 			return
 		}
-		c.Note = strconv.Itoa(pages) + " pagine"
-		if ch := changedIT(changed, now); ch != "" {
-			c.Note += ", " + ch
+		c.Note = trn(lg, "pages_n", pages)
+		if ch := changedIn(lg, changed, now); ch != "" {
+			c.Note = tr(lg, "issues.note", "pages", c.Note, "changed", ch)
 		}
 		if cover.Valid && s.albums.valid(cover.String) {
 			c.Cover = thumbURL(cover.String)
@@ -185,69 +169,78 @@ func (s *server) issues(w http.ResponseWriter, r *http.Request, me person) {
 		}
 	}
 	if err := rows.Err(); err != nil {
-		s.error(w, err)
+		s.error(w, r, err)
 		return
 	}
-	s.page(w, http.StatusOK, "issues", data)
+	s.page(w, r, http.StatusOK, "issues", data)
 }
 
 type albumCard struct {
-	Name, Note string
-	Count      int
-	Thumbs     []string
+	Name, Title, Note string
+	Count             int
+	On                bool
+	Thumbs            []string
+}
+
+type pageChoice struct {
+	N, Sheets int
+	On        bool
 }
 
 func (s *server) newIssueForm(w http.ResponseWriter, r *http.Request, me person) {
 	als, err := s.albums.list()
 	if err != nil {
-		s.error(w, err)
+		s.error(w, r, err)
 		return
 	}
 	var n int
 	s.db.QueryRow(`SELECT count(*) FROM issue WHERE owner IS NULL`).Scan(&n)
 	data := struct {
 		Name   string
+		Mine   bool
+		Pages  []pageChoice
 		Albums []albumCard
-	}{Name: fmt.Sprintf("Numero %d", n+1)}
-	now := time.Now()
-	for _, a := range als {
-		c := albumCard{Name: a.Name, Count: len(a.Photos), Note: fmt.Sprintf("%d foto, %s", len(a.Photos), dateIT(a.Date, now))}
-		if len(a.Photos) == 1 {
-			c.Note = "1 foto, " + dateIT(a.Date, now)
-		}
+	}{Name: tr(pickLang(r), "new.default_name", "n", strconv.Itoa(n+1))}
+	for _, p := range pageCounts {
+		data.Pages = append(data.Pages, pageChoice{N: p, Sheets: p / 4, On: p == 16})
+	}
+	now, lg := time.Now(), pickLang(r)
+	for i, a := range als {
+		c := albumCard{Name: a.Name, Title: a.Title, Count: len(a.Photos), On: i == 0, // the newest album is taken from the start
+			Note: tr(lg, "new.album_note", "photos", trn(lg, "photo_n", len(a.Photos)), "date", dateIn(lg, a.Date, now))}
 		for _, p := range a.Photos[:min(3, len(a.Photos))] {
 			c.Thumbs = append(c.Thumbs, thumbURL(p.Path))
 		}
 		data.Albums = append(data.Albums, c)
 	}
-	s.page(w, http.StatusOK, "new", data)
+	s.page(w, r, http.StatusOK, "new", data)
 }
 
 // createIssue makes the issue with its spreads and the title on the cover.
 func (s *server) createIssue(w http.ResponseWriter, r *http.Request, me person) {
 	if err := r.ParseForm(); err != nil {
-		s.fail(w, http.StatusBadRequest, "Il modulo non è arrivato intero. Riprova.")
+		s.fail(w, r, http.StatusBadRequest, "err.form")
 		return
 	}
 	name := strings.TrimSpace(r.PostForm.Get("name"))
 	if name == "" {
-		name = "Numero senza nome"
+		name = tr(pickLang(r), "new.unnamed")
 	}
 	if len([]rune(name)) > 120 {
 		name = string([]rune(name)[:120])
 	}
 	pages, _ := strconv.Atoi(r.PostForm.Get("pages"))
-	if !slices.Contains([]int{8, 12, 16, 20, 24}, pages) {
-		s.fail(w, http.StatusBadRequest, "Le pagine vanno da 8 a 24, a gruppi di 4.")
+	if !slices.Contains(pageCounts, pages) {
+		s.fail(w, r, http.StatusBadRequest, "err.pages")
 		return
 	}
-	var owner any // NULL: the group's
-	if r.PostForm.Get("who") == "me" {
+	var owner any                      // NULL: the group's
+	if r.PostForm.Get("who") == "me" { // «Solo io»
 		owner = me.Sub
 	}
 	als, err := s.albums.list()
 	if err != nil {
-		s.error(w, err)
+		s.error(w, r, err)
 		return
 	}
 	var chosen []string
@@ -258,7 +251,7 @@ func (s *server) createIssue(w http.ResponseWriter, r *http.Request, me person) 
 	}
 	tx, err := s.db.Begin()
 	if err != nil {
-		s.error(w, err)
+		s.error(w, r, err)
 		return
 	}
 	defer tx.Rollback()
@@ -266,51 +259,77 @@ func (s *server) createIssue(w http.ResponseWriter, r *http.Request, me person) 
 	res, err := tx.Exec(`INSERT INTO issue (name, pages, owner, created_by, created_at, changed_at) VALUES (?, ?, ?, ?, ?, ?)`,
 		name, pages, owner, me.Sub, now, now)
 	if err != nil {
-		s.error(w, err)
+		s.error(w, r, err)
 		return
 	}
 	id, _ := res.LastInsertId()
 	for pos := range pages / 2 {
 		if _, err := tx.Exec(`INSERT INTO spread (issue_id, pos) VALUES (?, ?)`, id, pos); err != nil {
-			s.error(w, err)
+			s.error(w, r, err)
 			return
 		}
 	}
 	// The name of the issue as the title on the cover (SPEC 6), inside the safe margin of page 1.
 	if _, err := tx.Exec(`INSERT INTO object (spread_id, kind, x, y, w, h, body, font, size)
 		VALUES ((SELECT id FROM spread WHERE issue_id = ? AND pos = 0), 'text', 158, 20, 128, 30, ?, 'serif', 30)`, id, name); err != nil {
-		s.error(w, err)
+		s.error(w, r, err)
 		return
 	}
 	for _, a := range chosen {
 		if _, err := tx.Exec(`INSERT INTO issue_album (issue_id, album) VALUES (?, ?)`, id, a); err != nil {
-			s.error(w, err)
+			s.error(w, r, err)
 			return
 		}
 	}
 	if err := tx.Commit(); err != nil {
-		s.error(w, err)
+		s.error(w, r, err)
 		return
 	}
 	http.Redirect(w, r, fmt.Sprintf("/numero/%d/foto", id), http.StatusSeeOther)
 }
 
-// issueFor returns the issue if me can see it; a personal issue of someone
-// else answers as if it did not exist (criterion 2).
+var (
+	errNoLogin = errors.New("not logged in")
+	errNoIssue = errors.New("no such issue") // also a personal issue of someone else (criterion 2)
+)
+
+// mayView is the one question for any page or call about an issue: who asks, and may they see it?
+// It answers errNoLogin, errNoIssue, or the error of the database.
+func (s *server) mayView(r *http.Request, id int64) (person, error) {
+	me, ok := s.who(r)
+	if !ok {
+		return person{}, errNoLogin
+	}
+	_, err := s.issueOf(me, id)
+	return me, err
+}
+
+// issueOf is the name of an issue that me may see.
+func (s *server) issueOf(me person, id int64) (name string, err error) {
+	err = s.db.QueryRow(`SELECT name FROM issue WHERE id = ? AND (owner IS NULL OR owner = ?)`, id, me.Sub).Scan(&name)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = errNoIssue
+	}
+	return name, err
+}
+
+// issueFor reads the issue of the address, and answers the browser when it cannot be shown.
 func (s *server) issueFor(w http.ResponseWriter, r *http.Request, me person) (id int64, name string, ok bool) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err == nil {
-		err = s.db.QueryRow(`SELECT name FROM issue WHERE id = ? AND (owner IS NULL OR owner = ?)`, id, me.Sub).Scan(&name)
-	}
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) || errors.Is(err, strconv.ErrSyntax) || errors.Is(err, strconv.ErrRange) {
-			s.fail(w, http.StatusNotFound, "Numero non trovato.")
-		} else {
-			s.error(w, err)
-		}
-		return 0, "", false
+		err = errNoIssue // not a number, or too big
+	} else {
+		name, err = s.issueOf(me, id)
 	}
-	return id, name, true
+	switch {
+	case err == nil:
+		return id, name, true
+	case errors.Is(err, errNoIssue):
+		s.fail(w, r, http.StatusNotFound, "err.not_found")
+	default:
+		s.error(w, r, err)
+	}
+	return 0, "", false
 }
 
 func (s *server) issueAlbums(id int64) ([]string, error) {
@@ -364,19 +383,68 @@ func (s *server) usage(id int64) (tray map[string]bool, used map[string]int, err
 }
 
 type photoCard struct {
-	Path string
-	On   bool
-	Used int
+	Path, Name, Author, Date string
+	On                       bool
+	Used                     int
 }
 
 type albumSection struct {
-	Name   string
+	Title  string
 	Photos []photoCard
 }
 
 type chip struct {
 	Label, Href string
 	On          bool
+}
+
+// missingPhoto is a photo of the tray that is no longer in the album folder («Foto mancante», SPEC 4).
+type missingPhoto struct {
+	Path, Name string
+	Used       int
+}
+
+// authors reads the authors chosen by hand, by file, valid in every issue (39).
+func (s *server) authors() (map[string]string, error) {
+	rows, err := s.db.Query(`SELECT file, name FROM author`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var f, n string
+		if err := rows.Scan(&f, &n); err != nil {
+			return nil, err
+		}
+		out[f] = n
+	}
+	return out, rows.Err()
+}
+
+func (s *server) people() ([]string, error) {
+	rows, err := s.db.Query(`SELECT name FROM person ORDER BY name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			return nil, err
+		}
+		out = append(out, n)
+	}
+	return out, rows.Err()
+}
+
+func chooseURL(id int64, album string) string {
+	u := fmt.Sprintf("/numero/%d/foto", id)
+	if album != "" {
+		u += "?album=" + url.QueryEscape(album)
+	}
+	return u
 }
 
 // choose is «Scegli le foto»: the photos of the issue's albums, by date (38).
@@ -387,78 +455,138 @@ func (s *server) choose(w http.ResponseWriter, r *http.Request, me person) {
 	}
 	names, err := s.issueAlbums(id)
 	if err != nil {
-		s.error(w, err)
+		s.error(w, r, err)
 		return
 	}
 	als, err := s.albums.list()
 	if err != nil {
-		s.error(w, err)
+		s.error(w, r, err)
 		return
 	}
 	tray, used, err := s.usage(id)
 	if err != nil {
-		s.error(w, err)
+		s.error(w, r, err)
+		return
+	}
+	manual, err := s.authors()
+	if err != nil {
+		s.error(w, r, err)
+		return
+	}
+	people, err := s.people()
+	if err != nil {
+		s.error(w, r, err)
 		return
 	}
 	only := r.URL.Query().Get("album")
-	base := fmt.Sprintf("/numero/%d/foto", id)
+	base := chooseURL(id, "")
+	now, lg := time.Now(), pickLang(r)
 	data := struct {
 		ID       int64
+		Me       person
 		Name     string
 		Tray     int
+		Only     string
 		Chips    []chip
 		Sections []albumSection
+		Missing  []missingPhoto
+		People   []string
 		NoAlbums bool
-	}{ID: id, Name: name, Tray: len(tray)}
+	}{ID: id, Me: me, Name: name, Tray: len(tray), Only: only, People: people}
 	for _, a := range als {
 		if !slices.Contains(names, a.Name) {
 			continue
 		}
-		data.Chips = append(data.Chips, chip{Label: fmt.Sprintf("%s, %d", a.Name, len(a.Photos)), Href: base + "?album=" + url.QueryEscape(a.Name), On: only == a.Name})
+		data.Chips = append(data.Chips, chip{Label: fmt.Sprintf("%s, %d", a.Title, len(a.Photos)), Href: chooseURL(id, a.Name), On: only == a.Name})
 		if only != "" && only != a.Name {
 			continue
 		}
-		sec := albumSection{Name: a.Name}
+		sec := albumSection{Title: a.Title}
 		for _, p := range a.Photos {
-			sec.Photos = append(sec.Photos, photoCard{Path: p.Path, On: tray[p.Path], Used: used[p.Path]})
+			author := p.Author
+			if author == "" {
+				author = manual[p.Path]
+			}
+			sec.Photos = append(sec.Photos, photoCard{Path: p.Path, Name: path.Base(p.Path), Author: author,
+				Date: dateShortIn(lg, p.Taken, now), On: tray[p.Path], Used: used[p.Path]})
 		}
 		data.Sections = append(data.Sections, sec)
 	}
-	data.NoAlbums = len(data.Chips) == 0
+	for _, f := range slices.Sorted(maps.Keys(tray)) {
+		if !s.albums.valid(f) {
+			data.Missing = append(data.Missing, missingPhoto{Path: f, Name: path.Base(f), Used: used[f]})
+		}
+	}
+	data.NoAlbums = len(names) == 0
 	if len(data.Chips) > 1 {
-		all := chip{Label: "Tutti gli album", Href: base, On: only == ""}
+		all := chip{Label: tr(lg, "choose.all"), Href: base, On: only == ""}
 		if len(data.Chips) == 2 {
-			all.Label = "Tutti e due gli album"
+			all.Label = tr(lg, "choose.both")
 		}
 		data.Chips = append([]chip{all}, data.Chips...)
 	} else {
 		data.Chips = nil // one album: nothing to filter
 	}
-	s.page(w, http.StatusOK, "choose", data)
+	s.page(w, r, http.StatusOK, "choose", data)
 }
 
+func wantsJSON(r *http.Request) bool { return r.Header.Get("Accept") == "application/json" }
+
 // toggleTray puts a photo on the tray or takes it off (14, 25). Taking off a
-// photo used in the pages takes it off the pages too (SPEC 4, «Il tavolo»).
-// shortcut: no Undo yet; it comes with the desk (build step 3), the page asks first.
+// photo used in the pages takes it off the pages too, after asking (SPEC 4, «Il tavolo»).
+// shortcut: no Undo yet; it comes with the desk (build step 3).
 func (s *server) toggleTray(w http.ResponseWriter, r *http.Request, me person) {
 	id, _, ok := s.issueFor(w, r, me)
 	if !ok {
 		return
 	}
 	file := r.FormValue("file")
-	names, err := s.issueAlbums(id)
-	if err != nil {
-		s.error(w, err)
-		return
-	}
-	if dir, _, _ := strings.Cut(file, "/"); !slices.Contains(names, dir) || !s.albums.valid(file) {
-		s.fail(w, http.StatusBadRequest, "Questa foto non è negli album del numero.")
-		return
-	}
 	on := r.FormValue("on") == "1"
+	var inTray bool
+	if err := s.db.QueryRow(`SELECT count(*) > 0 FROM tray WHERE issue_id = ? AND file = ?`, id, file).Scan(&inTray); err != nil {
+		s.error(w, r, err)
+		return
+	}
+	if on {
+		names, err := s.issueAlbums(id)
+		if err != nil {
+			s.error(w, r, err)
+			return
+		}
+		if dir, _, _ := strings.Cut(file, "/"); !slices.Contains(names, dir) || !s.albums.valid(file) {
+			s.fail(w, r, http.StatusBadRequest, "err.not_in_issue")
+			return
+		}
+	} else if !inTray { // a photo that is gone from the folder can still leave the tray
+		s.fail(w, r, http.StatusBadRequest, "err.not_on_tray")
+		return
+	}
+	var n int // times the photo is in the pages
+	if !on {
+		if err := s.db.QueryRow(`SELECT count(*) FROM object o JOIN spread sp ON sp.id = o.spread_id
+			WHERE sp.issue_id = ? AND o.kind = 'photo' AND o.file = ?`, id, file).Scan(&n); err != nil {
+			s.error(w, r, err)
+			return
+		}
+		if n > 0 && r.FormValue("confirm") != "1" {
+			if wantsJSON(r) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusConflict)
+				fmt.Fprintf(w, `{"used":%d}`, n)
+				return
+			}
+			s.page(w, r, http.StatusConflict, "ask", struct {
+				ID          int64
+				Path, Album string
+				Used        int
+				Back        string
+			}{id, file, r.FormValue("album"), n, chooseURL(id, r.FormValue("album"))})
+			return
+		}
+	}
 	tx, err := s.db.Begin()
 	if err != nil {
-		s.error(w, err)
+		s.error(w, r, err)
 		return
 	}
 	defer tx.Rollback()
@@ -471,27 +599,56 @@ func (s *server) toggleTray(w http.ResponseWriter, r *http.Request, me person) {
 	if err == nil {
 		_, err = tx.Exec(`UPDATE issue SET changed_at = ? WHERE id = ?`, now, id)
 	}
-	var n int
+	var count int
 	if err == nil {
-		err = tx.QueryRow(`SELECT count(*) FROM tray WHERE issue_id = ?`, id).Scan(&n)
+		err = tx.QueryRow(`SELECT count(*) FROM tray WHERE issue_id = ?`, id).Scan(&count)
 	}
 	if err == nil {
 		err = tx.Commit()
 	}
 	if err != nil {
-		s.error(w, err)
+		s.error(w, r, err)
 		return
 	}
-	if r.Header.Get("Accept") == "application/json" {
+	if wantsJSON(r) {
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprintf(w, `{"tray":%d}`, n)
+		fmt.Fprintf(w, `{"tray":%d}`, count)
 		return
 	}
-	back := fmt.Sprintf("/numero/%d/foto", id)
-	if a := r.FormValue("album"); a != "" {
-		back += "?album=" + url.QueryEscape(a)
+	http.Redirect(w, r, chooseURL(id, r.FormValue("album")), http.StatusSeeOther)
+}
+
+// setAuthor writes who took a photo that says nothing about it, once per file (39).
+func (s *server) setAuthor(w http.ResponseWriter, r *http.Request, me person) {
+	id, _, ok := s.issueFor(w, r, me)
+	if !ok {
+		return
 	}
-	http.Redirect(w, r, back, http.StatusSeeOther)
+	file := r.FormValue("file")
+	name := strings.Join(strings.Fields(r.FormValue("name")), " ")
+	names, err := s.issueAlbums(id)
+	if err != nil {
+		s.error(w, r, err)
+		return
+	}
+	dir, _, _ := strings.Cut(file, "/")
+	if !slices.Contains(names, dir) || !s.albums.valid(file) {
+		s.fail(w, r, http.StatusBadRequest, "err.not_in_issue")
+		return
+	}
+	if p, _ := s.albums.photo(file); p.Author != "" {
+		s.fail(w, r, http.StatusBadRequest, "err.author_set")
+		return
+	}
+	if n := len([]rune(name)); n == 0 || n > 80 || strings.ContainsFunc(name, unicode.IsControl) {
+		s.fail(w, r, http.StatusBadRequest, "err.author_name")
+		return
+	}
+	if _, err := s.db.Exec(`INSERT INTO author (file, name) VALUES (?, ?) ON CONFLICT(file) DO UPDATE SET name = excluded.name`, file, name); err != nil {
+		s.error(w, r, err)
+		return
+	}
+	http.Redirect(w, r, chooseURL(id, r.FormValue("album")), http.StatusSeeOther)
 }
 
 func (s *server) thumbnail(w http.ResponseWriter, r *http.Request, me person) {

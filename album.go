@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -18,15 +19,17 @@ import (
 // albumPhoto is one photo of the album folder. Path is "album/file", with
 // forward slashes, relative to the album folder.
 type albumPhoto struct {
-	Path  string
-	Taken time.Time // capture date, else the file date (decision 38)
-	W, H  int       // pixels, upright
-	size  int64
-	mod   time.Time
+	Path   string
+	Taken  time.Time // capture date, else the file date (decision 38)
+	W, H   int       // pixels, upright
+	Author string    // from the file name or the photo's own data (39); "" when neither says it
+	size   int64
+	mod    time.Time
 }
 
 type album struct {
-	Name   string
+	Name   string    // the folder
+	Title  string    // what people read: the folder without the date FrameClub puts first
 	Date   time.Time // oldest photo, else the folder date
 	Photos []albumPhoto
 }
@@ -60,7 +63,7 @@ func (a *albums) list() ([]album, error) {
 		if !d.IsDir() || strings.HasPrefix(d.Name(), ".") { // symlinks are not followed: they could point outside
 			continue
 		}
-		al := album{Name: d.Name()}
+		al := album{Name: d.Name(), Title: albumTitle(d.Name())}
 		files, err := os.ReadDir(filepath.Join(a.dir, d.Name()))
 		if err != nil {
 			continue
@@ -90,6 +93,28 @@ func (a *albums) list() ([]album, error) {
 	return out, nil
 }
 
+var (
+	// FrameClub names an album folder «2026-11-16 Uscita in Garfagnana».
+	datePrefix = regexp.MustCompile(`^\d{4}-\d{2}-\d{2} +`)
+	// After the vote FrameClub names the files «Anna Rossi 12.jpg»; before it they are «12.jpg» (39).
+	// shortcut: a camera name with a space («DSC 0012.jpg») reads as an author; ask FrameClub for a safer mark if it happens.
+	authorName = regexp.MustCompile(`^(.*\S) +\d+\.[A-Za-z0-9]+$`)
+)
+
+func albumTitle(folder string) string {
+	if t := datePrefix.ReplaceAllString(folder, ""); t != "" {
+		return t
+	}
+	return folder
+}
+
+func authorFromName(rel string) string {
+	if m := authorName.FindStringSubmatch(path.Base(rel)); m != nil {
+		return m[1]
+	}
+	return ""
+}
+
 // photo reads (or takes from the cache) the data of one file. A file that is
 // not an image it can read is skipped (false).
 func (a *albums) photo(rel string) (albumPhoto, bool) {
@@ -116,6 +141,9 @@ func (a *albums) photo(rel string) (albumPhoto, bool) {
 		p.W, p.H = p.H, p.W
 	}
 	p.Taken = tags.taken
+	if p.Author = authorFromName(rel); p.Author == "" {
+		p.Author = strings.TrimSpace(tags.artist)
+	}
 	if p.Taken.IsZero() {
 		p.Taken = fi.ModTime()
 	}

@@ -95,7 +95,7 @@ func (o *oidc) json(req *http.Request, dest any) error {
 func (s *server) login(w http.ResponseWriter, r *http.Request) {
 	if err := s.oidc.discover(); err != nil {
 		log.Printf("login: %v", err)
-		s.fail(w, http.StatusBadGateway, "Il login del club non risponde. Riprova fra poco.")
+		s.fail(w, r, http.StatusBadGateway, "err.login_down")
 		return
 	}
 	state, verifier := random(24), random(48)
@@ -127,24 +127,24 @@ func (s *server) loginReturn(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{Name: cookieLogin, Value: "", Path: "/accesso", MaxAge: -1})
 	q := r.URL.Query()
 	if state == "" || subtle.ConstantTimeCompare([]byte(state), []byte(q.Get("state"))) != 1 {
-		s.fail(w, http.StatusBadRequest, "L'accesso è scaduto o è stato interrotto. Riprova.")
+		s.fail(w, r, http.StatusBadRequest, "err.login_expired")
 		return
 	}
 	if e := q.Get("error"); e != "" {
 		log.Printf("login: provider says %s: %s", e, q.Get("error_description"))
-		s.fail(w, http.StatusUnauthorized, "Accesso non riuscito. Riprova.")
+		s.fail(w, r, http.StatusUnauthorized, "err.login_failed")
 		return
 	}
 	sub, name, err := s.oidc.user(q.Get("code"), verifier)
 	if err != nil {
 		log.Printf("login: %v", err)
-		s.fail(w, http.StatusBadGateway, "Il login del club non risponde. Riprova fra poco.")
+		s.fail(w, r, http.StatusBadGateway, "err.login_down")
 		return
 	}
 	now := time.Now()
 	if _, err := s.db.Exec(`INSERT INTO person (sub, name, seen) VALUES (?, ?, ?)
 		ON CONFLICT(sub) DO UPDATE SET name = excluded.name, seen = excluded.seen`, sub, name, now.Unix()); err != nil {
-		s.error(w, err)
+		s.error(w, r, err)
 		return
 	}
 	if old, err := r.Cookie(cookieSession); err == nil {
@@ -153,7 +153,7 @@ func (s *server) loginReturn(w http.ResponseWriter, r *http.Request) {
 	s.db.Exec(`DELETE FROM session WHERE expires < ?`, now.Unix())
 	token := random(32)
 	if _, err := s.db.Exec(`INSERT INTO session (token, sub, expires) VALUES (?, ?, ?)`, token, sub, now.Add(sessionLife).Unix()); err != nil {
-		s.error(w, err)
+		s.error(w, r, err)
 		return
 	}
 	http.SetCookie(w, &http.Cookie{Name: cookieSession, Value: token, Path: "/", HttpOnly: true,

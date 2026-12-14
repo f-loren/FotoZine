@@ -1,0 +1,91 @@
+{{define "top"}}<!doctype html>
+<html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.}} · FotoZine</title>
+<link rel="stylesheet" href="/web/app.css"><script src="/web/i18n.js" defer></script><script src="/web/app.js" defer></script></head><body>{{end}}
+
+{{define "person"}}<div class="me"><span class="av" title="{{.Name}}">{{.Initials}}</span>
+<form method="post" action="/lingua"><button class="btn ghost" name="lang" value="{{otherLang}}" type="submit" lang="{{otherLang}}" title="{{t "lang.menu"}}">{{t (print "lang." otherLang)}}</button></form>
+<form method="post" action="/esci"><button class="btn ghost" type="submit">{{t "common.logout"}}</button></form></div>{{end}}
+
+{{define "issues"}}{{template "top" (t "issues.title")}}
+<header class="bar"><div class="grp logo-grp"><span class="logo">FotoZine</span></div>
+<div class="grp end"><a class="btn pri" href="/nuovo">{{icon "plus"}}{{t "common.new_issue"}}</a>{{template "person" .Me}}</div></header>
+<main class="body">
+<div class="guide"><h1 class="h1">{{t "issues.title"}}</h1><p class="lead">{{t "issues.lead"}}</p></div>
+<h2 class="h2">{{t "issues.group"}}</h2>
+<div class="issues">
+{{range .Group}}{{template "issue" .}}{{end}}
+<a class="add" href="/nuovo">{{icon "plus"}}{{t "common.new_issue"}}</a>
+</div>
+{{if .Mine}}<section class="mine"><h2 class="h2">{{icon "lock"}}{{t "issues.mine"}}</h2><p class="note">{{t "issues.mine_note"}}</p>
+<div class="issues">{{range .Mine}}{{template "issue" .}}{{end}}</div></section>{{end}}
+</main></body></html>{{end}}
+
+{{define "issue"}}<a class="issue" href="/numero/{{.ID}}/foto"><span class="pg{{if .Cover}} photo{{end}}">{{if .Cover}}<img src="{{.Cover}}" alt="">{{end}}<span class="t">{{.Name}}</span></span>
+<span class="i-meta"><span class="i-name">{{.Name}}</span><span class="note">{{.Note}}</span><span class="btn">{{t "issues.open"}}</span></span></a>{{end}}
+
+{{define "new"}}{{template "top" (t "new.title")}}
+<header class="bar"><div class="grp first"><a class="back" href="/" aria-label="{{t "common.back"}}">{{icon "back"}}</a><span class="ttl">{{t "new.title"}}</span></div></header>
+<form method="post" action="/nuovo" id="nuovo">
+<main class="body">
+<div class="guide"><h1 class="h1">{{t "new.title"}}</h1><p class="lead">{{t "new.lead"}}</p></div>
+<div class="setup"><div>
+<div class="fld"><label class="lbl" for="nome">{{t "new.name"}}</label><input class="big-in" id="nome" name="name" type="text" value="{{.Name}}" maxlength="120" autocomplete="off"></div>
+<fieldset class="fld"><legend class="lbl" style="margin-bottom:8px">{{t "new.pages"}}</legend><div class="pages">
+{{range .Pages}}<label><input class="vh" type="radio" name="pages" value="{{.N}}"{{if .On}} checked{{end}}>{{.N}}<span>{{t "new.sheets" "n" (print .Sheets)}}</span></label>{{end}}
+</div></fieldset>
+<fieldset class="fld"><legend class="lbl" style="margin-bottom:8px">{{t "new.who"}}</legend><div class="choice">
+<label class="opt"><input class="vh" type="radio" name="who" value="group"{{if not .Mine}} checked{{end}}><span class="opt-i">{{icon "group"}}</span><span><b>{{t "new.group"}}</b><span class="note">{{t "new.group_note"}}</span></span><span class="tick">{{icon "check"}}</span></label>
+<label class="opt"><input class="vh" type="radio" name="who" value="me"{{if .Mine}} checked{{end}}><span class="opt-i">{{icon "lock"}}</span><span><b>{{t "new.me"}}</b><span class="note">{{t "new.me_note"}}</span></span><span class="tick">{{icon "check"}}</span></label>
+</div></fieldset>
+</div><div>
+<span class="lbl" style="display:block;margin-bottom:8px">{{t "new.albums"}}</span>
+{{if .Albums}}<div class="al-list">
+{{range .Albums}}<label class="album"><input class="vh" type="checkbox" name="album" value="{{.Name}}" data-count="{{.Count}}"{{if .On}} checked{{end}}>
+<span class="mosaic">{{range .Thumbs}}<img src="{{.}}" alt="" loading="lazy">{{end}}</span>
+<span class="al-t"><b>{{.Title}}</b><span class="note">{{.Note}}</span><br><span class="al-state"><span class="s-on">{{t "new.album_on"}}</span><span class="s-off">{{t "new.album_off"}}</span></span></span><span class="tick">{{icon "check"}}</span></label>{{end}}
+</div>{{else}}<p class="empty">{{t "new.no_albums"}}</p>{{end}}
+</div></div>
+</main>
+<footer class="foot"><a class="btn ghost" href="/">{{t "common.cancel"}}</a><span class="note" id="riepilogo" aria-live="polite"></span><button class="btn pri big" type="submit">{{t "new.create"}}{{icon "arrow"}}</button></footer>
+</form></body></html>{{end}}
+
+{{define "choose"}}{{template "top" .Name}}
+<header class="bar"><div class="grp first"><a class="back" href="/" aria-label="{{t "common.back"}}">{{icon "back"}}</a><span class="ttl">{{.Name}}</span></div>
+<div class="grp"><ol class="steps"><li class="now"><b>1</b>{{t "choose.step1"}}</li><li class="sep"></li><li class="off" title="{{t "common.coming"}}"><b>2</b>{{t "choose.step2"}}</li><li class="sep"></li><li class="off" title="{{t "common.coming"}}"><b>3</b>{{t "choose.step3"}}</li></ol></div>
+<div class="grp end"><span class="tray-n" id="tavolo" data-n="{{.Tray}}">{{tn "choose.tray" .Tray}}</span><span class="btn pri" aria-disabled="true" title="{{t "common.coming"}}">{{t "choose.step2"}}{{icon "arrow"}}</span>{{template "person" .Me}}</div></header>
+<main class="body" data-issue="{{.ID}}">
+<div class="guide"><h1 class="h1">{{t "choose.title"}}</h1><p class="lead">{{t "choose.lead"}}</p></div>
+{{if .Missing}}<h2 class="h3">{{t "choose.missing_title"}}</h2>
+{{range .Missing}}<div class="gone"><span>{{icon "warn"}} {{t "choose.missing" "file" .Name}}{{if .Used}}{{t "choose.missing_used" "pages" (tn "pages_n" .Used)}}{{end}}</span>
+<form method="post" action="/numero/{{$.ID}}/tavolo"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="0"><input type="hidden" name="confirm" value="1"><button class="btn" type="submit">{{t "choose.remove_missing"}}</button></form></div>{{end}}{{end}}
+{{if .NoAlbums}}<p class="empty">{{t "choose.no_albums"}}</p>{{end}}
+{{if .Chips}}<div class="tools">{{range .Chips}}<a class="chip{{if .On}} on{{end}}" href="{{.Href}}">{{.Label}}</a>{{end}}<span class="chip ord">{{t "choose.order"}}</span></div>{{end}}
+{{range .Sections}}<h2 class="h3">{{.Title}}</h2>
+{{if not .Photos}}<p class="note">{{t "choose.no_photos"}}</p>{{end}}
+<div class="grid">{{range .Photos}}<figure class="tw{{if .On}} on{{end}}">
+<form method="post" action="/numero/{{$.ID}}/tavolo"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><input type="hidden" name="album" value="{{$.Only}}">
+<button class="th" type="submit" aria-pressed="{{if .On}}true{{else}}false{{end}}" aria-label="{{.Name}}"><img src="{{thumb .Path}}" alt="" loading="lazy" width="400" height="267">
+<span class="chk">{{icon "check"}}</span>{{if .Used}}<span class="cnt">{{tn "choose.used" .Used}}</span>{{end}}</button></form>
+<figcaption class="cap">{{if .Author}}<b title="{{.Author}}">{{.Author}}</b>{{else}}<button type="button" data-author="{{.Path}}">{{t "choose.no_author"}}</button>{{end}}<span class="when">{{.Date}}</span></figcaption></figure>{{end}}</div>{{end}}
+</main>
+<dialog id="autore"><form method="post" action="/numero/{{.ID}}/autore"><h2>{{t "author.title"}}</h2>
+<p class="note">{{t "author.note"}}</p>
+<input type="hidden" name="file" value=""><input type="hidden" name="album" value="{{.Only}}">
+<input type="text" name="name" list="persone" maxlength="80" required autocomplete="off" aria-label="{{t "author.label"}}"><datalist id="persone">{{range .People}}<option value="{{.}}">{{end}}</datalist>
+<div class="acts"><button class="btn ghost" type="button" data-close>{{t "common.cancel"}}</button><button class="btn pri" type="submit">{{t "common.save"}}</button></div></form></dialog>
+<dialog id="togli"><form method="dialog"><h2>{{t "remove.title"}}</h2><p id="togli-t"></p>
+<div class="acts"><button class="btn ghost" value="no">{{t "common.cancel"}}</button><button class="btn pri" value="si">{{t "remove.confirm"}}</button></div></form></dialog>
+</body></html>{{end}}
+
+{{define "ask"}}{{template "top" (t "remove.page_title")}}
+<main class="center"><div class="empty"><h1 class="h2">{{t "remove.title"}}</h1>
+<p>{{tn "remove.text" .Used}}</p>
+<form method="post" action="/numero/{{.ID}}/tavolo" class="acts"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="0"><input type="hidden" name="confirm" value="1"><input type="hidden" name="album" value="{{.Album}}">
+<a class="btn ghost" href="{{.Back}}">{{t "common.cancel"}}</a><button class="btn pri" type="submit">{{t "remove.confirm"}}</button></form></div></main></body></html>{{end}}
+
+{{define "fail"}}{{template "top" "FotoZine"}}
+<main class="center"><div class="empty"><h1 class="h2">{{.}}</h1><div class="acts"><a class="btn pri" href="/">{{t "common.home"}}</a></div></div></main></body></html>{{end}}
+
+{{define "out"}}{{template "top" (t "out.page_title")}}
+<main class="center"><div class="empty"><h1 class="h2">{{t "out.title"}}</h1><p class="note">{{t "out.note"}}</p><div class="acts"><a class="btn pri" href="/accesso">{{t "out.again"}}</a></div></div></main></body></html>{{end}}

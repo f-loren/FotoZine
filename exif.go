@@ -12,6 +12,7 @@ import (
 type photoTags struct {
 	orient int       // 1..8, 1 when missing
 	taken  time.Time // DateTimeOriginal, else DateTime; zero when missing
+	artist string    // the Artist tag: who took the photo (decision 39); empty when missing
 }
 
 // orientation returns the EXIF orientation of a JPEG or TIFF, 1 when missing.
@@ -99,6 +100,8 @@ func tiffTags(r io.ReaderAt, t *photoTags) {
 			}
 		case 0x0132:
 			dateTime = date(ascii(e))
+		case 0x013B:
+			t.artist = ascii(e)
 		case 0x8769:
 			exifIFD = bo.Uint32(e[8:])
 		}

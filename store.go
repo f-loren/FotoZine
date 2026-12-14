@@ -30,6 +30,11 @@ CREATE TABLE IF NOT EXISTS tray (        -- the photos chosen for the issue
   added    INTEGER NOT NULL,
   PRIMARY KEY (issue_id, file)
 );
+-- Author chosen by hand for a photo file, valid in every issue (decision 39).
+CREATE TABLE IF NOT EXISTS author (
+  file TEXT PRIMARY KEY,
+  name TEXT NOT NULL CHECK (name <> '')
+);
 CREATE TABLE IF NOT EXISTS person (      -- who has logged in: names for authors and presence
   sub  TEXT PRIMARY KEY,
   name TEXT NOT NULL,

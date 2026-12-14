@@ -1,20 +1,25 @@
 # Stato
 
-## Consegna 2026-12-14 (thread «Costruire login e scelta delle foto di FotoZine») · INTERROTTO
-- Stato: ramo `claude/project-thread-1ox3ys`, codice a metà, non provato, nessuna PR. Lorenzo vuole il codice da thread Sonnet in parallelo: questo thread si è fermato su sua richiesta.
-- Nasce da: «Provare i colori delle scansioni in FotoZine»
-- Fatto (compila con `go build ./...`, nessun test nuovo):
-  - `exif.go`: EXIF di JPEG e TIFF (orientamento, data di scatto DateTimeOriginal, poi DateTime); sostituisce `orientation()` di export.go (adesso vale anche per i TIFF)
-  - `export.go`: `writeReduced(src, dst, maxW, maxSide)` al posto del corpo di `reducePhoto`, per le miniature
-  - `album.go`: lettura della cartella album in sola lettura (sottocartelle = album, niente link simbolici), foto per data di scatto (38), cache in memoria, miniature da 400 px in `DATA/anteprime/`, `valid()` è l'unico varco per i percorsi
-  - `store.go`: tabelle `issue_album`, `tray`, `person`, `session`; `issue` con `owner` (NULL = del gruppo), `created_by`, `created_at`, `changed_at`; SQLite con busy_timeout, WAL, chiavi esterne
-  - `login.go`: OIDC generico con discovery e PKCE, come `home/accesso.go` di FrameClub (Pocket ID); sessione 30 giorni; `/esci` porta a `/uscito`
-  - `app.go`: rotte e gestori di Numeri, Nuovo numero, Scegli le foto, tavolo (POST, JSON con `Accept: application/json`), miniature; CSP e `http.NewCrossOriginProtection`
-  - `serve.go` e `main.go`: `fotozine serve` con le variabili `FOTOZINE_*`
-  - `web/fonts/`: Jost (variabile, OFL) per l'interfaccia
-- Manca: `web/app.html` (modelli `issues`, `new`, `choose`, `fail`, `out`, nomi dei campi già usati da app.go: `name`, `pages`, `who`=`me`, `album`, `file`, `on`), `web/app.css` (dai mockup: `docs/mockup/aspetto-scelto-2026-12-14/sorgenti/fotozine.css`, con `:has(:checked)` al posto di `.on`), `web/app.js` (conto del piede di Nuovo numero, clic sul tavolo con fetch e conferma se la foto è usata), test (finto provider OIDC con httptest; criteri 1-4 e 20), screenshot a 1280×800.
-- Scelte da confermare: Impagina ed Esporta restano spenti finché non c'è la scrivania; titolo del numero in copertina già alla creazione; inglese al passo 5.
-- Prossimo passo: thread Sonnet del passo 2 riparte da questo ramo.
+## Consegna 2026-12-14 (thread «Codice: login, numeri e scelta delle foto») · IN CORSO
+- Stato: ramo `claude/project-thread-lcup6s`, passo 2 dell'ordine di costruzione (SPEC, sezione 11): login del club, I tuoi numeri, Nuovo numero, Scegli le foto e tavolo. Riparte dal ramo `claude/project-thread-1ox3ys` del thread su Opus (interrotto), di cui ha tenuto il codice dietro le quinte e tolto il file binario `fotozine`. Nessuna PR ancora.
+- Nasce da: «Costruire login e scelta delle foto di FotoZine» (interrotto)
+- Checklist:
+  - [x] Pagine in `web/app.html`, `web/app.css`, `web/app.js` (aspetto di DESIGN.md e dei mockup approvati); `go test .` con finto login del club (OIDC con PKCE), criteri 1-4 e 20, e la parte del 21 che sta sul tavolo («Foto mancante»)
+  - [x] Autore (39): dal nome del file «Anna Rossi 12.jpg» (così li scrive FrameClub dopo il voto, `home/foto.go` `svelaNomi`), poi dal campo Artist della foto, poi a mano una volta per file (tabella `author`)
+  - [x] Lingue: struttura sotto
+  - [ ] Screenshot a 1280×800 e giro con i dati del caso peggiore (break-ui)
+  - [ ] Revisione in contesto pulito, PR, «unisci» di Lorenzo
+- Decisioni di Lorenzo su questo passo (14/12): 1a Impagina ed Esporta restano spenti nella barra finché non c'è la scrivania; 2a il nome del numero diventa il titolo in copertina già alla creazione; 3b le lingue dal primo giorno.
+- **Lingue (per chi scrive altre pagine).** Una sola struttura, nata nel thread «esporta, colophon e lingue» (`i18n.go`, `web/i18n/it.json`, `en.json`, segnaposto `{nome}`) e completata qui (`lang.go`, `web/i18n.js`).
+  - File: `web/i18n/it.json` e `en.json`, chiavi piatte con punto (`issues.title`); stesse chiavi nei due, stessi segnaposto. Un conteggio ha due chiavi, `chiave.one` e `chiave.other`, con `{n}`.
+  - Pagine (`web/*.html`): `{{t "chiave"}}`, `{{t "chiave" "nome" "valore"}}`, `{{tn "chiave" n}}`, `{{lang}}`, `{{otherLang}}`. Una serie di pagine per lingua, scelta da `s.page(w, r, code, name, data)`.
+  - Go: `tr(lang, "chiave", "nome", "valore")`, `trn(lang, "chiave", n)`, `dateIn`, `dateShortIn`, `changedIn`; la lingua della richiesta è `pickLang(r)`, quella di un numero (colophon, nomi dei PDF) la scegli tu. Errori: `s.fail(w, r, codice, "err.chiave")`, `s.error(w, r, err)`.
+  - Browser: `web/i18n.js` dà `await fz.ready; fz.t("chiave", {nome: valore}); fz.n("chiave", n)`; la lingua è `<html lang>`.
+  - Menu: `POST /lingua` (campo `lang`) tiene la scelta in un cookie e torna alla pagina di prima; il pulsante sta nel riquadro della persona (`web/app.html`, modello `person`).
+  - `TestLanguages` controlla che i due file abbiano le stesse chiavi e segnaposto e che ogni chiave usata in pagine, Go e script esista. Prefissi miei: `common`, `issues`, `new`, `choose`, `author`, `remove`, `out`, `err`, `date`, `changed`, `*_n`, `monthshort`.
+- **Dati: cosa ho aggiunto** (per non scontrarci con scrivania ed esporta). Tabelle `issue_album`, `tray` (le foto del tavolo, per numero), `author` (file, name: uguale a quella del thread esporta), `person`, `session`; in `issue` le colonne `owner` (NULL = del gruppo, altrimenti l'`sub` del login), `created_by`, `created_at`, `changed_at`. Ho cambiato `object` solo nel vincolo: nessuna colonna nuova. Alla creazione del numero nascono le doppie e un testo (il nome) sul lato destro della doppia 0, a x 158 y 20 larga 128 mm, Newsreader 30.
+- **Per le altre pagine:** `s.who(r)` dà chi è entrato; `s.mayView(r, id)` dice se può vedere il numero (`errNoLogin`, `errNoIssue`: quest'ultimo anche per un numero personale di un altro); `s.issueFor(w, r, me)` fa lo stesso e risponde al browser. Le foto si leggono da `albums` (`list`, `photo`, `valid`, `thumbnail`): `valid(file)` è il solo varco per i percorsi e dice false per una foto sparita (criterio 21).
+- Prossimo passo: screenshot, revisione, PR.
 
 ## Consegna 2026-12-14 (thread «Esportare i primi PDF di FotoZine») · IN CORSO
 - Stato: ramo `claude/project-thread-jxpafi`, PR 20 aperta con il primo codice (Go 1.26). Un numero scritto a mano nel database (`prova/numero.sql`, 16 pagine) diventa i due PDF; `go test .` lo verifica. La PR aspetta l'«unisci» di Lorenzo.
