@@ -60,6 +60,7 @@ Ciò che non serve a quel numero aspetta una versione successiva. Il taglio qui 
 | 29 | 2026-12-14 | Forma della pagina | Nella prima versione foto e testi si mettono liberi sulla pagina: si spostano e si ridimensionano ovunque, con guide e calamita della griglia. I modelli a caselle restano solo come punti di partenza. | Supera 26. Lorenzo: «il core dell'app sarà la libertà e la capacità di avere un ambiente grafico visivo per spostare ed impaginare le fotografie /scritte, appena queste sono state selezionate»; poi «Sì, liberi da subito». |
 | 30 | 2026-12-14 | Impostazioni del numero | Nome, pagine, chi ci lavora e album si scelgono in una sola schermata; scelte le foto, si va subito alla scrivania. | Lorenzo sulla prova guidata: «tutte queste impostazioni possono essere fatte in una sola schermata». |
 | 31 | 2026-12-14 | Aspetto | La Tela di FrameClub, con il contrasto più morbido della proposta «Mostra»: fondo meno bianco, testo e superfici meno staccati. | Scelta davanti ai mockup fra quattro proposte (13). Lorenzo: «allora dico tela di frameclub, con il contrasto ridotto di Mostra». |
+| 32 | 2026-12-14 | Regole dell'aspetto | Le regole della Tela che FotoZine usa (colori, caratteri, misure) entrano nel repository pubblico come DESIGN.md di FotoZine. Le parti solo di FrameClub restano fuori. | In parte supera 12 per la Tela: il codice open source le mostrerebbe comunque. Scelta di Lorenzo su una domanda a opzioni. |
 
 ## Alternative scartate
 
