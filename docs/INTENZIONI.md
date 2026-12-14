@@ -20,10 +20,9 @@ Quando l'analisi è finita esistono la specifica della prima versione (`docs/SPE
 
 Ciò che non serve a quel numero aspetta una versione successiva. Il taglio qui sotto è la proposta della lettura critica del 14/12, già adattata alle decisioni 25-28: resta proposta finché Lorenzo non lo giudica davanti ai mockup (decisione 24).
 
-- **0.1, il primo numero di FrameClub.** Login del club; numeri condivisi e personali (20, 22). Foto dalla cartella degli album (25); tavolo delle foto del numero, con quante volte è usata ogni foto. A5 verticale, da 8 a 24 pagine a multipli di 4, copertina e retro al loro posto. Sei-otto modelli a caselle (26): una foto con margine, una al vivo, foto piccola, pagina bianca, due foto, doppia pagina al vivo, testo, colophon. Foto intera di base, spostata e ingrandita dentro la casella, con il semaforo della risoluzione alla misura di stampa. Vista di tutte le doppie pagine, con la piega e la doppia pagina centrale segnate. Dal vivo: cambi subito, chi c'è, cursori, Annulla per ognuno (21). Testi secondo la 27. Esporta: libretto A4 per casa e pagine in ordine con abbondanza per copisteria e lettura, nella cartella «Fanzine» (18, 23). Italiano e inglese (10).
+- **0.1, il primo numero di FrameClub.** Login del club; numeri condivisi e personali (20, 22). Foto dalla cartella degli album (25); tavolo delle foto del numero, con quante volte è usata ogni foto. A5 verticale, da 8 a 24 pagine a multipli di 4, copertina e retro al loro posto. Foto e testi liberi sulla pagina, con guide e calamita; qualche modello come punto di partenza (29). Foto mai deformate, con il semaforo della risoluzione alla misura di stampa. Vista di tutte le doppie pagine, con la piega e la doppia pagina centrale segnate. Dal vivo: cambi subito, chi c'è, cursori, Annulla per ognuno (21). Testi secondo la 27. Esporta: libretto A4 per casa e pagine in ordine con abbondanza per copisteria e lettura, nella cartella «Fanzine» (18, 23). Italiano e inglese (10).
 - **0.2, dopo il primo numero.** Cuori ed elenco di FrameClub (14, 16), appena FrameClub li ha; se arrivano prima salgono nella 0.1. Foglio di prova del fronte-retro, bozza a risparmio d'inchiostro, copertina esportata a parte. Commenti su una doppia pagina; anteprima da sfogliare con la piega.
 - **0.3.** Altri formati (A5 orizzontale, quadrato, foglio unico da 8 pagine), stili pronti, più modelli. Caricamento diretto, per i gruppi che non hanno una cartella sul server.
-- **Dopo la 0.1, versione da scegliere.** Modalità libera per poche pagine (26).
 - **Più avanti.** Uso da soli nel browser senza account; stampa Risograph; correzione dello scorrimento delle pagine interne; aiuti per le foto scure; barra del ritmo.
 
 ## Decisioni
@@ -55,9 +54,11 @@ Ciò che non serve a quel numero aspetta una versione successiva. Il taglio qui 
 | 23 | 2026-12-14 | Stampa | Un numero si stampa a casa o in copisteria. L'esportazione deve servire tutte e due. | Lorenzo: «Casa/copisteria». |
 | 24 | 2026-12-14 | Destinazione e taglio | Il taglio a versioni proposto con la lettura critica Lorenzo lo giudica davanti ai mockup. Fino ad allora taglio e Fuori perimetro restano proposte. | Domanda 1 della lettura critica, «con il taglio che trovi nel file». Lorenzo: «mockup». |
 | 25 | 2026-12-14 | Foto senza FrameClub | Finché FrameClub non ha cuori ed elenco (14, 16), FotoZine legge le foto dalla cartella degli album condivisi sul server, in sola lettura, senza copiarle. Cuori ed elenco si aggiungono quando ci sono. | Domanda 2, risposta a. |
-| 26 | 2026-12-14 | Forma della pagina | Nella prima versione le pagine si fanno con modelli a caselle: la foto si sposta e si ingrandisce dentro la sua casella. Una modalità libera, per poche pagine, arriva in una versione successiva. | Domanda 3, risposta c. |
+| 26 | 2026-12-14 | Forma della pagina | Nella prima versione le pagine si fanno con modelli a caselle: la foto si sposta e si ingrandisce dentro la sua casella. Una modalità libera, per poche pagine, arriva in una versione successiva. | Domanda 3, risposta c. Superata da 29. |
 | 27 | 2026-12-14 | Testi | Nella prima versione: titolo e numero in copertina, colophon fatto da FotoZine con autori e date, didascalie brevi, una pagina di testo libero. In più si scelgono i caratteri e il testo si mette in qualsiasi punto, anche fuori dalle caselle. L'esperienza deve restare molto guidata. | Domanda 4. Lorenzo: «c ma deve essere molto guidata l'esperienza». Come si guida: fra le Aperte. |
 | 28 | 2026-12-14 | Chi decide sul numero | In un numero condiviso sono tutti uguali: chiunque cambia tutto ed esporta, senza curatore. In un progetto personale decide chi lo fa. | Domanda 5. Lorenzo: «a (ovviamente per i progetti personali si è da soli quindi se stessi decide cosa fare)». Coerente con 22. |
+| 29 | 2026-12-14 | Forma della pagina | Nella prima versione foto e testi si mettono liberi sulla pagina: si spostano e si ridimensionano ovunque, con guide e calamita della griglia. I modelli a caselle restano solo come punti di partenza. | Supera 26. Lorenzo: «il core dell'app sarà la libertà e la capacità di avere un ambiente grafico visivo per spostare ed impaginare le fotografie /scritte, appena queste sono state selezionate»; poi «Sì, liberi da subito». |
+| 30 | 2026-12-14 | Impostazioni del numero | Nome, pagine, chi ci lavora e album si scelgono in una sola schermata; scelte le foto, si va subito alla scrivania. | Lorenzo sulla prova guidata: «tutte queste impostazioni possono essere fatte in una sola schermata». |
 
 ## Alternative scartate
 
@@ -75,7 +76,7 @@ Ciò che non serve a quel numero aspetta una versione successiva. Il taglio qui 
 | Uno alla volta su tutto il numero | Lorenzo ha scelto il lavoro dal vivo. | 21 |
 | Caricare le foto dal browser dentro FotoZine, per FrameClub | Fuori casa il collegamento al server accetta al massimo 100 MB per richiesta e una scansione TIFF li supera; le foto verrebbero copiate due volte. Per i gruppi senza cartella sul server il caricamento diretto resta proposto più avanti. | 25 |
 | Aspettare che FrameClub abbia cuori ed elenco | L'app nuova di FrameClub non ha ancora codice: FotoZine resterebbe ferma. | 25 |
-| Foto libere come in Doory in tutto il numero, già nella prima versione | Il lavoro dal vivo passerebbe da settimane a mesi, e il disegno libero porta a pagine affollate e storte. | 26 |
+| Modelli a caselle nella prima versione, modalità libera dopo | Lorenzo vuole la libertà al centro dell'app da subito. | 29 |
 | Solo modelli a caselle, senza modalità libera | Lorenzo vuole anche una modalità libera per poche pagine, dopo. | 26 |
 | Testi minimi (solo copertina e colophon) o un carattere solo in due misure | Lorenzo vuole scegliere i caratteri e mettere il testo anche fuori dalle caselle. | 27 |
 | Un curatore per numero, che chiude le doppie pagine finite ed esporta | Lorenzo vuole tutti uguali nei numeri condivisi. | 28 |
@@ -98,7 +99,7 @@ Decisioni che si vedono arrivare ma che oggi non si possono formulare con precis
 - L'uso da soli nel browser, senza server e senza account, che la ricerca indica come richiesta dei fotografi. Non è nella prima versione (decisione 4). Con il numero sul server, le regole del numero scritte in Go potrebbero un giorno girare anche nel browser, ma va provato.
 - Se le regole d'aspetto di FrameClub (niente richiami alla pellicola o alla carta) valgono anche per un'app pubblica: si vede davanti ai mockup, con la decisione 13.
 - Dove vivranno le foto nell'app nuova di FrameClub. Se lascia le cartelle, l'elenco (16) diventa l'unica strada per FrameClub e la cartella (25) resta la strada degli altri gruppi.
-- La modalità libera (26): quante pagine, come convive con le caselle, con il lavoro dal vivo e con le regole del libretto, in quale versione.
+- La scrivania libera (29): quanto aiutano guide, calamita e modelli di partenza a evitare pagine affollate, e quanto allunga il lavoro dal vivo (21), che la lettura critica stimava da settimane a mesi con le foto libere.
 - Che file vuole la copisteria e se la stampante di casa fa il fronte-retro da sola: si scopre alla prima prova di stampa.
 
 ## Fuori perimetro

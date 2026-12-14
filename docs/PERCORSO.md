@@ -16,19 +16,20 @@ Il percorso del primo numero di FrameClub con la versione 0.1, scritto con la sk
 
 ### Nuovo numero
 - posto: Computer
-- fa: Una domanda per schermata, ognuna con due righe che dicono che cosa fare e che cosa succede dopo. La prima: il nome e quante pagine (A5 verticale, da 8 a 24).
+- fa: Una schermata sola: nome, quante pagine (A5 verticale, da 8 a 24), chi ci lavora e da quali album prendere le foto, con due righe in cima che dicono che cosa fare.
+- dici: tutte queste impostazioni possono essere fatte in una sola schermata
 - dici: c ma deve essere molto guidata l'esperienza
 - dici: non mi sento guidato, e quelle spunte che vgliono dire?
 - vincolo: Le pagine sono sempre un multiplo di 4
-- schermata: Nome del numero
-- decisioni: 27
+- schermata: Nuovo numero
+- decisioni: 27, 30
 
 ### Del gruppo o solo mio?
 - tipo: domanda
 - posto: Computer
 - fa: Un numero del gruppo lo cambiano tutti, alla pari, ed esporta chiunque. Uno personale lo vede solo chi lo fa, che può condividerlo o spostarlo nel gruppo quando vuole.
 - dici: a (ovviamente per i progetti personali si è da soli quindi se stessi decide cosa fare)
-- schermata: Chi ci lavora
+- schermata: Nuovo numero
 - decisioni: 22, 28
 
 ### Scegli le foto
@@ -38,7 +39,7 @@ Il percorso del primo numero di FrameClub con la versione 0.1, scritto con la sk
 - dici: in un album/tema/uscita si possono mettere cuori liberi senza scandenza
 - vincolo: Niente «prime N» né soglia: sceglie chi impagina
 - dietro: Legge la cartella degli album in sola lettura; anteprime e risoluzione di stampa dagli originali, anche TIFF, che non si toccano
-- schermata: Album; Tavolo delle foto
+- schermata: Nuovo numero; Tavolo delle foto
 - decisioni: 14, 15, 17, 25
 - aperto: Finché i cuori non ci sono, in che ordine si mostrano le foto: data, autore o nome del file?
 
@@ -53,13 +54,13 @@ Il percorso del primo numero di FrameClub con la versione 0.1, scritto con la sk
 
 ### Impagina una doppia pagina
 - posto: Computer
-- fa: Si sceglie un modello a caselle per ogni pagina e si trascinano le foto dal tavolo. La foto entra intera, poi si sposta e si ingrandisce dentro la sua casella. Il semaforo dice se la risoluzione basta alla misura di stampa; le Guide di stampa mostrano abbondanza, margine sicuro e piega.
+- fa: Si trascinano foto e testi dal tavolo dove si vuole sulla pagina; si spostano e si allargano liberi, con guide e calamita della griglia, e un modello serve solo come punto di partenza. Cambiando la cornice la foto si ritaglia, non si deforma. Il semaforo dice se la risoluzione basta alla misura di stampa; le Guide di stampa mostrano abbondanza, margine sicuro e piega.
 - dici: c ma deve essere molto guidata l'esperienza
 - vincolo: Foto mai deformate
-- vincolo: Pagine a caselle; la modalità libera arriva in una versione dopo
-- dietro: Calcola i punti per pollice alla misura della casella
+- dici: il core dell'app sarà la libertà e la capacità di avere un ambiente grafico visivo per spostare ed impaginare le fotografie /scritte
+- dietro: Calcola i punti per pollice alla misura della cornice
 - schermata: Doppia pagina
-- decisioni: 17, 26
+- decisioni: 17, 29
 - aperto: Guide di stampa accese o spente all'apertura?
 
 ### Lavorare insieme dal vivo
@@ -128,24 +129,15 @@ Il percorso del primo numero di FrameClub con la versione 0.1, scritto con la sk
 - elenco: Solo tuoi: Prove di copertina (8 pagine)
 - pulsanti: →*Nuovo numero
 
-### Nome del numero
-- descrizione: Prima domanda del nuovo numero: come si chiama e quante pagine ha.
-- titolo: Come si chiama il nuovo numero?
-- testo: Il nome si può cambiare quando vuoi. Le pagine vanno a gruppi di 4 perché il libretto si fa con fogli piegati in due.
+### Nuovo numero
+- descrizione: Tutte le impostazioni del numero in una schermata: nome, pagine, chi ci lavora, album.
+- titolo: Nuovo numero
+- testo: Dagli un nome, scegli quante pagine e da quali album prendere le foto. Tutto si può cambiare anche dopo.
 - campo: Nome = Numero 1 · Di notte
 - menu: Pagine = 16 | 8 | 12 | 20 | 24
-
-### Chi ci lavora
-- descrizione: Seconda domanda: numero del gruppo o solo mio.
-- titolo: Chi ci lavora?
-- testo: Del gruppo: lo vedono e lo cambiano tutti, alla pari. Solo io: lo vedi solo tu, e puoi passarlo al gruppo quando vuoi.
-- scelta: Il gruppo | Solo io
-
-### Album
-- descrizione: Terza domanda: da quali uscite o temi prendere le foto.
-- titolo: Da quali album prendi le foto?
-- testo: Spunta le uscite o i temi del club da cui vuoi pescare. Nel passo dopo vedi le loro foto e scegli quelle del numero.
+- scelta: Chi ci lavora = Il gruppo | Solo io
 - spunta: *Uscita di notte (24 foto) | *Tema «Finestre» (18 foto) | Uscita al mare (31 foto)
+- pulsanti: Annulla | →*Crea il numero
 
 ### Tavolo delle foto
 - descrizione: Le foto degli album scelti; un clic le mette sul tavolo del numero.
@@ -163,10 +155,10 @@ Il percorso del primo numero di FrameClub con la versione 0.1, scritto con la sk
 - pulsanti: Esporta | →*Apri 2-3
 
 ### Doppia pagina
-- descrizione: La doppia pagina grande, i modelli a caselle a lato, le foto del tavolo sotto, il semaforo, le Guide di stampa e i cursori degli altri.
+- descrizione: La scrivania: la doppia pagina grande con foto e testi liberi, le foto del tavolo a lato, tutte le pagine sotto, il semaforo, le Guide di stampa e i cursori degli altri.
 - titolo: Pagine 2-3
-- testo: Scegli un modello per ogni pagina, poi trascina una foto dal tavolo in una casella. Dentro la casella la sposti e la ingrandisci.
-- menu: Modello della pagina 2 = Una foto con margine | Una foto al vivo | Foto piccola | Due foto | Doppia al vivo | Testo | Bianca
+- testo: Trascina una foto dal tavolo dove vuoi sulla pagina, poi spostala e allargala: guide e calamita la tengono in ordine. Se preferisci, parti da un modello.
+- menu: Parti da un modello = Una foto con margine | Una foto al vivo | Due foto | Testo
 - interruttore: Guide di stampa = sì
 - griglia: Sul tavolo (20 foto): 12 colore
 - avviso: Foto a destra: 180 punti per pollice a questa misura, al limite.
@@ -204,6 +196,7 @@ Il percorso del primo numero di FrameClub con la versione 0.1, scritto con la sk
 - 22: Un progetto personale lo vede solo chi lo fa, che può condividerlo
 - 23: Si stampa a casa o in copisteria: l'esportazione serve tutte e due
 - 25: Finché FrameClub non ha cuori ed elenco, foto dalla cartella degli album, in sola lettura
-- 26: Pagine a modelli a caselle; modalità libera in una versione dopo
+- 29: Foto e testi liberi sulla pagina già nella 0.1; i modelli sono punti di partenza
+- 30: Impostazioni del numero in una sola schermata
 - 27: Testi: copertina, colophon, didascalie, pagina libera, caratteri a scelta e testo ovunque, ma molto guidato
 - 28: Nei numeri condivisi tutti uguali, senza curatore; nei personali decide chi lo fa
