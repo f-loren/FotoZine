@@ -37,6 +37,11 @@ Proposta di Claude, da confermare con la lettura critica: ciò che non serve a q
 | 11 | 2026-12-14 | Aspetto | Un aspetto proprio, scelto davanti ai mockup fra due o tre direzioni, più la Tela di FrameClub. | Risposta di Lorenzo: «b, + tela di a». Superata da 13. |
 | 12 | 2026-12-14 | Repository | Nell'account personale di Lorenzo, pubblico da subito. | Supera 9. Lorenzo: «voglio farla pubblica». |
 | 13 | 2026-12-14 | Aspetto | Si sceglie davanti ai mockup fra quattro proposte, una delle quali è la Tela di FrameClub. | Supera 11. Lorenzo: «vorrei 4 proposte tra cui la tela di A». |
+| 14 | 2026-12-14 | Scelta delle foto | Le foto di un numero le sceglie a mano chi impagina, dentro FotoZine, guardandole in ordine di cuori. Niente «prime N» né soglia. | I cuori si mettono in FrameClub: liberi, senza scadenza, visibili con i nomi, mai sulle proprie foto. Lorenzo: «mai fatto, si deciderà sul server tramite like». |
+| 15 | 2026-12-14 | Numero | Un numero prende le foto da uno o più album (temi o uscite), scelti quando lo si crea. | |
+| 16 | 2026-12-14 | Foto in arrivo | FotoZine legge da FrameClub un elenco per album: foto, autore, cuori, file originale. Lo legge dentro il server, con una chiave condivisa. | La forma precisa dell'elenco si scrive con il codice. L'autore può essere diverso da chi ha caricato la foto. |
+| 17 | 2026-12-14 | File | A FotoZine arriva l'originale intero, anche TIFF. Anteprime, risoluzione di stampa e semaforo della qualità li fa FotoZine. | |
+| 18 | 2026-12-14 | PDF finiti | Vanno in una cartella condivisa «Fanzine», che l'archivio di FrameClub mostra. | Il percorso si fissa all'installazione. |
 
 ## Alternative scartate
 
@@ -56,12 +61,12 @@ Proposta di Claude, da confermare con la lettura critica: ciò che non serve a q
 - **Aspetto (decisione 13).** Quale delle quattro proposte: si sceglie davanti ai mockup.
 - **Le idee raccolte prima dell'avvio non sono ancora decisioni** e passano dalla lettura critica: doppie pagine, pagine a multipli di 4, copertina e retro fissi, 6-8 modelli di pagina, foto intere salvo «al vivo», contatore degli usi di ogni foto, semaforo della risoluzione alla misura di stampa, interruttore «Guide di stampa», vista di tutte le doppie pagine con lucchetto sulle pagine approvate, un pulsante Esporta con due PDF (da leggere e libretto A4 da stampare).
 - **Motore dei PDF.** Nelle note di avvio: Typst e pdfcpu. Da confermare con la decisione d'architettura.
+- **Da dove arrivano le foto se FrameClub non c'è o non è pronto.** Cuori ed elenco (decisioni 14 e 16) vivono nell'app nuova di FrameClub, che non ha ancora codice, e un altro gruppo FrameClub non ce l'ha. a) Caricamento diretto in FotoZine come seconda strada. b) Solo l'elenco, in un formato documentato che qualunque server può esporre. c) FotoZine aspetta FrameClub. Da decidere con la lettura critica.
 
 ## Nebbia
 
 Decisioni che si vedono arrivare ma che oggi non si possono formulare con precisione.
 
-- Come FrameClub passa le foto all'app e riceve il PDF finito. L'app nuova di FrameClub non esiste ancora e non è deciso dove staranno le sue foto.
 - L'uso da soli nel browser, senza server e senza account, che la ricerca indica come richiesta dei fotografi. Non è nella prima versione (decisione 4); resta da capire quanto condiziona l'architettura.
 - Se le regole d'aspetto di FrameClub (niente richiami alla pellicola o alla carta) valgono anche per un'app pubblica.
 
