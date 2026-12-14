@@ -16,29 +16,30 @@ Il percorso del primo numero di FrameClub con la versione 0.1, scritto con la sk
 
 ### Nuovo numero
 - posto: Computer
-- fa: Un nome, quante pagine (A5 verticale, da 8 a 24) e uno o più album da cui prendere le foto.
-- dici: in un album/tema/uscita si possono mettere cuori liberi senza scandenza
+- fa: Una domanda per schermata, ognuna con due righe che dicono che cosa fare e che cosa succede dopo. La prima: il nome e quante pagine (A5 verticale, da 8 a 24).
+- dici: c ma deve essere molto guidata l'esperienza
+- dici: non mi sento guidato, e quelle spunte che vgliono dire?
 - vincolo: Le pagine sono sempre un multiplo di 4
-- dietro: Legge la cartella degli album condivisi in sola lettura, senza copiare le foto
-- schermata: Nuovo numero
-- decisioni: 15, 25
+- schermata: Nome del numero
+- decisioni: 27
 
 ### Del gruppo o solo mio?
 - tipo: domanda
 - posto: Computer
 - fa: Un numero del gruppo lo cambiano tutti, alla pari, ed esporta chiunque. Uno personale lo vede solo chi lo fa, che può condividerlo o spostarlo nel gruppo quando vuole.
 - dici: a (ovviamente per i progetti personali si è da soli quindi se stessi decide cosa fare)
-- schermata: Nuovo numero
+- schermata: Chi ci lavora
 - decisioni: 22, 28
 
 ### Scegli le foto
 - posto: Computer
-- fa: Le foto degli album scelti, in ordine di cuori quando FrameClub li avrà. Un clic mette una foto sul tavolo del numero; accanto a ogni foto, quante volte è già usata nelle pagine.
+- fa: Prima gli album (uscite o temi) da cui prendere le foto, poi le foto, in ordine di cuori quando FrameClub li avrà. Un clic mette una foto sul tavolo del numero; accanto a ogni foto, quante volte è già usata nelle pagine.
 - dici: mai fatto, si deciderà sul server tramite like
+- dici: in un album/tema/uscita si possono mettere cuori liberi senza scandenza
 - vincolo: Niente «prime N» né soglia: sceglie chi impagina
-- dietro: Anteprime e risoluzione di stampa dagli originali, anche TIFF; gli originali non si toccano
-- schermata: Tavolo delle foto
-- decisioni: 14, 17
+- dietro: Legge la cartella degli album in sola lettura; anteprime e risoluzione di stampa dagli originali, anche TIFF, che non si toccano
+- schermata: Album; Tavolo delle foto
+- decisioni: 14, 15, 17, 25
 - aperto: Finché i cuori non ci sono, in che ordine si mostrano le foto: data, autore o nome del file?
 
 ### Tutte le doppie pagine
@@ -120,33 +121,43 @@ Il percorso del primo numero di FrameClub con la versione 0.1, scritto con la sk
 ## Schermate
 
 ### Numeri
-- descrizione: I numeri del gruppo e, a parte, i propri progetti personali.
-- titolo: FotoZine
-- elenco: Numeri del gruppo: Numero 1 · Di notte (16 pagine, 2 persone dentro ora) | Numero 0 · Prova (8 pagine)
+- descrizione: I numeri del gruppo e, a parte, i propri; si apre un numero o se ne crea uno.
+- titolo: I tuoi numeri
+- testo: Apri un numero per continuare a lavorarci, oppure creane uno nuovo.
+- elenco: Del gruppo: Numero 1 · Di notte (16 pagine, 2 persone dentro ora) | Numero 0 · Prova (8 pagine)
 - elenco: Solo tuoi: Prove di copertina (8 pagine)
 - pulsanti: →*Nuovo numero
 
-### Nuovo numero
-- descrizione: Nome, del gruppo o personale, quante pagine e da quali album prendere le foto.
-- titolo: Nuovo numero
+### Nome del numero
+- descrizione: Prima domanda del nuovo numero: come si chiama e quante pagine ha.
+- titolo: Come si chiama il nuovo numero?
+- testo: Il nome si può cambiare quando vuoi. Le pagine vanno a gruppi di 4 perché il libretto si fa con fogli piegati in due.
 - campo: Nome = Numero 1 · Di notte
-- scelta: Per chi = Il gruppo, lo cambiano tutti | Solo io
 - menu: Pagine = 16 | 8 | 12 | 20 | 24
-- spunta: *Uscita di notte | *Tema «Finestre» | Uscita al mare
-- testo: A5 verticale. Le foto si leggono dalla cartella degli album, senza copiarle.
-- pulsanti: Annulla | →*Crea il numero
+
+### Chi ci lavora
+- descrizione: Seconda domanda: numero del gruppo o solo mio.
+- titolo: Chi ci lavora?
+- testo: Del gruppo: lo vedono e lo cambiano tutti, alla pari. Solo io: lo vedi solo tu, e puoi passarlo al gruppo quando vuoi.
+- scelta: Il gruppo | Solo io
+
+### Album
+- descrizione: Terza domanda: da quali uscite o temi prendere le foto.
+- titolo: Da quali album prendi le foto?
+- testo: Spunta le uscite o i temi del club da cui vuoi pescare. Nel passo dopo vedi le loro foto e scegli quelle del numero.
+- spunta: *Uscita di notte (24 foto) | *Tema «Finestre» (18 foto) | Uscita al mare (31 foto)
 
 ### Tavolo delle foto
-- descrizione: Le foto degli album scelti; un clic le mette sul tavolo del numero, con quante volte sono già usate.
-- titolo: {scelte} foto sul tavolo
-- testo: In ordine di data finché FrameClub non ha i cuori. Un clic sceglie, un altro toglie.
+- descrizione: Le foto degli album scelti; un clic le mette sul tavolo del numero.
+- titolo: Scegli le foto del numero
+- testo: Fai clic sulle foto che vuoi usare: vanno sul tavolo, da cui poi le metti nelle pagine. Le hai scelte e non ti convincono? Un altro clic e tornano qui.
 - griglia: Uscita di notte (24 foto): 12 colore
 - griglia: Tema «Finestre» (18 foto): 8 bn
-- pulsanti: →*Alle doppie pagine
 
 ### Doppie pagine
 - descrizione: Tutte le doppie pagine in fila, con copertina e retro al loro posto, piega e doppia centrale segnate, chi c'è e dove.
-- titolo: Numero 1 · 16 pagine
+- titolo: Ecco le pagine del numero
+- testo: Le pagine si guardano a due a due, come nel libretto aperto. Apri una doppia pagina per riempirla; quelle con un avviso hanno ancora qualcosa da sistemare.
 - elenco: Doppie pagine: Copertina e retro (fatte) | 2-3 (2 persone qui) | 4-5 | 6-7 | 8-9, la centrale (vuota) | 10-11 | 12-13 | 14-15, colophon (fatto da FotoZine)
 - avviso: Due caselle vuote e una foto al limite della risoluzione.
 - pulsanti: Esporta | →*Apri 2-3
@@ -154,6 +165,7 @@ Il percorso del primo numero di FrameClub con la versione 0.1, scritto con la sk
 ### Doppia pagina
 - descrizione: La doppia pagina grande, i modelli a caselle a lato, le foto del tavolo sotto, il semaforo, le Guide di stampa e i cursori degli altri.
 - titolo: Pagine 2-3
+- testo: Scegli un modello per ogni pagina, poi trascina una foto dal tavolo in una casella. Dentro la casella la sposti e la ingrandisci.
 - menu: Modello della pagina 2 = Una foto con margine | Una foto al vivo | Foto piccola | Due foto | Doppia al vivo | Testo | Bianca
 - interruttore: Guide di stampa = sì
 - griglia: Sul tavolo (20 foto): 12 colore
@@ -162,19 +174,20 @@ Il percorso del primo numero di FrameClub con la versione 0.1, scritto con la sk
 
 ### Testo
 - descrizione: Un testo libero sulla pagina, con pochi caratteri, misure già pronte e l'aggancio alla griglia.
-- titolo: Testo
+- titolo: Scrivi un testo
+- testo: Scegli fra due caratteri e tre misure pronte; il testo si aggancia alla griglia della pagina e non scende sotto i 7 punti, che non si leggono stampati.
 - menu: Carattere = Con grazie, da libro | Senza grazie
-- scelta: Misura = Didascalia | Testo | Titolo
+- scelta: Didascalia | Testo | Titolo
 - campo: Testo = Una notte in giro per la città, a gennaio.
 - interruttore: Aggancia alla griglia = sì
-- testo: Sotto i 7 punti il testo non si stampa bene: FotoZine non scende oltre.
 - pulsanti: →*Fatto
 
 ### Esporta
 - descrizione: Il controllo prima della stampa, poi il PDF per casa o per la copisteria nella cartella «Fanzine».
-- titolo: Esporta il numero
-- elenco: Da guardare: Pagina 7, foto al limite (180 ppi) | Pagina 12, casella vuota
-- scelta: Per = Casa: libretto A4 fronte-retro | Copisteria: pagine in ordine con abbondanza
+- titolo: Dove stampi?
+- testo: Prima guarda le cose da sistemare, poi scegli: a casa esce il libretto da stampare fronte-retro su A4, in copisteria le pagine in ordine con l'abbondanza.
+- elenco: Da sistemare: Pagina 7, foto al limite (180 ppi) | Pagina 12, casella vuota
+- scelta: A casa | In copisteria
 - testo: Il PDF va nella cartella «Fanzine», dove lo vede anche l'archivio di FrameClub.
 - pulsanti: →*Esporta il PDF
 
