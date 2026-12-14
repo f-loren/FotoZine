@@ -1,5 +1,18 @@
 # Stato
 
+## Consegna 2026-12-14 (thread «Scrivere la specifica di FotoZine 0.1») · IN ATTESA DEL SÌ
+- Stato: ramo main, niente codice dell'app. Specifica della 0.1 scritta; aspetta le risposte di Lorenzo alle cinque domande in fondo a docs/SPEC.md.
+- Nasce da: «Scrivere il DESIGN.md di FotoZine»
+- Checklist:
+  - [x] docs/SPEC.md (analisi-intenzioni, passo 6): perimetro, flusso, numero, foto, scrivania, testi, dal vivo, Esporta, accesso, architettura, ordine di costruzione, 24 criteri di accettazione, domande 1-5
+  - [x] Rilettura a occhi freschi: un lettore nuovo con i soli file ha capito la SPEC; le sue dieci domande sono diventate precisazioni marcate «proposta» (modelli, Annulla con più oggetti, ispettore con x e y, pagina vuota, abbondanza alla piega, collegamento perso, impostazioni dopo)
+  - [ ] Risposte di Lorenzo alle domande 1-5 → decisioni 37 e seguenti in docs/INTENZIONI.md, poi sezione 12 della SPEC accorciata
+  - [ ] Passo 4, prima fetta di codice (SPEC, sezione 11): solo dopo le risposte e il sì di Lorenzo a partire
+- Già verificato (non rileggere): pdfcpu `booklet` n=2 fa A5 su A4 fronte-retro da piegare e spillare (pdfcpu.io/generate/booklet, 14/12); valori della scrivania presi da `docs/prova-guidata/sorgenti/prova.js` (ppi 240/150, testi 9/11/30 pt, margine 10 mm, abbondanza 3 mm, calamita 6 px); caratteri della pagina Newsreader e Instrument Sans; i file degli album di FrameClub, dopo il voto, portano il nome dell'autore (base della domanda 3).
+- Decisioni nuove: nessuna. Nella SPEC le scelte di Claude sono marcate «proposta».
+- Proposte aperte (in attesa del sì): in CLAUDE.md togliere «(da scrivere)» accanto a docs/SPEC.md e docs/PERCORSO.md e aggiungere «Stack: Go + pagine web · Vedere l'app: Playwright nel cloud»; le altre della consegna qui sotto.
+- Prossimo passo: registrare le risposte alle domande 1-5, poi la prima fetta di codice da un thread nuovo (skill programmare).
+
 ## Consegna 2026-12-14 (thread «Scrivere il DESIGN.md di FotoZine»)
 - Stato: ramo main, niente codice dell'app. Passo 3 del piano chiuso: aspetto in DESIGN.md, mockup e prova guidata approvati da Lorenzo («ok approvo»).
 - Nasce da: «Disegnare i mockup di FotoZine»
