@@ -1,6 +1,6 @@
 # Stato
 
-## Consegna 2026-12-14 (thread «Registrare le risposte della lettura critica») · IN CORSO
+## Consegna 2026-12-14 (thread «Registrare le risposte della lettura critica»)
 - Stato: ramo main, niente codice. Passo 2 del piano: risposte di Lorenzo alla lettura critica registrate.
 - Nasce da: «Lettura critica di FotoZine»
 - Checklist:
@@ -11,7 +11,7 @@
 - Già verificato (non rileggere): lettura critica `fotozine/lettura-critica-2026-12-14.md` nella cartella file del progetto → tutto ciò che serve è ora in docs/INTENZIONI.md (decisioni, taglio, Aperte); riaprirla solo per un dettaglio o per le fonti.
 - Decisioni nuove: 24-28 in docs/INTENZIONI.md
 - Proposte aperte (in attesa del sì): architettura del lavoro dal vivo e motore dei PDF (Aperte di docs/INTENZIONI.md); si confermano con la specifica.
-- Prossimo passo: docs/PERCORSO.md.
+- Prossimo passo: docs/PERCORSO.md, da un thread nuovo (questo si chiude per contesto): skill disegnare-app, partendo da questa consegna, da docs/INTENZIONI.md e dalle risposte dell'intervista nella memoria del progetto.
 
 ## Consegna 2026-12-14 (thread «Lettura critica di FotoZine»)
 - Stato: ramo main, niente codice. Passo 2 del piano, lettura critica fatta; si aspettano le risposte di Lorenzo.
