@@ -358,3 +358,53 @@ func fileMB(dir, name string) int64 {
 	}
 	return st.Size() >> 20
 }
+
+// TestColourProfile: a scan saved in Adobe RGB keeps its profile in the reduced
+// JPEG, so Chromium converts its colours (they came out dull when it was dropped).
+// testdata/scansione-adobe-rgb.tif is a corner of a public-domain Library of
+// Congress scan (fsac 1a35377), saved at 16 bits with a CC0 Adobe RGB profile.
+func TestColourProfile(t *testing.T) {
+	src := "testdata/scansione-adobe-rgb.tif"
+	icc, err := iccProfile(src)
+	if err != nil || len(icc) != 480 || string(icc[36:40]) != "acsp" {
+		t.Fatalf("profile of %s: %d bytes, %v", src, len(icc), err)
+	}
+	dst := filepath.Join(t.TempDir(), "out.jpg")
+	if err := reducePhoto(src, dst, 1000); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := iccProfile(dst); err != nil || !bytes.Equal(got, icc) {
+		t.Fatalf("reduced JPEG has %d bytes of profile (%v), want the scan's %d", len(got), err, len(icc))
+	}
+	if _, err := jpeg.Decode(bytes.NewReader(mustRead(t, dst))); err != nil {
+		t.Fatalf("JPEG with profile does not decode: %v", err)
+	}
+	// A profile longer than one JPEG segment is split and joined back whole.
+	big := bytes.Repeat([]byte("0123456789"), 15000)
+	var buf bytes.Buffer
+	jpeg.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 8, 8)), nil)
+	os.WriteFile(dst, withICC(buf.Bytes(), big), 0o644)
+	if got, _ := iccProfile(dst); !bytes.Equal(got, big) {
+		t.Fatalf("150 kB profile came back as %d bytes", len(got))
+	}
+	// Broken chunk numbers (0, or a missing chunk) mean no profile, not a panic.
+	bad := withICC(buf.Bytes(), big)
+	bad[2+4+12] = 0
+	os.WriteFile(dst, bad, 0o644)
+	if got, err := iccProfile(dst); got != nil || err != nil {
+		t.Errorf("chunk 0: %d bytes, %v; want no profile", len(got), err)
+	}
+	bad[2+4+12] = 2 // first chunk now claims to be the second: chunk 1 is missing
+	os.WriteFile(dst, bad, 0o644)
+	if got, _ := iccProfile(dst); got != nil {
+		t.Errorf("missing chunk: %d bytes, want no profile", len(got))
+	}
+}
+
+func mustRead(t *testing.T, path string) []byte {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}

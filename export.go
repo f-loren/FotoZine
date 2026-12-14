@@ -46,8 +46,9 @@ type exporter struct {
 
 // prepPhotos writes every photo used in the issue as a JPEG no larger than
 // 300 ppi at the biggest size it is printed, and fills Src, PW, PH.
-// shortcut: the whole photo is reduced, not cropped to its frame, and ICC
-// profiles are ignored; crop and sRGB conversion when the copy shop asks.
+// The colour profile of the file (a scan in Adobe RGB, say) goes into the
+// JPEG with the pixels, and Chromium converts the colours when it prints.
+// shortcut: the whole photo is reduced, not cropped to its frame; crop when the copy shop asks.
 func (e *exporter) prepPhotos(is *issue) error {
 	need := map[string]float64{} // file -> widest printed photo, in mm
 	sizes := map[string][2]int{}
@@ -142,7 +143,120 @@ func reducePhoto(src, dst string, widthMM float64) error {
 	if err := jpeg.Encode(&buf, out, &jpeg.Options{Quality: 92}); err != nil {
 		return err
 	}
-	return os.WriteFile(dst, buf.Bytes(), 0o644)
+	icc, err := iccProfile(src)
+	if err != nil {
+		return err
+	}
+	if len(icc) < 20 || string(icc[16:20]) != "RGB " { // a grey or CMYK profile does not fit RGB pixels
+		icc = nil
+	}
+	return os.WriteFile(dst, withICC(buf.Bytes(), icc), 0o644)
+}
+
+// iccProfile returns the colour profile embedded in a TIFF or JPEG, nil when
+// there is none (the file is then taken as sRGB).
+// shortcut: profiles in PNG files (iCCP) are not read; photos rarely come as PNG.
+func iccProfile(path string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	head := make([]byte, 8)
+	if _, err := io.ReadFull(f, head); err != nil {
+		return nil, nil
+	}
+	switch {
+	case head[0] == 0xFF && head[1] == 0xD8:
+		return jpegICC(f)
+	case string(head[:4]) == "II*\x00" || string(head[:4]) == "MM\x00*":
+		var bo binary.ByteOrder = binary.BigEndian
+		if head[0] == 'I' {
+			bo = binary.LittleEndian
+		}
+		n := make([]byte, 2)
+		ifd := int64(bo.Uint32(head[4:]))
+		if _, err := f.ReadAt(n, ifd); err != nil {
+			return nil, fmt.Errorf("broken TIFF: %w", err)
+		}
+		entries := make([]byte, 12*int(bo.Uint16(n)))
+		if _, err := f.ReadAt(entries, ifd+2); err != nil {
+			return nil, fmt.Errorf("broken TIFF: %w", err)
+		}
+		for e := entries; len(e) >= 12; e = e[12:] {
+			if bo.Uint16(e) == 34675 { // InterColorProfile, always longer than 4 bytes
+				size := bo.Uint32(e[4:])
+				if size > 255*65519 { // the most a JPEG can carry; real profiles are a few kB
+					return nil, fmt.Errorf("TIFF profile of %d bytes", size)
+				}
+				icc := make([]byte, size)
+				if _, err := f.ReadAt(icc, int64(bo.Uint32(e[8:]))); err != nil {
+					return nil, fmt.Errorf("broken TIFF profile: %w", err)
+				}
+				return icc, nil
+			}
+		}
+	}
+	return nil, nil
+}
+
+// jpegICC joins the ICC_PROFILE chunks of the APP2 segments, read up to the image data.
+func jpegICC(f *os.File) ([]byte, error) {
+	if _, err := f.Seek(2, io.SeekStart); err != nil {
+		return nil, err
+	}
+	var chunks [][]byte
+	count := 0
+	for {
+		m := make([]byte, 4)
+		if _, err := io.ReadFull(f, m); err != nil || m[0] != 0xFF || m[1] == 0xDA {
+			break
+		}
+		size := int(binary.BigEndian.Uint16(m[2:]))
+		if size < 2 {
+			break
+		}
+		seg := make([]byte, size-2)
+		if _, err := io.ReadFull(f, seg); err != nil {
+			break
+		}
+		if m[1] == 0xE2 && len(seg) > 14 && string(seg[:12]) == "ICC_PROFILE\x00" {
+			seq, n := int(seg[12]), int(seg[13]) // chunk seq of n, numbered from 1
+			if seq == 0 || seq > n || (count != 0 && n != count) {
+				return nil, nil // broken numbering: no profile rather than a wrong one
+			}
+			if count == 0 {
+				count, chunks = n, make([][]byte, n)
+			}
+			chunks[seq-1] = seg[14:]
+		}
+	}
+	for _, c := range chunks {
+		if c == nil {
+			return nil, nil // a chunk is missing
+		}
+	}
+	return bytes.Join(chunks, nil), nil
+}
+
+// withICC puts a colour profile into a JPEG right after its start marker,
+// split into APP2 chunks as the ICC specification says.
+func withICC(jpg, icc []byte) []byte {
+	if len(icc) == 0 {
+		return jpg
+	}
+	const max = 65519 // 65535 minus length, "ICC_PROFILE\0" and the two counters
+	n := (len(icc) + max - 1) / max
+	out := append([]byte{}, jpg[:2]...)
+	for i := 0; i < n; i++ {
+		c := icc[i*max : min((i+1)*max, len(icc))]
+		out = append(out, 0xFF, 0xE2)
+		out = binary.BigEndian.AppendUint16(out, uint16(2+14+len(c)))
+		out = append(out, "ICC_PROFILE\x00"...)
+		out = append(out, byte(i+1), byte(n))
+		out = append(out, c...)
+	}
+	return append(out, jpg[2:]...)
 }
 
 // orientation reads the EXIF orientation of a JPEG (1 = upright, 6 and 8 = a
