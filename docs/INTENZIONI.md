@@ -18,7 +18,7 @@ In una frase (lettura di Claude, da confermare): un piccolo gruppo di fotografi 
 
 Quando l'analisi è finita esistono la specifica della prima versione (`docs/SPEC.md`) e i mockup approvati da Lorenzo (decisione 3). La prima versione deve bastare a fare il primo numero vero di FrameClub, dalle foto al libretto stampato (decisione 6).
 
-Ciò che non serve a quel numero aspetta una versione successiva. Il taglio qui sotto è la proposta della lettura critica del 14/12, già adattata alle decisioni 25-28: resta proposta finché Lorenzo non lo giudica davanti ai mockup (decisione 24).
+Ciò che non serve a quel numero aspetta una versione successiva. Il taglio qui sotto è la proposta della lettura critica del 14/12, già adattata alle decisioni 25-28: Lorenzo lo ha approvato davanti ai mockup (decisione 34).
 
 - **0.1, il primo numero di FrameClub.** Login del club; numeri condivisi e personali (20, 22). Foto dalla cartella degli album (25); tavolo delle foto del numero, con quante volte è usata ogni foto. A5 verticale, da 8 a 24 pagine a multipli di 4, copertina e retro al loro posto. Foto e testi liberi sulla pagina, con guide e calamita; qualche modello come punto di partenza (29). Foto mai deformate, con il semaforo della risoluzione alla misura di stampa. Vista di tutte le doppie pagine, con la piega e la doppia pagina centrale segnate. Dal vivo: cambi subito, chi c'è, cursori, Annulla per ognuno (21). Testi secondo la 27. Esporta: libretto A4 per casa e pagine in ordine con abbondanza per copisteria e lettura, nella cartella «Fanzine» (18, 23). Italiano e inglese (10).
 - **0.2, dopo il primo numero.** Cuori ed elenco di FrameClub (14, 16), appena FrameClub li ha; se arrivano prima salgono nella 0.1. Foglio di prova del fronte-retro, bozza a risparmio d'inchiostro, copertina esportata a parte. Commenti su una doppia pagina; anteprima da sfogliare con la piega.
@@ -61,6 +61,10 @@ Ciò che non serve a quel numero aspetta una versione successiva. Il taglio qui 
 | 30 | 2026-12-14 | Impostazioni del numero | Nome, pagine, chi ci lavora e album si scelgono in una sola schermata; scelte le foto, si va subito alla scrivania. | Lorenzo sulla prova guidata: «tutte queste impostazioni possono essere fatte in una sola schermata». |
 | 31 | 2026-12-14 | Aspetto | La Tela di FrameClub, con il contrasto più morbido della proposta «Mostra»: fondo meno bianco, testo e superfici meno staccati. | Scelta davanti ai mockup fra quattro proposte (13). Lorenzo: «allora dico tela di frameclub, con il contrasto ridotto di Mostra». |
 | 32 | 2026-12-14 | Regole dell'aspetto | Le regole della Tela che FotoZine usa (colori, caratteri, misure) entrano nel repository pubblico come DESIGN.md di FotoZine. Le parti solo di FrameClub restano fuori. | In parte supera 12 per la Tela: il codice open source le mostrerebbe comunque. Scelta di Lorenzo su una domanda a opzioni. |
+| 33 | 2026-12-14 | Mockup | Mockup e prova guidata approvati: aspetto, schermate e scrivania libera come in `docs/mockup/aspetto-scelto-2026-12-14/` e `docs/prova-guidata/`. | Lorenzo: «ok approvo». Chiude i mockup della prima tappa (3); resta la specifica. |
+| 34 | 2026-12-14 | Destinazione e taglio | Il taglio a versioni di Destinazione e il Fuori perimetro sono quelli proposti, compreso il lavoro dal vivo nella 0.1. | Supera la sospensione della 24. Lorenzo: «ok approvo», davanti ai mockup nell'aspetto scelto e alla prova guidata, che lo mostravano così. |
+| 35 | 2026-12-14 | Lucchetto | Nessun lucchetto vero: nella striscia delle pagine c'è un promemoria «Finita» che chiunque mette e toglie. | Coerente con 28. Lorenzo: «ok approvo», davanti ai mockup nell'aspetto scelto e alla prova guidata, che lo mostravano così. |
+| 36 | 2026-12-14 | Guide di stampa | La scrivania si apre con le Guide di stampa accese; un interruttore le spegne. | Lorenzo: «ok approvo», davanti ai mockup nell'aspetto scelto e alla prova guidata, che lo mostravano così. |
 
 ## Alternative scartate
 
@@ -86,10 +90,7 @@ Ciò che non serve a quel numero aspetta una versione successiva. Il taglio qui 
 
 ## Aperte
 
-- **Aspetto (decisione 13).** Quale delle quattro proposte: si sceglie davanti ai mockup.
-- **Taglio a versioni e Fuori perimetro (decisione 24).** Si giudicano davanti ai mockup. Le idee raccolte prima dell'avvio sono dentro la 0.1 proposta in Destinazione; l'interruttore «Guide di stampa» non c'è ancora e si vede nei mockup.
 - **Come si guida il testo (decisione 27).** Proposta da vedere nei mockup: pochi caratteri adatti alla stampa, al massimo due per numero; misure già pronte; testo che si aggancia alla griglia della pagina; una misura minima sotto cui non si scende. Il mockup deve mostrare come stanno insieme il testo libero e le foto nelle caselle.
-- **Lucchetto sulle doppie pagine finite.** Con la decisione 28 non c'è un curatore che lo mette. a) Niente lucchetto. b) Un lucchetto che chiunque mette e toglie, come promemoria che la doppia pagina è finita. Si decide davanti ai mockup.
 - **Come restano allineati i browser nel lavoro dal vivo (decisione 21).** Proposta della lettura critica, non ancora confermata: il server tiene il numero in SQLite ed è l'unico che decide; ogni gesto è una piccola richiesta che il server registra e gira subito alle altre pagine aperte; se due toccano la stessa casella vince l'ultimo gesto arrivato; Yjs solo per il testo scritto in due nella stessa casella; cursori e «chi è dove» passano senza salvarsi; pagine disegnate in HTML in millimetri con JavaScript semplice, senza librerie di disegno libero. Con le caselle (26) è lavoro di settimane; il testo in qualsiasi punto (27) aggiunge caselle di testo libere, con la stessa regola.
 - **Motore dei PDF.** Proposta: il libretto lo mette in ordine pdfcpu, una libreria in Go che lo fa già (pdfcpu.io/generate/booklet); come comporre le singole pagine lo decide una prova alla prima fetta di codice, con Typst come riserva.
 - **Le altre proposte della lettura critica** (salvataggio a ogni gesto, Annulla per ognuno, segnaposto per la foto tolta, crediti degli autori, originali mai toccati, telefono solo per sfogliare, prove da fare alla prima fetta) entrano nella specifica marcate «proposta». Il file della lettura critica sta nella cartella dei file del progetto, fuori dal repository perché cita materiale privato.
@@ -106,7 +107,7 @@ Decisioni che si vedono arrivare ma che oggi non si possono formulare con precis
 
 ## Fuori perimetro
 
-Proposta della lettura critica, da confermare davanti ai mockup (decisione 24).
+Proposta della lettura critica, approvata da Lorenzo davanti ai mockup (decisione 34).
 
 - Immagini, testi o impaginazioni generati dall'AI.
 - Stampa dalla finestra del browser, che sposta la pagina di qualche millimetro.
