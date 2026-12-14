@@ -9,6 +9,6 @@
   - [ ] Passo 3, flusso e mockup: docs/PERCORSO.md, story map, schermate chiave, quattro proposte d'aspetto a confronto, Tela di FrameClub compresa (decisione 13)
   - [ ] Passo 4, prima fetta di codice: foto dentro, un modello di doppia pagina, libretto A4 esportato. Solo dopo specifica e mockup approvati.
 - Già verificato (non rileggere): nota di avvio, handoff di FrameClub tecnico, confronto degli strumenti, appunti su Doory, regole della Tela → riassunti nelle decisioni 1-6 e in Aperte e Nebbia di docs/INTENZIONI.md. Non ancora lette: le due ricerche Gemini sui bisogni dei fotografi (12/12 intera; 14/12 solo l'inizio e la sintesi nella nota di avvio).
-- Decisioni nuove: 1-21 in docs/INTENZIONI.md
+- Decisioni nuove: 1-22 in docs/INTENZIONI.md
 - Proposte aperte (in attesa del sì): nessuna
 - Prossimo passo: finire l'intervista (chi impagina, approvazione del gruppo, stampa, testi), poi la lettura critica. Le sue prime due domande: come si fa il lavoro dal vivo, e da dove arrivano le foto se FrameClub non c'è o non è pronto (Aperte).
