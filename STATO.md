@@ -1,5 +1,18 @@
 # Stato
 
+## Consegna 2026-12-14 (thread «Rifare la prova guidata di FotoZine») · IN ATTESA DEL SÌ
+- Stato: ramo main, niente codice dell'app. Prova guidata rifatta e pubblicata; si aspetta il giudizio di Lorenzo.
+- Nasce da: «Scrivere il DESIGN.md di FotoZine»
+- Checklist:
+  - [x] Prova guidata nuova (disegnare-app, direzione-visiva, impeccable) in docs/prova-guidata/: sorgenti in `sorgenti/`, `python3 sorgenti/build.py` scrive `index.html` con `fotozine.css` e `pannello.js` dei mockup nell'aspetto scelto. I cinque passi del PERCORSO.md senza ramo in una finestra sola (1280×800, scalata allo schermo): Numeri, Nuovo numero in una schermata, Scegli le foto, scrivania, Esporta. La scrivania funziona: foto trascinate dal tavolo, spostate e allargate, ritagliate senza deformarle, calamita con linee viola, testi, modelli, semaforo dei ppi, Guide di stampa, striscia delle pagine, una persona dal vivo sulle 4-5, Annulla e tastiera; Esporta calcola che cosa sistemare e mostra i fogli del libretto. Pubblicata sopra https://claude.ai/artifact/V8zWyt5C8nSxjHAU2YHaNQ (versione 1797263978-ca75). Nomi delle persone inventati.
+  - [x] Controllo: giro completo in Chromium a 1440×900, dodici catture, nessun errore in console, Jost e Newsreader caricati.
+  - [~] Giudizio di Lorenzo sulla prova
+  - [ ] Dal thread «Scrivere il DESIGN.md di FotoZine»: tre domande (taglio della 0.1, lucchetto, Guide di stampa all'apertura), misure col pulsante «Misure», nota del Cervello, docs/SPEC.md
+- Già verificato (non rileggere): la prova generica dello strumento (`build.py --percorso`) disegna le schermate come moduli, ed è quella che Lorenzo ha bocciato → per FotoZine la prova si costruisce sui mockup veri.
+- Decisioni nuove: nessuna. Proposte dentro la prova, da confermare: suggerimento in basso sulla scrivania che dice il gesto dopo; testi a 9, 11 e 30 punti; semaforo verde da 240 ppi, giallo da 150.
+- Proposte aperte (in attesa del sì): quelle della consegna qui sotto.
+- Prossimo passo: giudizio di Lorenzo sulla prova; le correzioni si fanno nei sorgenti e si ripubblica sopra lo stesso artefatto.
+
 ## Consegna 2026-12-14 (thread «Scrivere il DESIGN.md di FotoZine») · IN ATTESA DEL SÌ
 - Stato: ramo main, niente codice. Passo 3 del piano: aspetto scritto in DESIGN.md, mockup rifatti; si aspettano tre risposte di Lorenzo.
 - Nasce da: «Disegnare i mockup di FotoZine»
@@ -8,7 +21,7 @@
   - [x] Mockup nell'aspetto scelto: docs/mockup/aspetto-scelto-2026-12-14/ (sei schermate, sorgenti in `sorgenti/`, `python3 build.py ../index.html`; `pannello.js` di strumento-disegno-app per regolare le misure). Artefatto privato: https://claude.ai/artifact/GahXVUGDurWhk5K2HCZc6W. Controllo: screenshot a 1280×800, nessun elemento fuori, Jost caricato, nessun errore; rilevatore di impeccable: restano solo segnaposto delle foto e colori dei contenuti.
   - [~] Tre domande a Lorenzo davanti ai mockup: taglio della 0.1 e Fuori perimetro (24), lucchetto «Finita» (28), Guide di stampa accese all'apertura → decisioni 33 e seguenti
   - [ ] Misure: Lorenzo le regola col pulsante «Misure» sui mockup; il tokens.json va in docs/tokens.json e i numeri cambiati in DESIGN.md
-  - [ ] Prova guidata rifatta dal PERCORSO.md nuovo, pubblicata sopra https://claude.ai/artifact/V8zWyt5C8nSxjHAU2YHaNQ (skill disegnare-app; strumento: `git clone https://github.com/f-loren/strumento-disegno-app`)
+  - [x] Prova guidata rifatta → consegna «Rifare la prova guidata di FotoZine»
   - [ ] Nota del Cervello `Progetti/App Fanzine.md` sul Mac mini con decisioni 24-32, percorso, mockup e DESIGN.md
   - [ ] docs/SPEC.md e rilettura a occhi freschi; poi passo 4, prima fetta di codice
 - Già verificato (non rileggere): regole della Tela (`server/docs/frameclub/DESIGN.md` di FrameClub) → in DESIGN.md quelle che FotoZine usa, fuori sezioni colorate, Home, calendario, Quaderno, archivio; `.L-tela` e `.L-mostra` dei mockup del 14/12 → valori di partenza in DESIGN.md.
