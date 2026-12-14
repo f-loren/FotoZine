@@ -1,0 +1,145 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"golang.org/x/text/collate"
+	"golang.org/x/text/language"
+)
+
+// albumOf is the album of a photo: the first folder of its path in the album
+// folder (25). A photo lying in the root belongs to no album.
+func albumOf(file string) string {
+	name, _, found := strings.Cut(filepath.ToSlash(file), "/")
+	if !found {
+		return ""
+	}
+	return name
+}
+
+// authorOf says who took a photo: the author chosen by hand for that file
+// (decision 39), else the one in the data of the photo, else nobody.
+// shortcut: the author in the file name (decision 39) is not read, FrameClub has not said yet how its files are named; add it here when it does.
+func authorOf(albumDir, file string, manual map[string]string) string {
+	if !filepath.IsLocal(file) {
+		return ""
+	}
+	if n := manual[file]; n != "" {
+		return n
+	}
+	return readEXIF(filepath.Join(albumDir, file)).Artist
+}
+
+// albumDate is the month and year of an album: the oldest photo by shooting
+// date, or the date of the folder when no photo has one (SPEC, section 4).
+// shortcut: only photos directly in the album folder count, not in folders inside it.
+func albumDate(albumDir, album string) time.Time {
+	dir := filepath.Join(albumDir, album)
+	var oldest time.Time
+	entries, _ := os.ReadDir(dir)
+	for _, e := range entries {
+		switch strings.ToLower(filepath.Ext(e.Name())) {
+		case ".jpg", ".jpeg", ".tif", ".tiff":
+			if t := readEXIF(filepath.Join(dir, e.Name())).Taken; !t.IsZero() && (oldest.IsZero() || t.Before(oldest)) {
+				oldest = t
+			}
+		}
+	}
+	if oldest.IsZero() {
+		if st, err := os.Stat(dir); err == nil {
+			oldest = st.ModTime()
+		}
+	}
+	return oldest
+}
+
+// colophonBody is the text of the colophon: who took the photos, the albums
+// with month and year, then the free line the group wrote.
+// shortcut: the albums are those of the photos on the pages, not those the issue was made from, which this thread cannot read yet.
+func colophonBody(lang string, authors []string, albums map[string]time.Time, free string) string {
+	coll := collate.New(language.Make(lang))
+	var lines []string
+	if len(authors) > 0 {
+		sorted := slices.Clone(authors)
+		coll.SortStrings(sorted)
+		lines = append(lines, tr(lang, "colophon.photos", "names", joinNames(lang, sorted)))
+	}
+	if len(albums) > 0 {
+		names := make([]string, 0, len(albums))
+		for n := range albums {
+			names = append(names, n)
+		}
+		sort.Slice(names, func(i, j int) bool { // oldest first, undated last, then by name
+			if a, b := albums[names[i]], albums[names[j]]; !a.Equal(b) {
+				return b.IsZero() || (!a.IsZero() && a.Before(b))
+			}
+			return coll.CompareString(names[i], names[j]) < 0
+		})
+		items := make([]string, len(names))
+		for i, n := range names {
+			d := albums[n]
+			if d.IsZero() { // the folder is gone: the name alone, no made-up date
+				items[i] = n
+				continue
+			}
+			items[i] = tr(lang, "colophon.album", "name", n,
+				"month", tr(lang, "month."+strconv.Itoa(int(d.Month()))), "year", strconv.Itoa(d.Year()))
+		}
+		lines = append(lines, tr(lang, "colophon.albums", "list", strings.Join(items, ", ")))
+	}
+	if free = strings.TrimSpace(free); free != "" {
+		lines = append(lines, free)
+	}
+	return strings.Join(lines, "\n")
+}
+
+// joinNames writes "A", "A and B", "A, B and C".
+func joinNames(lang string, names []string) string {
+	if len(names) < 2 {
+		return strings.Join(names, "")
+	}
+	return strings.Join(names[:len(names)-1], ", ") + " " + tr(lang, "list.and") + " " + names[len(names)-1]
+}
+
+// writeColophons turns every colophon object of the issue into the text it
+// shows: authors and albums come from the photos used on the pages, so the
+// colophon follows the pages by itself. It is called when a page is drawn or
+// printed; the database keeps only the free line.
+func writeColophons(is *issue, albumDir string, manual map[string]string) {
+	authors := map[string]bool{}
+	albums := map[string]time.Time{}
+	var colophons []*object
+	for _, sp := range is.Spreads {
+		for i := range sp {
+			switch o := &sp[i]; o.Kind {
+			case "photo":
+				if !filepath.IsLocal(o.File) {
+					continue
+				}
+				if n := authorOf(albumDir, o.File, manual); n != "" {
+					authors[n] = true
+				}
+				if a := albumOf(o.File); a != "" {
+					if _, ok := albums[a]; !ok {
+						albums[a] = albumDate(albumDir, a)
+					}
+				}
+			case "colophon":
+				colophons = append(colophons, o)
+			}
+		}
+	}
+	list := make([]string, 0, len(authors))
+	for n := range authors {
+		list = append(list, n)
+	}
+	for _, o := range colophons {
+		o.Kind, o.Body = "text", colophonBody(is.Lang, list, albums, o.Body)
+	}
+}

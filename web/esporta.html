@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FotoZine</title>
+<link rel="stylesheet" href="/web/esporta.css">
+<script src="/web/esporta.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <div class="grp lead-grp">
+    <a class="back" id="back" href="/" data-i18n-label="esporta.back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <span class="ttl" id="issue-name"></span>
+  </div>
+  <nav class="grp mid" aria-label="FotoZine">
+    <ol class="steps">
+      <li class="done"><a id="step-photos" href="#"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b><span data-i18n="esporta.step.photos"></span></a></li>
+      <li class="sep" aria-hidden="true"></li>
+      <li class="done"><a id="step-desk" href="#"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b><span data-i18n="esporta.step.desk"></span></a></li>
+      <li class="sep" aria-hidden="true"></li>
+      <li class="now" aria-current="step"><b>3</b><span data-i18n="esporta.step.export"></span></li>
+    </ol>
+  </nav>
+  <div class="grp end">
+    <div class="langs" role="group" data-i18n-label="lang.menu">
+      <button type="button" class="lang" data-lang="it" lang="it" aria-label="Italiano">IT</button>
+      <button type="button" class="lang" data-lang="en" lang="en" aria-label="English">EN</button>
+    </div>
+    <button type="button" class="btn pri" id="go" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+      <span id="go-text" data-i18n="esporta.action"></span>
+    </button>
+  </div>
+</header>
+
+<main id="main" class="body">
+  <div class="cols">
+    <div class="left">
+      <div class="guide">
+        <h1 class="h1" data-i18n="esporta.title"></h1>
+        <p class="lead" data-i18n="esporta.lead"></p>
+      </div>
+
+      <section aria-labelledby="fix-title">
+        <h2 class="h3" id="fix-title"><span data-i18n="esporta.fix.title"></span> <span class="count" id="fix-count" hidden></span></h2>
+        <div class="card list" id="fix-list" aria-live="polite">
+          <p class="li note" data-i18n="esporta.loading"></p>
+        </div>
+      </section>
+
+      <fieldset class="ex-opts" id="opts" data-i18n-label="esporta.opt.label">
+        <legend class="vh" data-i18n="esporta.opt.label"></legend>
+        <label class="opt" id="opt-home">
+          <input class="vh" type="radio" name="kind" value="home" checked>
+          <span class="opt-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7z"/></svg></span>
+          <span class="opt-t"><b data-i18n="esporta.opt.home"></b><span class="note" id="note-home"></span></span>
+          <span class="tick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        </label>
+        <label class="opt" id="opt-shop">
+          <input class="vh" type="radio" name="kind" value="shop">
+          <span class="opt-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4zM3 10l2-6h14l2 6M9 20v-5h6v5"/></svg></span>
+          <span class="opt-t"><b data-i18n="esporta.opt.shop"></b><span class="note" id="note-shop"></span></span>
+          <span class="tick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        </label>
+      </fieldset>
+
+      <p class="rowi note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="esporta.folder"></span></p>
+      <p class="warnrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span data-i18n="esporta.warn.browser"></span></p>
+
+      <div id="result" role="status" aria-live="polite"></div>
+    </div>
+
+    <aside class="card imp" id="imp" aria-labelledby="imp-title"></aside>
+  </div>
+</main>
+</body>
+</html>

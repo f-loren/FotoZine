@@ -12,3 +12,7 @@
 .obj.serif { font-family: Newsreader, Georgia, serif; }
 .obj.serif.s30 { font-family: 'Newsreader 30', Newsreader, Georgia, serif; }
 .obj.sans { font-family: 'Instrument Sans', system-ui, sans-serif; }
+/* a photo whose file is gone: grey box with its name, so a printed page shows the hole */
+.obj.missing { display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 2mm;
+  background: #ececec; border: 0.3mm dashed #8a8a8a; color: #4a4a4a; text-align: center; white-space: pre-wrap;
+  overflow-wrap: anywhere; font: 9pt/1.3 'Instrument Sans', system-ui, sans-serif; }

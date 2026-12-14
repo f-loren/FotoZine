@@ -13,7 +13,8 @@ const schema = `
 CREATE TABLE IF NOT EXISTS issue (
   id    INTEGER PRIMARY KEY,
   name  TEXT NOT NULL,
-  pages INTEGER NOT NULL CHECK (pages IN (8, 12, 16, 20, 24))
+  pages INTEGER NOT NULL CHECK (pages IN (8, 12, 16, 20, 24)),
+  lang  TEXT NOT NULL DEFAULT 'it' CHECK (lang IN ('it', 'en')) -- language of the colophon and of the PDF names
 );
 CREATE TABLE IF NOT EXISTS spread (
   id       INTEGER PRIMARY KEY,
@@ -25,21 +26,35 @@ CREATE TABLE IF NOT EXISTS spread (
 CREATE TABLE IF NOT EXISTS object (
   id        INTEGER PRIMARY KEY,
   spread_id INTEGER NOT NULL REFERENCES spread(id),
-  kind      TEXT NOT NULL CHECK (kind IN ('photo', 'text')),
+  kind      TEXT NOT NULL CHECK (kind IN ('photo', 'text', 'colophon')),
   x REAL NOT NULL, y REAL NOT NULL,
   w REAL NOT NULL CHECK (w > 0), h REAL NOT NULL CHECK (h > 0),
   z INTEGER NOT NULL DEFAULT 0,
   file TEXT,                         -- photo: path inside the album folder
   fx REAL NOT NULL DEFAULT 0.5,      -- photo: point of the photo at the frame centre
   fy REAL NOT NULL DEFAULT 0.5,
-  body TEXT,                         -- text
+  body TEXT,                         -- text; colophon: the free line (the rest is written by FotoZine)
   font TEXT CHECK (font IN ('serif', 'sans')),
   size REAL CHECK (size IN (9, 11, 30)),
   version INTEGER NOT NULL DEFAULT 1
+);
+-- Author chosen by hand for a photo file, valid in every issue (decision 39).
+CREATE TABLE IF NOT EXISTS author (
+  file TEXT PRIMARY KEY,
+  name TEXT NOT NULL CHECK (name <> '')
+);
+-- PDFs written to the «Fanzine» folder, so only they can be downloaded back.
+CREATE TABLE IF NOT EXISTS export_file (
+  id       INTEGER PRIMARY KEY,
+  issue_id INTEGER NOT NULL REFERENCES issue(id),
+  name     TEXT NOT NULL,
+  kind     TEXT NOT NULL CHECK (kind IN ('home', 'shop')),
+  UNIQUE (issue_id, name)
 );`
 
 type object struct {
-	Kind      string  `json:"kind"`
+	ID        int64   `json:"id"`
+	Kind      string  `json:"kind"` // photo, text or colophon
 	X         float64 `json:"x"`
 	Y         float64 `json:"y"`
 	W         float64 `json:"w"`
@@ -50,15 +65,19 @@ type object struct {
 	Body      string  `json:"body,omitempty"`
 	Font      string  `json:"font,omitempty"`
 	Size      float64 `json:"size,omitempty"`
-	Src       string  `json:"src,omitempty"` // filled by the export: the reduced photo
-	PW        int     `json:"pw,omitempty"`  // pixel size of the photo
+	Src       string  `json:"src,omitempty"`     // filled by the export: the reduced photo
+	Missing   bool    `json:"missing,omitempty"` // the file is not in the album folder any more
+	Label     string  `json:"label,omitempty"`   // what the placeholder of a missing photo says
+	PW        int     `json:"pw,omitempty"`      // pixel size of the photo
 	PH        int     `json:"ph,omitempty"`
 	spreadPos int
 }
 
 type issue struct {
+	ID      int64
 	Name    string
 	Pages   int
+	Lang    string     // it or en
 	Spreads [][]object // by position, objects bottom to top
 }
 
@@ -75,14 +94,14 @@ func openDB(path string) (*sql.DB, error) {
 }
 
 func loadIssue(db *sql.DB, id int64) (*issue, error) {
-	is := &issue{}
-	err := db.QueryRow(`SELECT name, pages FROM issue WHERE id = ?`, id).Scan(&is.Name, &is.Pages)
+	is := &issue{ID: id}
+	err := db.QueryRow(`SELECT name, pages, lang FROM issue WHERE id = ?`, id).Scan(&is.Name, &is.Pages, &is.Lang)
 	if err != nil {
 		return nil, fmt.Errorf("issue %d: %w", id, err)
 	}
 	is.Spreads = make([][]object, is.Pages/2)
 	rows, err := db.Query(`
-		SELECT s.pos, o.kind, o.x, o.y, o.w, o.h, coalesce(o.file, ''), o.fx, o.fy,
+		SELECT s.pos, o.id, o.kind, o.x, o.y, o.w, o.h, coalesce(o.file, ''), o.fx, o.fy,
 		       coalesce(o.body, ''), coalesce(o.font, 'serif'), coalesce(o.size, 11)
 		FROM object o JOIN spread s ON s.id = o.spread_id
 		WHERE s.issue_id = ? ORDER BY s.pos, o.z, o.id`, id)
@@ -92,7 +111,7 @@ func loadIssue(db *sql.DB, id int64) (*issue, error) {
 	defer rows.Close()
 	for rows.Next() {
 		var o object
-		if err := rows.Scan(&o.spreadPos, &o.Kind, &o.X, &o.Y, &o.W, &o.H, &o.File, &o.FX, &o.FY, &o.Body, &o.Font, &o.Size); err != nil {
+		if err := rows.Scan(&o.spreadPos, &o.ID, &o.Kind, &o.X, &o.Y, &o.W, &o.H, &o.File, &o.FX, &o.FY, &o.Body, &o.Font, &o.Size); err != nil {
 			return nil, err
 		}
 		if o.spreadPos < 0 || o.spreadPos >= len(is.Spreads) {

@@ -35,8 +35,12 @@ func run(dbPath string, id int64, album, out, chrome string) error {
 	if err != nil {
 		return err
 	}
+	authors, err := loadAuthors(db)
+	if err != nil {
+		return err
+	}
 	start := time.Now()
-	e := &exporter{album: album, chrome: chrome}
+	e := &exporter{album: album, chrome: chrome, authors: authors}
 	home, shop, err := e.export(context.Background(), is, out, start)
 	if err != nil {
 		return err
