@@ -1,5 +1,19 @@
 # Stato
 
+## Consegna 2026-12-14 (thread «Lettura critica di FotoZine») · IN ATTESA DEL SÌ
+- Stato: ramo main, niente codice. Passo 2 del piano, lettura critica fatta; si aspettano le risposte di Lorenzo.
+- Nasce da: «Pianificare i primi passi dell'app»
+- Checklist:
+  - [x] Lettura critica (analisi-intenzioni, percorso A, punto 2) → `fotozine/lettura-critica-2026-12-14.md` nella cartella file del progetto «App Fanzine» (privata: cita server e materiale di FrameClub). Dentro: parole elastiche, ciò che manca, architettura del lavoro dal vivo, taglio a versioni, cinque domande, nebbia.
+  - [~] Risposte di Lorenzo alle cinque domande (destinazione e taglio; foto dalla cartella degli album finché FrameClub non ha cuori ed elenco; modelli a caselle o foto libere; testi; curatore del numero) → da registrare come decisioni 24 e seguenti, con Destinazione, Alternative scartate, Fuori perimetro e Nebbia di docs/INTENZIONI.md.
+  - [ ] docs/PERCORSO.md e story map (disegnare-app; risposte dell'intervista nella memoria del progetto), poi docs/SPEC.md e rilettura a occhi freschi
+  - [ ] Passo 3, mockup in quattro proposte d'aspetto (decisione 13)
+  - [ ] Passo 4, prima fetta di codice, solo dopo specifica e mockup approvati
+- Già verificato (non rileggere): ricerca Gemini del 12/12 e del 14/12, lavagna di Home nel repository FrameClub (stato sul server, avviso alle pagine aperte, Yjs solo per il testo), documentazione di pdfcpu booklet → sintesi nella lettura critica.
+- Decisioni nuove: nessuna finché Lorenzo non risponde.
+- Proposte aperte (in attesa del sì): le cinque domande e il taglio a versioni della lettura critica; architettura proposta: il server Go tiene il numero, ogni gesto è una richiesta che il server gira subito alle pagine aperte, vince l'ultimo gesto casella per casella, Yjs solo per il testo, PDF dal server con pdfcpu.
+- Prossimo passo: registrare le risposte. Se arrivano dopo più di un'ora, da un thread nuovo che parte da qui e dalla lettura critica.
+
 ## Consegna 2026-12-14 (thread «Pianificare i primi passi dell'app»)
 - Stato: ramo main, niente codice. Piano in quattro passi approvato da Lorenzo: 1 avvio, 2 analisi delle intenzioni, 3 flusso e mockup, 4 prima fetta di codice. Il passo 1 è chiuso, il 2 è a metà.
 - Checklist:
