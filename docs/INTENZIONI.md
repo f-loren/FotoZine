@@ -42,6 +42,7 @@ Proposta di Claude, da confermare con la lettura critica: ciò che non serve a q
 | 16 | 2026-12-14 | Foto in arrivo | FotoZine legge da FrameClub un elenco per album: foto, autore, cuori, file originale. Lo legge dentro il server, con una chiave condivisa. | La forma precisa dell'elenco si scrive con il codice. L'autore può essere diverso da chi ha caricato la foto. |
 | 17 | 2026-12-14 | File | A FotoZine arriva l'originale intero, anche TIFF. Anteprime, risoluzione di stampa e semaforo della qualità li fa FotoZine. | |
 | 18 | 2026-12-14 | PDF finiti | Vanno in una cartella condivisa «Fanzine», che l'archivio di FrameClub mostra. | Il percorso si fissa all'installazione. |
+| 19 | 2026-12-14 | Linguaggio | Il server di FotoZine si scrive in Go, come FrameClub. | Lorenzo: «fotozine la stiamo facendo in go giusto?». Database, motore dei PDF e parte nel browser si decidono con la lettura critica. |
 
 ## Alternative scartate
 
