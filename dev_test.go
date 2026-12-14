@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -33,6 +34,15 @@ func TestDev(t *testing.T) {
 		{"2026-02-15 Tema «Finestre»", 18, 30, true, time.Date(2026, 2, 15, 10, 0, 0, 0, time.Local)},
 		{"2025-08-03 Uscita al mare, con un nome di cartella molto lungo che deve andare a capo senza rompere niente", 31, 170, false, time.Date(2025, 8, 3, 9, 0, 0, 0, time.Local)},
 	}
+	// The worst case, for looking: names that cannot break, an empty album, markup in a name.
+	albums = append(albums, struct {
+		dir   string
+		n     int
+		hue   float64
+		names bool
+		start time.Time
+	}{"2026-03-01 " + strings.Repeat("W", 90), 2, 300, true, time.Date(2026, 3, 1, 9, 0, 0, 0, time.Local)})
+	os.MkdirAll(filepath.Join(a.albums, "2026-04-01 Vuoto"), 0o755)
 	authors := []string{"Anna Rossi", "Bea Verdi", "Carlo Neri", "Maria Giuseppina De Luca-Fontanarosa", "李小龍", "Zoë Ñandú"}
 	for _, al := range albums {
 		dir := filepath.Join(a.albums, al.dir)
@@ -66,6 +76,7 @@ func TestDev(t *testing.T) {
 	g1 := b.newIssue("Numero 1 · Di notte", "16", "group", "2026-01-11 Uscita di notte", "2026-02-15 Tema «Finestre»")
 	b.newIssue("Numero 0 · Prova", "8", "group")
 	b.newIssue("Un numero con un nome davvero lungo, che non finisce mai e deve restare dentro la sua scheda senza spingere via il pulsante", "24", "group", "2026-01-11 Uscita di notte")
+	b.newIssue("<script>alert(1)</script> "+strings.Repeat("N", 100), "12", "group", "2026-03-01 "+strings.Repeat("W", 90), "2026-04-01 Vuoto")
 	b.newIssue("Prove di copertina", "8", "me", "2026-02-15 Tema «Finestre»")
 	// A cover photo and a tray for the first issue.
 	cover := "2026-01-11 Uscita di notte/Anna Rossi 1.jpg"
