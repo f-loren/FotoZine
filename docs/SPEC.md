@@ -178,7 +178,7 @@ Un modello sostituisce ciò che c'è sulla doppia, tranne i testi messi da FotoZ
 ### Come nasce il PDF (40)
 - Il server disegna ogni pagina con lo stesso codice della scrivania, in un Chromium senza finestra, alla misura esatta della pagina e senza margini di stampante. Così il testo va a capo sulle stesse parole sullo schermo e sulla carta.
 - Le foto gli arrivano già ritagliate e ridotte dal server (sezione 8), anche quando l'originale è un TIFF, che Chromium non legge.
-- pdfcpu, una libreria in Go, mette le pagine nell'ordine del libretto (`booklet`, due pagine A5 per facciata A4).
+- Il libretto lo compone la pagina di esportazione, due pagine A5 diritte per facciata A4 (42); pdfcpu, una libreria in Go, segna abbondanza e taglio nel PDF della copisteria. I caratteri sono istanze fisse (43).
 - Le prove della prima fetta lo confermano; se non regge, le pagine si compongono con una libreria in Go.
 
 ### Dati (schizzo: la forma esatta si scrive con il codice)

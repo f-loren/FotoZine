@@ -1,6 +1,6 @@
 # Stato
 
-## Consegna 2026-12-14 (thread «Esportare i primi PDF di FotoZine») · IN ATTESA DEL SÌ
+## Consegna 2026-12-14 (thread «Esportare i primi PDF di FotoZine») · IN CORSO
 - Stato: ramo `claude/project-thread-jxpafi`, PR 20 aperta con il primo codice (Go 1.26). Un numero scritto a mano nel database (`prova/numero.sql`, 16 pagine) diventa i due PDF; `go test .` lo verifica. La PR aspetta l'«unisci» di Lorenzo.
 - Nasce da: «Scrivere la specifica di FotoZine 0.1»
 - Checklist:
@@ -9,12 +9,12 @@
   - [x] In copisteria: 16 pagine 168 × 230 mm (148 × 210 + 3 mm di abbondanza + 7 mm per i segni di taglio), TrimBox e BleedBox scritti da pdfcpu; abbondanza bianca dal lato della piega tranne dove un oggetto la passa
   - [x] Caratteri: istanze fisse di Newsreader (ottica 11 e 30) e Instrument Sans, perché Chromium fa dei caratteri variabili dei Type 3, che le copisterie digeriscono male
   - [x] Prova dei tempi (cloud, 4 processori): TIFF 16 bit da 133 MB ridotto in 1,5 s; 24 pagine, 40 foto da 24 MP e una scansione in 13 s (obiettivo: meno di 2 minuti)
-  - [ ] Prova dei colori su una scansione vera a 16 bit: serve un file di Lorenzo; il codice ignora il profilo colore (commento `shortcut:` in `export.go`)
+  - [ ] Prova dei colori su una scansione a 16 bit con profilo colore: Lorenzo ha chiesto di cercarne una libera online (14/12). Il codice ignora il profilo (commento `shortcut:` in `export.go`). Piano: se non se ne trova una, prendere una scansione vera di pubblico dominio e salvarla a 16 bit in Adobe RGB con il profilo dentro, come fa uno scanner; confrontare i colori del JPEG ridotto con la conversione giusta in sRGB
   - [ ] Prova di stampa piegata: Lorenzo stampa `/mnt/project-files/fotozine/prima-fetta/` (cartella file del progetto) e dice se le pagine tornano in ordine e allineate
   - [ ] Tempi sul server del gruppo, quando c'è
-- Già verificato (non rileggere): un PDF con molti fogli perde il ritaglio delle foto in Chromium senza `contain: strict` sul foglio (test in `export_test.go`); pdfcpu `booklet` n=2 con A4 fa fogli verticali con le pagine girate di 90°, con A4L le facciate davanti girate di 180°.
-- Decisioni nuove: nessuna registrata. Proposte: libretto composto da Chromium (precisa la 40), caratteri in istanze fisse.
-- Proposte aperte (in attesa del sì): le due qui sopra da scrivere in docs/INTENZIONI.md; in CLAUDE.md «Stack: Go 1.26 + pagine web · Test: `go test .` · Vedere l'app: Playwright nel cloud» e togliere «Fase attuale: specifica e mockup, niente codice» e i «(da scrivere)».
+- Già verificato (non rileggere): scansioni libere cercate il 14/12 → le master TIFF delle diapositive a colori FSA della Library of Congress (es. `tile.loc.gov/storage-services/master/pnp/fsac/1a35000/1a35300/1a35377u.tif`, 200 MB, pubblico dominio) sono a 8 bit senza profilo; il gatto a 16 bit della image-bank di ImageMagick (CC-BY, sunsite2.icm.edu.pl) ha solo la scheda, il file non c'è più; Wikimedia Commons risponde 429 dal cloud; un PDF con molti fogli perde il ritaglio delle foto in Chromium senza `contain: strict` sul foglio (test in `export_test.go`); pdfcpu `booklet` n=2 con A4 fa fogli verticali con le pagine girate di 90°, con A4L le facciate davanti girate di 180°.
+- Decisioni nuove: 42 (libretto composto da Chromium, precisa la 40) e 43 (caratteri in istanze fisse), «si alle tue decisioni».
+- Proposte aperte (in attesa del sì): in CLAUDE.md «Stack: Go 1.26 + pagine web · Test: `go test .` · Vedere l'app: Playwright nel cloud» e togliere «Fase attuale: specifica e mockup, niente codice» e i «(da scrivere)».
 - Prossimo passo: dopo l'«unisci» e la prova di stampa, passo 2 dell'ordine di costruzione (login, Numeri, Nuovo numero, Scegli le foto e tavolo) da un thread nuovo.
 
 ## Consegna 2026-12-14 (thread «Scrivere la specifica di FotoZine 0.1»)
