@@ -1,7 +1,7 @@
 # Stato
 
 ## Consegna 2026-12-14 (thread «Esportare i primi PDF di FotoZine») · IN ATTESA DEL SÌ
-- Stato: ramo `claude/project-thread-jxpafi`, PR aperta con il primo codice (Go 1.26). Un numero scritto a mano nel database (`prova/numero.sql`, 16 pagine) diventa i due PDF; `go test .` lo verifica. La PR aspetta l'«unisci» di Lorenzo.
+- Stato: ramo `claude/project-thread-jxpafi`, PR 20 aperta con il primo codice (Go 1.26). Un numero scritto a mano nel database (`prova/numero.sql`, 16 pagine) diventa i due PDF; `go test .` lo verifica. La PR aspetta l'«unisci» di Lorenzo.
 - Nasce da: «Scrivere la specifica di FotoZine 0.1»
 - Checklist:
   - [x] Disegno delle pagine in `web/page.js` e `web/page.css` (servirà anche alla scrivania), Chromium senza finestra stampa `web/export.html` → criteri 16, 17 e 23 della SPEC coperti dai test
