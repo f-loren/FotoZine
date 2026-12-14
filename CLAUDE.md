@@ -1,0 +1,10 @@
+# FotoZine
+
+App web open source per fare fanzine fotografiche in gruppo: doppie pagine, modelli di pagina, libretto A4 da piegare e spillare. Fase attuale: specifica e mockup, niente codice.
+
+## Progetto
+- Skill: secondo la carta (plugin carta-skill) · Stato e consegna: STATO.md · Decisioni: docs/INTENZIONI.md · Archivio: _archivio/
+- Sessioni: chiudere verso 200k con consegna; dopo un'ora di pausa, sopra 150k sessione nuova
+- Spec: docs/SPEC.md (da scrivere) · Percorso: docs/PERCORSO.md (da scrivere) · Mockup: docs/mockup/ · Prima di una funzione nuova che tocca interfaccia o dati: analisi-intenzioni, percorso B
+- Lingua: codice e commenti in inglese; interfaccia in italiano e in inglese; specifica, decisioni e stato in italiano (decisione 10)
+- Materiale privato (handoff di FrameClub, regole della Tela, ricerche): sta nella cartella locale `App FotoZine/` sul Mac mini e non entra nel repository, che è pubblico (decisione 12). Qui niente nomi di persone, indirizzi di server o foto non proprie.
