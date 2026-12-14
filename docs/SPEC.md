@@ -2,7 +2,7 @@
 
 Bozza del 14/12/2026. I numeri fra parentesi sono le decisioni di `docs/INTENZIONI.md`, l'unico registro: qui se ne cita il numero, non il testo. **Proposta** vuol dire scelta fatta da Claude, che vale finché Lorenzo non dice altro; **domanda 1-5** rimanda alle domande aperte in fondo (sezione 12).
 
-Altri documenti che questa specifica dà per letti: `docs/PERCORSO.md` (passi e schermate), `DESIGN.md` (aspetto e misure dell'interfaccia), i mockup approvati in `docs/mockup/aspetto-scelto-2026-12-14/` e la prova guidata in `docs/prova-guidata/` (33), che mostra come funziona la scrivania.
+Altri documenti che questa specifica dà per letti: `docs/PERCORSO.md` (passi e schermate), `DESIGN.md` (aspetto e misure dell'interfaccia), i mockup approvati in `docs/mockup/aspetto-scelto-2026-12-14/` e la prova guidata in `docs/prova-guidata/` (33), che mostra come funziona la scrivania. Dove dicono cose diverse vale quest'ordine: questa specifica, poi la prova guidata, poi i mockup, poi il percorso. Per esempio la schermata «Doppie pagine» del percorso è diventata la striscia delle pagine della scrivania, e le «caselle» del percorso e dei mockup vengono dalla decisione 26, superata dalla 29.
 
 ## 1. Obiettivo e perimetro
 
@@ -10,7 +10,7 @@ Altri documenti che questa specifica dà per letti: `docs/PERCORSO.md` (passi e 
 - **Destinazione.** La 0.1 deve bastare a fare il primo numero vero di FrameClub, dalle foto al libretto stampato (6, 34).
 - **Chi la usa.** I membri di un gruppo fotografico, sul server del gruppo, con il login del club (4). Una installazione serve un gruppo solo (proposta).
 - **Carico.** 5-10 persone, pochi numeri all'anno, 8-24 pagine e 12-40 foto per numero, al massimo 3-4 persone insieme sullo stesso numero. Le uniche cose pesanti sono le anteprime degli originali (una volta per foto) e il PDF finale.
-- **Dove.** Un computer con un browser recente, finestra da 1280 × 800 in su (`DESIGN.md`, Layout). Il telefono: domanda 5.
+- **Dove.** Un computer con un browser recente. Le schermate sono disegnate a 1280 × 800 (`DESIGN.md`, Layout); la scrivania si adatta alla finestra fino a 1100 × 650 px, e sotto un avviso chiede una finestra più grande (proposta). Il telefono: domanda 5.
 - **Fuori dalla 0.1.** Ciò che la Destinazione di INTENZIONI mette nella 0.2, nella 0.3 e «più avanti», e il Fuori perimetro (34). In più, proposte: riordinare le doppie pagine trascinandole; condividere un numero personale con una persona sola (nella 0.1 lo si passa al gruppo intero); ingrandire una foto dentro la sua cornice; comandi per portare un oggetto sopra o sotto un altro; misure del testo diverse dalle tre pronte; cancellare dall'app un numero del gruppo.
 
 ## 2. Flusso
@@ -18,7 +18,7 @@ Altri documenti che questa specifica dà per letti: `docs/PERCORSO.md` (passi e 
 Il percorso intero è in `docs/PERCORSO.md`. In breve:
 
 1. **Numeri.** Si entra con il login del club. Si vedono i numeri del gruppo, ognuno con le pagine e quante persone ci sono dentro ora, e a parte i propri numeri personali (20, 22).
-2. **Nuovo numero.** Una schermata sola: nome, pagine, chi ci lavora (il gruppo o solo io), album da cui prendere le foto (15, 30). Si riapre dopo dalla barra come «Impostazioni del numero», per cambiare tutto.
+2. **Nuovo numero.** Una schermata sola: nome, pagine, chi ci lavora (il gruppo o solo io), album da cui prendere le foto (15, 30). Si riapre dopo dalla barra come «Impostazioni del numero» (sezione 3, «Impostazioni dopo»).
 3. **Scegli le foto.** Le foto degli album scelti, album per album. Un clic mette una foto sul tavolo del numero, un altro la toglie (14, 25).
 4. **Impagina.** La scrivania: si trascinano foto e testi dal tavolo sulla doppia pagina, liberi, con guide e calamita (29).
 5. **Esporta.** Prima ciò che non va, poi «A casa» o «In copisteria»; il PDF va nella cartella «Fanzine» (18, 23).
@@ -33,10 +33,11 @@ La barra in alto porta da un passo all'altro (Scegli le foto · Impagina · Espo
 - Pagina 1 è la copertina, pagina n il retro. La prima doppia della striscia è «Copertina e retro», come sul foglio esterno: retro a sinistra, copertina a destra. Poi vengono 2-3, 4-5 e così via fino a (n−2)-(n−1). La doppia centrale è quella con le pagine n/2 e n/2+1.
 - Intorno a ogni pagina 3 mm di abbondanza; dentro il taglio 10 mm di margine sicuro (mockup, 33).
 
-### Cambiare le pagine dopo (proposta)
-- Dalle impostazioni si sceglie un altro numero di pagine.
-- In più: due doppie vuote entrano prima della doppia del colophon.
-- In meno: escono le due doppie prima di quella del colophon, solo se sono vuote; se non lo sono, FotoZine dice quali svuotare. Le foto restano sul tavolo.
+### Impostazioni dopo (proposta)
+- Il nome si cambia sempre.
+- **Pagine.** Per ogni 4 pagine in più, due doppie vuote entrano prima della doppia del colophon. Per ogni 4 in meno escono le due doppie prima di quella del colophon, solo se sono vuote; se non lo sono, FotoZine dice quali svuotare. Le foto restano sul tavolo.
+- **Chi ci lavora.** Da «Solo io» si passa a «Il gruppo» (come «Passa al gruppo», qui sotto); da «Il gruppo» non si torna indietro.
+- **Album.** Se ne aggiungono quando si vuole. Un album con foto già nelle pagine non si toglie: FotoZine dice in quali pagine stanno. Le sue foto solo sul tavolo escono con lui.
 
 ### Del gruppo o personale
 - Un numero del gruppo lo vedono e lo cambiano tutti i membri, alla pari, e chiunque lo esporta (28).
@@ -56,7 +57,8 @@ La barra in alto porta da un passo all'altro (Scegli le foto · Impagina · Espo
 
 ### Ordine e autore
 - In che ordine si vedono le foto finché non ci sono i cuori: domanda 2.
-- Da dove viene l'autore: domanda 3. L'autore è chi ha scattato, non chi ha caricato (16).
+- Da dove viene l'autore: domanda 3. L'autore è chi ha scattato, non chi ha caricato (16). Un autore scelto a mano vale per quel file in tutti i numeri. FotoZine non ha l'elenco dei membri: si sceglie fra le persone che sono già entrate in FotoZine, oppure si scrive un nome (proposta).
+- La data di un album (per il colophon) è il mese e l'anno della foto più vecchia per data di scatto; se nessuna foto ce l'ha, la data della cartella (proposta).
 
 ### Anteprime
 - Al primo uso di una foto FotoZine ne fa un'anteprima (lato lungo 2000 px) e una miniatura (400 px), e si segna i pixel veri dell'originale, che servono al semaforo. Se il file cambia (dimensione o data), le rifà (proposta).
@@ -81,6 +83,8 @@ Ci sono tre tipi di oggetti. Posizione e misure sono in millimetri, a partire da
 
 L'ultimo oggetto messo sta sopra gli altri.
 
+L'ispettore mostra posizione e misure dell'oggetto scelto (x, y, larghezza, altezza) in millimetri con un decimale, e si possono scrivere (proposta: il mockup mostra larghezza e altezza). La doppia pagina riempie lo spazio della scrivania: nella 0.1 non c'è uno zoom (proposta).
+
 ### Gesti
 Come nella prova guidata:
 - una foto trascinata dal tavolo cade dove la si lascia, larga 70 mm se orizzontale e 50 mm se verticale;
@@ -91,14 +95,22 @@ Come nella prova guidata:
 ### Calamita
 - Quando un bordo o il centro di ciò che si sposta arriva a meno di 6 pixel dello schermo da una linea, ci si aggancia. Le linee sono: bordi della pagina, margini sicuri, centro di ogni pagina, piega, bordi e centri degli altri oggetti.
 - Mentre aggancia compare una linea viola con una scritta, per esempio «agganciata al margine».
+- Queste linee sono la «griglia» della decisione 29: nella 0.1 non c'è un'altra griglia a quadretti, e la calamita è sempre accesa (proposta). Le frecce non agganciano, così si può mettere un oggetto anche a un millimetro da una linea.
 
 ### Modelli
-- «Una foto con margine», «Una foto al vivo», «Due foto», «Testo».
-- Un modello sostituisce ciò che c'è sulla doppia (tranne il colophon) e prende dal tavolo le foto meno usate. Dopo, tutto si sposta liberamente (29); Annulla riporta la doppia com'era.
+Quattro, come nella prova guidata:
+- **Una foto con margine:** una foto per pagina, dentro i margini.
+- **Una foto al vivo:** a destra una foto fino all'abbondanza, a sinistra una didascalia.
+- **Due foto:** a sinistra due foto una sopra l'altra, a destra una foto con margine.
+- **Testo:** a sinistra un titolo e un testo, a destra una foto con margine.
+
+Un modello sostituisce ciò che c'è sulla doppia, tranne i testi messi da FotoZine (titolo di copertina e colophon). Prende dal tavolo le foto meno usate; a parità, nell'ordine del tavolo. Se sul tavolo ci sono meno foto dei posti, riempie solo i posti che può. Dopo, tutto si sposta liberamente (29); Annulla riporta la doppia com'era.
 
 ### Annulla e salvataggio
 - Ogni gesto si salva da solo sul server: non c'è un pulsante Salva, e si riapre dove si era.
-- Annulla toglie i propri gesti, mai quelli degli altri, fino agli ultimi 50 della finestra aperta; ricaricando la pagina si ricomincia (proposta). Se un altro ha cambiato lo stesso oggetto dopo, FotoZine non annulla e dice chi l'ha cambiato.
+- Annulla toglie i propri gesti, mai quelli degli altri, fino agli ultimi 50 della finestra aperta; restano dopo «Mi ricollego…», e ricaricando la pagina si ricomincia (proposta).
+- Un gesto può toccare più oggetti (un modello, più oggetti spostati insieme, una foto tolta dal tavolo e dalle pagine). Si annulla tutto o niente: se un altro ha cambiato anche uno solo di quegli oggetti dopo, FotoZine non annulla e dice chi l'ha cambiato.
+- Scrivere un testo diventa un gesto solo quando si esce dal testo.
 
 ### Semaforo della risoluzione
 - I punti per pollice di una foto sono il più piccolo fra due numeri: i pixel di larghezza dell'originale divisi per i pollici di larghezza a cui la foto è stampata, e lo stesso in altezza (1 pollice = 25,4 mm).
@@ -114,6 +126,7 @@ Come nella prova guidata:
 ## 6. I testi
 
 - **Caratteri.** Due: Newsreader, con grazie, e Instrument Sans, senza grazie (prova guidata, 27). Tutti e due hanno la licenza OFL: i file stanno nel repository e si incorporano nel PDF.
+- **Aspetto del testo.** Nero o bianco, per poter scrivere sopra una foto scura; allineato a sinistra; interlinea 1,3 volte la misura; Titolo con peso 500, gli altri 400, come nella prova guidata (proposta).
 - **Misure.** Didascalia 9 pt, Testo 11 pt, Titolo 30 pt (prova guidata, 33). Nella 0.1 non ci sono misure libere, così nessun testo scende sotto i 7 punti, che stampati non si leggono (proposta).
 - **Dove.** Ovunque sulla pagina; si aggancia come le foto (27). Si scrive con un doppio clic, direttamente sulla pagina.
 - **Testi messi da FotoZine.** Alla creazione: il nome del numero come titolo in copertina, il colophon sulla pagina n−1. Si spostano e si cambiano come gli altri.
@@ -125,14 +138,14 @@ Come nella prova guidata:
 - **Cursori.** Sulla stessa doppia si vedono i cursori degli altri, con l'iniziale.
 - **Modifiche.** Ogni gesto arriva agli altri entro un secondo. Se due cambiano lo stesso oggetto, vale l'ultimo gesto arrivato al server (proposta della lettura critica).
 - **Due persone sullo stesso testo:** domanda 1.
-- **Collegamento perso.** La scrivania mostra «Mi ricollego…» e non accetta gesti finché il collegamento non torna; poi ricarica il numero dal server (proposta). Così nessun gesto va perso senza che lo si sappia.
+- **Collegamento perso.** Il server conferma ogni gesto. Se il browser dice che la rete è caduta, o se per 30 secondi non arriva niente dal server, la scrivania mostra «Mi ricollego…» e non accetta gesti finché il collegamento non torna; poi ricarica il numero dal server. I gesti mai confermati non si rifanno da soli: FotoZine dice quanti sono, così nessun gesto va perso senza che lo si sappia (proposta).
 - Un numero personale ha la stessa scrivania, senza presenze.
 
 ## 8. Esporta
 
-- **Prima, ciò che non va.** Foto gialle e rosse con i loro ppi, pagine vuote, testi che escono dal margine sicuro, foto mancanti, foto senza autore. Ogni riga ha «Vai alla pagina», che apre la doppia con l'oggetto scelto. L'elenco non blocca: chiunque esporta comunque (28).
+- **Prima, ciò che non va.** Foto gialle e rosse con i loro ppi, pagine vuote, testi che escono dal margine sicuro, foto mancanti, foto senza autore. Una pagina è vuota se non ha nessun oggetto; il retro e la pagina 2, l'interno della copertina, possono restare vuoti senza avviso (proposta). Quando non c'è niente da sistemare, una riga lo dice. Ogni riga ha «Vai alla pagina», che apre la doppia con l'oggetto scelto. L'elenco non blocca: chiunque esporta comunque (28).
 - **A casa.** Il libretto su n/4 fogli A4 orizzontali, due pagine A5 per facciata, nell'ordine per piegare e spillare; si stampa fronte-retro voltando sul lato corto. Le pagine sono già al formato finale, senza abbondanza. Con 16 pagine: foglio 1 davanti 16 | 1, dietro 2 | 15; foglio 4 davanti 10 | 7, dietro 8 | 9 (mockup di Esporta).
-- **In copisteria.** Le n pagine A5 in ordine, ognuna con 3 mm di abbondanza per lato e i segni di taglio.
+- **In copisteria.** Le n pagine A5 in ordine, ognuna con 3 mm di abbondanza per lato e i segni di taglio. Dal lato della piega l'abbondanza è bianca, tranne dove un oggetto passa sopra la piega e continua sull'altra pagina (proposta; si controlla con la copisteria alla prima prova di stampa).
 - **Dove va.** Nella cartella «Fanzine» (18), e si scarica anche dal browser. Il nome dice numero, tipo, data e ora, per esempio «Numero 1 · Di notte – a casa – 2026-12-14 18.05.pdf»: un'esportazione nuova non cancella le precedenti (proposta).
 - **Avviso fisso.** Stampare dal PDF, mai dalla finestra del browser (Fuori perimetro).
 - **Foto nel PDF.** Ritagliate alla cornice, ridotte a 300 ppi alla misura di stampa se ne hanno di più, in sRGB (proposta; che file vuole la copisteria è nella Nebbia).
@@ -160,7 +173,7 @@ Come nella prova guidata:
 - Ogni gesto è un messaggio piccolo («sposta l'oggetto 12 a x, y»), mandato su una connessione sempre aperta (WebSocket). Il server controlla le regole (pagine a multipli di 4, foto mai deformate, copertina al suo posto), salva, dà all'oggetto una versione nuova e rigira il gesto alle altre finestre aperte sullo stesso numero.
 - La versione di ogni oggetto serve all'Annulla per sapere se dopo il proprio gesto ne è arrivato uno di un altro.
 - Cursori e presenze passano dal server ma non si salvano; ogni finestra manda il cursore al massimo 10 volte al secondo.
-- Un segnale ogni 25 secondi tiene viva la connessione: il collegamento al server di FrameClub chiude quelle silenziose dopo 100 secondi.
+- Il server manda un segnale ogni 10 secondi. Tiene viva la connessione, perché il collegamento al server di FrameClub chiude quelle silenziose dopo 100 secondi, e fa accorgere il browser entro 30 secondi se la connessione è caduta.
 - Nel browser le pagine sono disegnate in HTML con misure in millimetri e JavaScript semplice, senza librerie di disegno, come nella prova guidata.
 - Perché non tenere tutto il numero in Yjs, come fa Doory: il server non saprebbe più leggerlo da solo, e per il PDF e i controlli servirebbe una copia di Yjs in Go o un programma in un altro linguaggio accanto.
 
@@ -168,7 +181,8 @@ Come nella prova guidata:
 
 ### Dati (schizzo: la forma esatta si scrive con il codice)
 - **numero:** nome, pagine, lingua, del gruppo o di chi, album scelti, chi l'ha creato e quando.
-- **foto del tavolo:** numero, percorso del file nella cartella, autore se scelto a mano.
+- **foto del tavolo:** numero, percorso del file nella cartella.
+- **autore scelto a mano:** per file, valido in tutti i numeri.
 - **doppia:** numero, posizione, «Finita».
 - **oggetto:** doppia, tipo, x, y, larghezza, altezza in mm, ordine; per una foto il file e il punto al centro, per un testo testo, carattere e misura; versione, chi l'ha cambiato per ultimo e quando.
 - **anteprime:** per file (percorso, dimensione, data) i pixel veri, l'anteprima e la miniatura.
@@ -197,24 +211,24 @@ Ogni criterio è un'azione e ciò che si deve vedere.
 2. Un numero personale di una persona non compare a un'altra, neanche aprendo il suo indirizzo: si legge «Numero non trovato».
 3. In Nuovo numero le pagine si scelgono solo fra 8, 12, 16, 20 e 24. Un numero di 16 pagine ha 8 doppie: «Copertina e retro», 2-3, 4-5, 6-7, 8-9 segnata come centrale, 10-11, 12-13, 14-15.
 4. Un clic su una foto la mette sul tavolo, un altro la toglie. Una foto messa su due pagine porta scritto «usata 2 volte».
-5. Una foto di 1200 × 800 pixel larga 148 mm mostra 206 ppi, gialla; larga 100 mm mostra 305 ppi, verde. Una foto di 600 × 400 pixel larga 148 mm mostra 103 ppi, rossa.
+5. Una foto di 1200 × 800 pixel, con la larghezza scritta nell'ispettore a 148 mm, mostra 206 ppi, gialla; a 100 mm mostra 305 ppi, verde. Una foto di 600 × 400 pixel a 148 mm mostra 103 ppi, rossa.
 6. Allargando una cornice solo in larghezza, un cerchio fotografato resta un cerchio, sulla pagina e nel PDF.
-7. Il bordo di una foto portato a meno di 6 pixel dal margine sicuro si aggancia a 10 mm dal taglio e compare la linea viola «agganciata al margine». Con le frecce la foto si sposta di 1 mm, con ⇧ e le frecce di 10 mm: lo dicono le misure dell'ispettore.
-8. Il modello «Due foto» su una doppia, con il tavolo pieno, mette le due foto meno usate; ⌘Z riporta la doppia com'era.
+7. Il bordo sinistro di una foto portato a meno di 6 pixel dal margine sicuro della pagina destra si aggancia, compare la linea viola «agganciata al margine» e l'ispettore dice x = 158,0 mm (148 della piega più 10 di margine). Con una freccia x cambia di 1 mm, con ⇧ e una freccia di 10 mm.
+8. Il modello «Due foto» su una doppia, con 20 foto sul tavolo, mette le tre foto meno usate; ⌘Z riporta la doppia com'era.
 9. Un testo ha solo le misure 9, 11 e 30 pt e i due caratteri. Nel PDF il testo si seleziona e si copia.
 10. Con foto di tre autori nelle pagine, il colophon li nomina tutti e tre, una volta. Tolta l'unica foto di uno, il suo nome sparisce dal colophon.
-11. Due persone sulla stessa doppia da due computer: quando la prima sposta una foto, sullo schermo della seconda la foto si sposta entro un secondo; la seconda vede il cursore della prima con l'iniziale. ⌘Z della seconda annulla solo il gesto della seconda. Se la prima cambia una foto dopo la seconda, ⌘Z della seconda su quella foto non annulla e dice chi l'ha cambiata.
+11. Due persone sulla stessa doppia da due computer: quando la prima sposta una foto, sullo schermo della seconda la foto si sposta subito, senza un'attesa che si veda (il registro del server dice meno di un secondo fra gesto e invio); la seconda vede il cursore della prima con l'iniziale. ⌘Z della seconda annulla solo il gesto della seconda. Se la prima cambia una foto dopo la seconda, ⌘Z della seconda su quella foto non annulla e dice chi l'ha cambiata.
 12. Chiuso il browser a metà lavoro e riaperto, la doppia è com'era all'ultimo gesto.
-13. Staccata la rete per 10 secondi compare «Mi ricollego…»; tornata la rete, la doppia è uguale su tutti e due i computer.
+13. Spento il Wi-Fi di un computer, entro 30 secondi compare «Mi ricollego…» e la scrivania non accetta gesti. Intanto dall'altro computer si sposta una foto. Riacceso il Wi-Fi, la foto è spostata anche sul primo e la doppia è uguale sui due computer.
 14. Una persona mette «Finita» sulla doppia 4-5; l'altra lo vede nella striscia e lo toglie.
 15. All'apertura della scrivania le Guide di stampa sono accese; con l'interruttore spariscono. Nessuno dei due PDF le contiene.
 16. Esporta «A casa» con 16 pagine: un PDF di 8 facciate A4 orizzontali (297 × 210 mm); la prima porta le pagine 16 e 1. Stampato fronte-retro voltando sul lato corto, piegato e spillato, si legge da 1 a 16 in ordine.
 17. Esporta «In copisteria» con 16 pagine: un PDF di 16 pagine; ognuna ha il formato finale 148 × 210 mm, 3 mm di abbondanza per lato e i segni di taglio. Una foto portata al vivo arriva fino al bordo dell'abbondanza.
 18. I due PDF compaiono nella cartella «Fanzine» con nome del numero, tipo, data e ora; una seconda esportazione non cancella la prima.
-19. Con una foto rossa e una pagina vuota, Esporta mostra due righe; «Vai alla pagina» apre la doppia giusta. Il PDF si esporta lo stesso.
+19. In un numero senza altri problemi, con una foto rossa a pagina 7 e la pagina 12 vuota, Esporta mostra due righe, una per pagina; «Vai alla pagina» apre la doppia giusta. Il PDF si esporta lo stesso.
 20. Dopo un numero intero, i file della cartella degli album sono identici a prima (stessa impronta SHA-256) e lì non è comparso nessun file nuovo.
 21. Rinominato nella cartella un file usato nel numero, la pagina mostra «Foto mancante» e Esporta lo elenca.
-22. Con il browser in inglese tutte le scritte delle sei schermate sono in inglese; cambiata la lingua dal menu, tornano in italiano.
+22. Con il browser in inglese sono in inglese tutte le scritte dell'interfaccia (non i testi dentro le pagine) in Numeri, Nuovo numero, Scegli le foto, scrivania con il suo ispettore, Esporta e nei messaggi di questa specifica («Mi ricollego…», «Foto mancante», «Numero non trovato»). Cambiata la lingua dal menu, tornano in italiano.
 23. Un testo di cinque righe va a capo sulle stesse parole sullo schermo e nel PDF (domanda 4).
 24. Tempi (proposta, da confermare con le prove della prima fetta): il PDF di 24 pagine con 40 foto esce in meno di 2 minuti; l'anteprima di un TIFF da 100 MB è pronta in meno di 15 secondi, la prima volta.
 
