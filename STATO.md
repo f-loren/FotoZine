@@ -13,11 +13,10 @@
   - [ ] DESIGN.md dell'aspetto scelto, poi docs/SPEC.md e rilettura a occhi freschi
   - [ ] Passo 4, prima fetta di codice, solo dopo specifica e mockup approvati
 - Già verificato (non rileggere): regole della Tela = `server/docs/frameclub/DESIGN.md` nel repository FrameClub (privato), stessa fonte della cartella sul Mac → valori nella tavola; Lorenzo per FrameClub ha scartato pellicola, provini, matita rossa e carta → nessuno dei tre aspetti nuovi li usa.
-- Decisioni nuove: 29, 30 e 31 in docs/INTENZIONI.md
+- Decisioni nuove: 29, 30, 31 e 32 in docs/INTENZIONI.md
 - Proposte aperte (in attesa del sì): in CLAUDE.md togliere «(da scrivere)» accanto a docs/PERCORSO.md.
 - Da fare sul Mac mini: aggiornare la nota del Cervello `Progetti/App Fanzine.md` con decisioni 24-30, percorso e mockup (da questo thread non c'era la cartella).
-- Prossimo passo, da un thread nuovo: DESIGN.md della Tela per FotoZine con il contrasto di «Mostra» (valori di partenza: `.L-tela` e `.L-mostra` in `sorgenti/looks.css` dei mockup; skill direzione-visiva e impeccable), mockup rifatti in quell'aspetto, poi prova guidata dal PERCORSO.md nuovo. Prima serve il sì di Lorenzo sulla domanda aperta qui sotto.
-- Proposta aperta: le regole della Tela che FotoZine usa entrano nel repository pubblico come DESIGN.md (il codice le mostrerà comunque); restano fuori le parti solo di FrameClub. Va superata la riga di CLAUDE.md sulla Tela privata.
+- Prossimo passo, da un thread nuovo: DESIGN.md della Tela per FotoZine con il contrasto di «Mostra» (valori di partenza: `.L-tela` e `.L-mostra` in `sorgenti/looks.css` dei mockup; skill direzione-visiva e impeccable), mockup rifatti in quell'aspetto, poi prova guidata dal PERCORSO.md nuovo. Il DESIGN.md va nel repository (decisione 32, CLAUDE.md già aggiornato); fonte delle regole: `server/docs/frameclub/DESIGN.md` nel repository FrameClub, senza le parti solo di FrameClub.
 
 ## Consegna 2026-12-14 (thread «Disegnare percorso e mockup di FotoZine»)
 - Stato: ramo main, niente codice. Passo 3 del piano: percorso scritto, mockup da fare.
