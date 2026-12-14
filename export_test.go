@@ -1,0 +1,290 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
+	"math"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/pdfcpu/pdfcpu/pkg/api"
+	"golang.org/x/image/tiff"
+)
+
+// Set FOTOZINE_OUT to a folder to keep the PDFs (for the folding test at home).
+
+func findChrome(t *testing.T) string {
+	for _, c := range []string{os.Getenv("FOTOZINE_CHROME"), "chromium", "chromium-browser", "google-chrome"} {
+		if p, err := exec.LookPath(c); c != "" && err == nil {
+			return p
+		}
+	}
+	t.Skip("no Chromium")
+	return ""
+}
+
+// testPhoto draws a circle on a colour gradient with a grid every 10% of the width,
+// so a stretched photo or a wrong crop shows at a glance.
+func testPhoto(w, h int, set func(x, y int, r, g, b float64)) {
+	cx, cy, rad := float64(w)/2, float64(h)/2, float64(min(w, h))*0.4
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			r, g, b := float64(x)/float64(w), float64(y)/float64(h), 0.6
+			d := math.Hypot(float64(x)-cx, float64(y)-cy)
+			if math.Abs(d-rad) < float64(w)/150 || x%(w/10) < 3 || y%(w/10) < 3 {
+				r, g, b = 0.05, 0.05, 0.05
+			}
+			set(x, y, r, g, b)
+		}
+	}
+}
+
+func writePhotos(t testing.TB, dir string, big bool) {
+	w, h := 3000, 2000
+	if big {
+		w, h = 6000, 4000 // a 24-megapixel camera
+	}
+	rgb := image.NewRGBA(image.Rect(0, 0, w, h))
+	testPhoto(w, h, func(x, y int, r, g, b float64) {
+		rgb.Set(x, y, color.RGBA{uint8(r * 255), uint8(g * 255), uint8(b * 255), 255})
+	})
+	save := func(name string, enc func(*os.File) error) {
+		f, err := os.Create(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		if err := enc(f); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save("orizzontale.png", func(f *os.File) error { return png.Encode(f, rgb) })
+	vert := image.NewRGBA(image.Rect(0, 0, h, w))
+	testPhoto(h, w, func(x, y int, r, g, b float64) {
+		vert.Set(x, y, color.RGBA{uint8(r * 255), uint8(g * 255), uint8(b * 255), 255})
+	})
+	save("verticale.jpg", func(f *os.File) error { return jpeg.Encode(f, vert, &jpeg.Options{Quality: 90}) })
+
+	// 16-bit RGB TIFF, like a film scan: 5000 × 3500 × 6 bytes ≈ 105 MB.
+	sw, sh := 1500, 1000
+	if big {
+		sw, sh = 5000, 3500
+	}
+	scan := image.NewRGBA64(image.Rect(0, 0, sw, sh))
+	testPhoto(sw, sh, func(x, y int, r, g, b float64) {
+		scan.Set(x, y, color.RGBA64{uint16(r * 65535), uint16(g * 65535), uint16(b * 65535), 65535})
+	})
+	save("scansione-16bit.tif", func(f *os.File) error { return tiff.Encode(f, scan, nil) })
+}
+
+func seed(t testing.TB, dbPath, sqlFile string) {
+	db, err := openDB(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	q, err := os.ReadFile(sqlFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(string(q)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// bigNumbers returns the page numbers (the 30 pt words) on one PDF page, left to right.
+func bigNumbers(t *testing.T, pdf string, page int) string {
+	out, err := exec.Command("pdftotext", "-f", fmt.Sprint(page), "-l", fmt.Sprint(page), "-bbox", pdf, "-").Output()
+	if err != nil {
+		t.Skip("no pdftotext")
+	}
+	re := regexp.MustCompile(`xMin="([\d.]+)" yMin="([\d.]+)" xMax="[\d.]+" yMax="([\d.]+)">(\d+)<`)
+	type word struct {
+		x float64
+		s string
+	}
+	var ws []word
+	for _, m := range re.FindAllStringSubmatch(string(out), -1) {
+		x, _ := strconv.ParseFloat(m[1], 64)
+		y0, _ := strconv.ParseFloat(m[2], 64)
+		y1, _ := strconv.ParseFloat(m[3], 64)
+		if y1-y0 > 20 {
+			ws = append(ws, word{x, m[4]})
+		}
+	}
+	sort.Slice(ws, func(i, j int) bool { return ws[i].x < ws[j].x })
+	var ss []string
+	for _, w := range ws {
+		ss = append(ss, w.s)
+	}
+	return strings.Join(ss, " ")
+}
+
+// pixelAt renders one PDF page at 50 dpi and returns the colour at x, y mm.
+func pixelAt(t *testing.T, pdf string, page int, x, y float64) color.RGBA {
+	base := filepath.Join(t.TempDir(), "p")
+	if err := exec.Command("pdftoppm", "-r", "50", "-f", fmt.Sprint(page), "-l", fmt.Sprint(page), "-singlefile", "-png", pdf, base).Run(); err != nil {
+		t.Skip("no pdftoppm")
+	}
+	f, err := os.Open(base + ".png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	img, err := png.Decode(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return color.RGBAModel.Convert(img.At(int(x/25.4*50), int(y/25.4*50))).(color.RGBA)
+}
+
+func TestBookletOrder(t *testing.T) {
+	got := fmt.Sprint(bookletOrder(16))
+	if want := "[[16 1] [2 15] [14 3] [4 13] [12 5] [6 11] [10 7] [8 9]]"; got != want {
+		t.Errorf("bookletOrder(16) = %s, want %s", got, want)
+	}
+	if got := fmt.Sprint(bookletOrder(8)); got != "[[8 1] [2 7] [6 3] [4 5]]" {
+		t.Errorf("bookletOrder(8) = %s", got)
+	}
+}
+
+func TestPageOf(t *testing.T) {
+	is := &issue{Pages: 16}
+	for p, want := range map[int][2]int{1: {0, 1}, 16: {0, 0}, 2: {1, 0}, 3: {1, 1}, 8: {4, 0}, 9: {4, 1}, 15: {7, 1}} {
+		if sp, side := is.pageOf(p); sp != want[0] || side != want[1] {
+			t.Errorf("page %d: spread %d side %d, want %v", p, sp, side, want)
+		}
+	}
+}
+
+func TestExport(t *testing.T) {
+	chrome := findChrome(t)
+	dir := t.TempDir()
+	writePhotos(t, dir, false)
+	db := filepath.Join(dir, "fotozine.db")
+	seed(t, db, "prova/numero.sql")
+	out := os.Getenv("FOTOZINE_OUT")
+	if out == "" {
+		out = dir
+	}
+	d, _ := openDB(db)
+	is, err := loadIssue(d, 1)
+	d.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	home, shop, err := (&exporter{album: dir, chrome: chrome}).export(context.Background(), is, out, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// At home: 4 A4 sheets, 8 landscape faces; sheet 1 front is 16 | 1, back 2 | 15.
+	dims, err := api.PageDimsFile(context.Background(), home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(dims) != 8 || math.Abs(dims[0].Width-841.89) > 1 || math.Abs(dims[0].Height-595.28) > 1 {
+		t.Fatalf("home: %d faces, first %v, want 8 A4 landscape", len(dims), dims[0])
+	}
+	for i, want := range bookletOrder(16) {
+		if got := bigNumbers(t, home, i+1); got != fmt.Sprintf("%d %d", want[0], want[1]) {
+			t.Errorf("home face %d: %q, want %v", i+1, got, want)
+		}
+	}
+
+	// Face 4 is 4 | 13; the photo to the bleed on page 13 must stop at the fold,
+	// so page 4 is white below its own photo (Chromium once let it spill over).
+	if c := pixelAt(t, home, 4, 100, 185); c != (color.RGBA{255, 255, 255, 255}) {
+		t.Errorf("home face 4 at 100, 185 mm: %v, want white", c)
+	}
+
+	// Copy shop: 16 pages of 148 × 210 mm plus bleed and slug, in order, text selectable.
+	dims, err = api.PageDimsFile(context.Background(), shop)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantW, wantH := (148.0+20)/25.4*72, (210.0+20)/25.4*72
+	if len(dims) != 16 || math.Abs(dims[0].Width-wantW) > 1 || math.Abs(dims[0].Height-wantH) > 1 {
+		t.Fatalf("shop: %d pages, first %v, want 16 of %.1f × %.1f pt", len(dims), dims[0], wantW, wantH)
+	}
+	for p := 1; p <= 16; p++ {
+		if got := bigNumbers(t, shop, p); got != fmt.Sprint(p) {
+			t.Errorf("shop page %d shows %q", p, got)
+		}
+	}
+	// Fonts as TrueType: Type 3 fonts (what Chromium makes of variable fonts) trouble copy shops.
+	if f, err := exec.Command("pdffonts", shop).Output(); err == nil && strings.Contains(string(f), "Type 3") {
+		t.Errorf("shop PDF has Type 3 fonts:\n%s", f)
+	}
+	t.Logf("PDFs in %s", out)
+}
+
+// TestTiming is the second test of the first slice: 24 pages, 40 photos from a
+// 24-megapixel camera plus a 105 MB 16-bit scan. Run with FOTOZINE_TIMING=1.
+func TestTiming(t *testing.T) {
+	if os.Getenv("FOTOZINE_TIMING") == "" {
+		t.Skip("set FOTOZINE_TIMING=1")
+	}
+	chrome := findChrome(t)
+	dir := t.TempDir()
+	writePhotos(t, dir, true)
+
+	start := time.Now()
+	if err := reducePhoto(filepath.Join(dir, "scansione-16bit.tif"), filepath.Join(dir, "scan.jpg"), 148); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("16-bit TIFF %d MB → JPEG for 148 mm: %s", fileMB(dir, "scansione-16bit.tif"), time.Since(start).Round(time.Millisecond))
+
+	// 40 distinct camera files: copies of the two big photos under 40 names.
+	var q strings.Builder
+	q.WriteString("INSERT INTO issue (id, name, pages) VALUES (1, 'Tempi', 24);\n")
+	for pos := 0; pos < 12; pos++ {
+		fmt.Fprintf(&q, "INSERT INTO spread (issue_id, pos) VALUES (1, %d);\n", pos)
+	}
+	for i := 0; i < 40; i++ {
+		src := []string{"verticale.jpg", "orizzontale.png"}[i%2]
+		name := fmt.Sprintf("foto-%02d%s", i, filepath.Ext(src))
+		if err := os.Link(filepath.Join(dir, src), filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+		pos, x := i%12, []float64{10, 158, 30, 180}[i/12]
+		fmt.Fprintf(&q, "INSERT INTO object (spread_id, kind, x, y, w, h, file) VALUES (%d, 'photo', %g, 20, 100, 130, '%s');\n", pos+1, x, name)
+	}
+	q.WriteString("INSERT INTO object (spread_id, kind, x, y, w, h, file) VALUES (5, 'photo', 148, -3, 151, 216, 'scansione-16bit.tif');\n")
+	sqlFile := filepath.Join(dir, "tempi.sql")
+	os.WriteFile(sqlFile, []byte(q.String()), 0o644)
+	db := filepath.Join(dir, "fotozine.db")
+	seed(t, db, sqlFile)
+	d, _ := openDB(db)
+	is, err := loadIssue(d, 1)
+	d.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	start = time.Now()
+	home, shop, err := (&exporter{album: dir, chrome: chrome}).export(context.Background(), is, dir, start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("24 pages, 40 photos + scan: %s; home %d MB, shop %d MB", time.Since(start).Round(time.Millisecond),
+		fileMB("", home), fileMB("", shop))
+}
+
+func fileMB(dir, name string) int64 {
+	st, err := os.Stat(filepath.Join(dir, name))
+	if err != nil {
+		return -1
+	}
+	return st.Size() >> 20
+}

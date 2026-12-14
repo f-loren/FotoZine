@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="page.css">
+<style>
+  html, body { margin: 0; }
+  /* contain: without it Chromium lets photos spill past their page when printing many sheets */
+  .sheet { position: relative; break-after: page; overflow: hidden; contain: strict; }
+  .sheet > .page { position: absolute; }
+  .mark { position: absolute; background: #000; }
+</style>
+<script src="page.js"></script>
+<script src="data.js"></script>
+</head>
+<body>
+<script>
+// EXPORT comes from data.js, written by the server: sheet size, bleed and
+// slug in mm, then one entry per PDF page holding its pages left to right
+// (two for the booklet at home, one with bleed and marks for the copy shop).
+const { W, H, bleed, slug, sheets } = EXPORT;
+const at = document.createElement('style');
+at.textContent = `@page { size: ${W}mm ${H}mm; margin: 0; }`;
+document.head.append(at);
+
+// Crop marks: 0.25 pt lines on the trim lines, in the slug, stopping 1 mm short of the bleed.
+function marks(sheet) {
+  if (!slug) return;
+  const t = 0.25 * 25.4 / 72, len = slug - 1, a = slug + bleed, b = a + PAGE_W, c = a + PAGE_H;
+  for (const [x, y, w, h] of [
+    [a, 0, t, len], [b, 0, t, len], [a, H - len, t, len], [b, H - len, t, len],
+    [0, a, len, t], [0, c, len, t], [W - len, a, len, t], [W - len, c, len, t],
+  ]) {
+    const m = document.createElement('div');
+    m.className = 'mark';
+    mm(m, x - (w === t ? t / 2 : 0), y - (h === t ? t / 2 : 0), w, h);
+    sheet.append(m);
+  }
+}
+
+for (const pages of sheets) {
+  const sheet = document.createElement('section');
+  sheet.className = 'sheet';
+  sheet.style.width = W + 'mm';
+  sheet.style.height = H + 'mm';
+  const pw = PAGE_W + 2 * bleed, x0 = (W - pages.length * pw) / 2;
+  pages.forEach((p, i) => {
+    const page = drawPage(p.objects, p.side, bleed);
+    page.style.left = x0 + i * pw + 'mm';
+    page.style.top = (H - PAGE_H - 2 * bleed) / 2 + 'mm';
+    sheet.append(page);
+  });
+  marks(sheet);
+  document.body.append(sheet);
+}
+</script>
+</body>
+</html>
