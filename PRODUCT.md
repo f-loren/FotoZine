@@ -33,7 +33,7 @@ Le foto stanno già sul server del gruppo, negli album condivisi, e si leggono s
 - A5 verticale, da 8 a 24 pagine a multipli di 4; copertina e retro al loro posto.
 - Foto mai deformate, originali mai toccati; i modelli a caselle sono solo punti di partenza (29).
 - Mai stampare dalla finestra del browser.
-- Fuori perimetro proposto: immagini o testi generati dall'AI, cornici e clip-art, brossure (da confermare, 24).
+- Fuori perimetro: immagini o testi generati dall'AI, cornici e clip-art, brossure (34).
 
 ## Brand Commitments
 

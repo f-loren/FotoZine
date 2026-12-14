@@ -50,7 +50,7 @@ Il percorso del primo numero di FrameClub con la versione 0.1, scritto con la sk
 - vincolo: Il numero deve arrivare fino al libretto stampato
 - schermata: Doppie pagine
 - decisioni: 6
-- aperto: Lucchetto sulle doppie pagine finite: niente lucchetto, o un promemoria che chiunque mette e toglie?
+- fa: Nella striscia delle pagine chiunque mette e toglie il promemoria «Finita» su una doppia pagina (35).
 
 ### Impagina una doppia pagina
 - posto: Computer
@@ -61,7 +61,7 @@ Il percorso del primo numero di FrameClub con la versione 0.1, scritto con la sk
 - dietro: Calcola i punti per pollice alla misura della cornice
 - schermata: Doppia pagina
 - decisioni: 17, 29
-- aperto: Guide di stampa accese o spente all'apertura?
+- fa: La scrivania si apre con le Guide di stampa accese; l'interruttore le spegne (36).
 
 ### Lavorare insieme dal vivo
 - posto: Computer
