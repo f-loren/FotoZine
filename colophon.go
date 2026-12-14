@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -8,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
@@ -23,35 +25,42 @@ func albumOf(file string) string {
 	return name
 }
 
-// authorOf says who took a photo: the author chosen by hand for that file
-// (decision 39), else the one in the data of the photo, else nobody.
-// shortcut: the author in the file name (decision 39) is not read, FrameClub has not said yet how its files are named; add it here when it does.
+// authorOf says who took a photo, in the order of decision 39: the name in
+// the file name («Anna Rossi 12.jpg»), else the Artist tag of the photo, else
+// the one chosen by hand for that file, else nobody.
 func authorOf(albumDir, file string, manual map[string]string) string {
 	if !filepath.IsLocal(file) {
 		return ""
 	}
-	if n := manual[file]; n != "" {
+	if n := cleanName(authorFromName(file)); n != "" {
 		return n
 	}
-	return readEXIF(filepath.Join(albumDir, file)).Artist
+	if n := cleanName(readTags(filepath.Join(albumDir, file)).artist); n != "" {
+		return n
+	}
+	return cleanName(manual[file])
 }
 
-// albumDate is the month and year of an album: the oldest photo by shooting
-// date, or the date of the folder when no photo has one (SPEC, section 4).
+// albumDate is the date an album shows in the colophon: its oldest shot date;
+// without one (a folder of screenshots) the day FrameClub writes in the folder
+// name, else the date of the folder. Zero when the folder is gone.
 // shortcut: only photos directly in the album folder count, not in folders inside it.
 func albumDate(albumDir, album string) time.Time {
 	dir := filepath.Join(albumDir, album)
 	var oldest time.Time
 	entries, _ := os.ReadDir(dir)
 	for _, e := range entries {
-		switch strings.ToLower(filepath.Ext(e.Name())) {
-		case ".jpg", ".jpeg", ".tif", ".tiff":
-			if t := readEXIF(filepath.Join(dir, e.Name())).Taken; !t.IsZero() && (oldest.IsZero() || t.Before(oldest)) {
-				oldest = t
-			}
+		if !e.Type().IsRegular() || !photoExt[strings.ToLower(filepath.Ext(e.Name()))] {
+			continue
+		}
+		if t := readTags(filepath.Join(dir, e.Name())).taken; !t.IsZero() && (oldest.IsZero() || t.Before(oldest)) {
+			oldest = t
 		}
 	}
 	if oldest.IsZero() {
+		if t, err := time.Parse("2006-01-02", album[:min(10, len(album))]); err == nil {
+			return t
+		}
 		if st, err := os.Stat(dir); err == nil {
 			oldest = st.ModTime()
 		}
@@ -85,11 +94,11 @@ func colophonBody(lang string, authors []string, albums map[string]time.Time, fr
 		for i, n := range names {
 			d := albums[n]
 			if d.IsZero() { // the folder is gone: the name alone, no made-up date
-				items[i] = n
+				items[i] = albumTitle(n)
 				continue
 			}
-			items[i] = tr(lang, "colophon.album", "name", n,
-				"month", tr(lang, "month."+strconv.Itoa(int(d.Month()))), "year", strconv.Itoa(d.Year()))
+			items[i] = tr(lang, "colophon.album", "name", albumTitle(n),
+				"month", tr(lang, fmt.Sprintf("month.%d", d.Month())), "year", strconv.Itoa(d.Year()))
 		}
 		lines = append(lines, tr(lang, "colophon.albums", "list", strings.Join(items, ", ")))
 	}
@@ -142,4 +151,20 @@ func writeColophons(is *issue, albumDir string, manual map[string]string) {
 	for _, o := range colophons {
 		o.Kind, o.Body = "text", colophonBody(is.Lang, list, albums, o.Body)
 	}
+}
+
+// cleanName makes a name from a file or a form fit to print: valid text, no
+// control or invisible characters, no stray spaces, at most 80 characters.
+func cleanName(s string) string {
+	s = strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) { // Cf: zero-width and direction marks, which print as nothing or turn the line around
+			return ' '
+		}
+		return r
+	}, strings.ToValidUTF8(s, ""))
+	s = strings.Join(strings.Fields(s), " ")
+	if r := []rune(s); len(r) > 80 {
+		s = string(r[:80])
+	}
+	return s
 }

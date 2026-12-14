@@ -145,6 +145,12 @@ func photoSize(path string) (w, h int, err error) {
 }
 
 func reducePhoto(src, dst string, widthMM float64) error {
+	return writeReduced(src, dst, int(math.Ceil(widthMM/25.4*printPPI)), 0)
+}
+
+// writeReduced writes src upright as a JPEG no wider than maxW and, when
+// maxSide > 0, with no side longer than maxSide. It keeps the colour profile.
+func writeReduced(src, dst string, maxW, maxSide int) error {
 	f, err := os.Open(src)
 	if err != nil {
 		return err
@@ -157,8 +163,11 @@ func reducePhoto(src, dst string, widthMM float64) error {
 	img = upright(img, orientation(src))
 	b := img.Bounds()
 	w, h := b.Dx(), b.Dy()
-	if px := int(math.Ceil(widthMM / 25.4 * printPPI)); px < w {
-		w, h = px, int(math.Round(float64(h)*float64(px)/float64(w)))
+	if maxSide > 0 && max(w, h) > maxSide {
+		maxW = min(maxW, int(math.Round(float64(w)*float64(maxSide)/float64(max(w, h)))))
+	}
+	if maxW < w {
+		w, h = maxW, max(1, int(math.Round(float64(h)*float64(maxW)/float64(w))))
 	}
 	// On white, so transparent parts of a PNG do not turn black in the JPEG.
 	out := image.NewRGBA(image.Rect(0, 0, w, h))
@@ -283,9 +292,6 @@ func withICC(jpg, icc []byte) []byte {
 	}
 	return append(out, jpg[2:]...)
 }
-
-// orientation is the EXIF orientation of a photo (1 = upright, 6 and 8 = a quarter turn).
-func orientation(path string) int { return readEXIF(path).Orientation }
 
 // upright applies an EXIF orientation. shortcut: mirrored values (2, 4, 5, 7)
 // are only turned, not mirrored; they practically never come from cameras.
@@ -447,7 +453,7 @@ func (e *exporter) exportKinds(ctx context.Context, is *issue, outDir string, no
 	stamp := now.Format("2006-01-02 15.04")
 	name := cutBytes(cleanName(strings.NewReplacer("/", "-", "\\", "-").Replace(is.Name)), 120) // the name is free text; a file name is at most 255 bytes
 	target := func(kind string) string {
-		return filepath.Join(outDir, fmt.Sprintf("%s – %s – %s.pdf", name, tr(is.Lang, "file."+kind), stamp))
+		return filepath.Join(outDir, fmt.Sprintf("%s – %s – %s.pdf", name, tr(is.Lang, fmt.Sprintf("file.%s", kind)), stamp))
 	}
 
 	if wantHome {

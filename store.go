@@ -14,7 +14,37 @@ CREATE TABLE IF NOT EXISTS issue (
   id    INTEGER PRIMARY KEY,
   name  TEXT NOT NULL,
   pages INTEGER NOT NULL CHECK (pages IN (8, 12, 16, 20, 24)),
-  lang  TEXT NOT NULL DEFAULT 'it' CHECK (lang IN ('it', 'en')) -- language of the colophon and of the PDF names
+  lang  TEXT NOT NULL DEFAULT 'it' CHECK (lang IN ('it', 'en')), -- language of the colophon and of the PDF names
+  owner      TEXT,                       -- login (sub) of the maker of a personal issue; NULL: the group's
+  created_by TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL DEFAULT 0, -- unix seconds
+  changed_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS issue_album (
+  issue_id INTEGER NOT NULL REFERENCES issue(id),
+  album    TEXT NOT NULL,                -- subfolder of the album folder
+  PRIMARY KEY (issue_id, album)
+);
+CREATE TABLE IF NOT EXISTS tray (        -- the photos chosen for the issue
+  issue_id INTEGER NOT NULL REFERENCES issue(id),
+  file     TEXT NOT NULL,                -- album/file inside the album folder
+  added    INTEGER NOT NULL,
+  PRIMARY KEY (issue_id, file)
+);
+-- Author chosen by hand for a photo file, valid in every issue (decision 39).
+CREATE TABLE IF NOT EXISTS author (
+  file TEXT PRIMARY KEY,
+  name TEXT NOT NULL CHECK (name <> '')
+);
+CREATE TABLE IF NOT EXISTS person (      -- who has logged in: names for authors and presence
+  sub  TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  seen INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS session (
+  token   TEXT PRIMARY KEY,
+  sub     TEXT NOT NULL REFERENCES person(sub),
+  expires INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS spread (
   id       INTEGER PRIMARY KEY,
@@ -37,11 +67,6 @@ CREATE TABLE IF NOT EXISTS object (
   font TEXT CHECK (font IN ('serif', 'sans')),
   size REAL CHECK (size IN (9, 11, 30)),
   version INTEGER NOT NULL DEFAULT 1
-);
--- Author chosen by hand for a photo file, valid in every issue (decision 39).
-CREATE TABLE IF NOT EXISTS author (
-  file TEXT PRIMARY KEY,
-  name TEXT NOT NULL CHECK (name <> '')
 );
 -- PDFs written to the «Fanzine» folder, so only they can be downloaded back.
 CREATE TABLE IF NOT EXISTS export_file (
@@ -82,7 +107,8 @@ type issue struct {
 }
 
 func openDB(path string) (*sql.DB, error) {
-	db, err := sql.Open("sqlite", path)
+	// The web server writes from many requests: wait for the lock instead of failing.
+	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)")
 	if err != nil {
 		return nil, err
 	}

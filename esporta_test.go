@@ -127,27 +127,27 @@ func testDB(t testing.TB) *sql.DB {
 
 // ---- EXIF
 
-func TestEXIF(t *testing.T) {
+func TestTags(t *testing.T) {
 	dir := t.TempDir()
 	tiff := exifTIFF(6, "Anna Rossi", "2026:08:12 21:30:05")
 	cases := map[string][]byte{"camera.jpg": jpegWith(60, 40, tiff), "scan.tif": tiff}
 	for name, b := range cases {
 		write(t, filepath.Join(dir, name), b)
-		d := readEXIF(filepath.Join(dir, name))
-		if d.Orientation != 6 || d.Artist != "Anna Rossi" || !d.Taken.Equal(time.Date(2026, 8, 12, 21, 30, 5, 0, time.UTC)) {
+		d := readTags(filepath.Join(dir, name))
+		if d.orient != 6 || d.artist != "Anna Rossi" || !d.taken.Equal(time.Date(2026, 8, 12, 21, 30, 5, 0, time.UTC)) {
 			t.Errorf("%s: %+v", name, d)
 		}
 		// A file cut short anywhere must give defaults, not a crash.
 		for n := 0; n < len(b) && n < 140; n++ {
 			write(t, filepath.Join(dir, "cut"), b[:n])
-			readEXIF(filepath.Join(dir, "cut"))
+			readTags(filepath.Join(dir, "cut"))
 		}
 	}
 	// No EXIF, an unreadable file and a missing file all give the defaults.
 	write(t, filepath.Join(dir, "plain.jpg"), jpegWith(10, 10, nil))
 	write(t, filepath.Join(dir, "junk.jpg"), []byte("not an image at all"))
 	for _, n := range []string{"plain.jpg", "junk.jpg", "absent.jpg"} {
-		if d := readEXIF(filepath.Join(dir, n)); d.Orientation != 1 || d.Artist != "" || !d.Taken.IsZero() {
+		if d := readTags(filepath.Join(dir, n)); d.orient != 1 || d.artist != "" || !d.taken.IsZero() {
 			t.Errorf("%s: %+v, want defaults", n, d)
 		}
 	}
