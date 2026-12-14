@@ -1,6 +1,4 @@
-# Specifica di FotoZine 0.1
-
-Bozza del 14/12/2026. I numeri fra parentesi sono le decisioni di `docs/INTENZIONI.md`, l'unico registro: qui se ne cita il numero, non il testo. **Proposta** vuol dire scelta fatta da Claude, che vale finché Lorenzo non dice altro; **domanda 1-5** rimanda alle domande aperte in fondo (sezione 12).
+Specifica del 14/12/2026, con le decisioni 1-41. I numeri fra parentesi sono le decisioni di `docs/INTENZIONI.md`, l'unico registro: qui se ne cita il numero, non il testo. **Proposta** vuol dire scelta fatta da Claude, che vale finché Lorenzo non dice altro.
 
 Altri documenti che questa specifica dà per letti: `docs/PERCORSO.md` (passi e schermate), `DESIGN.md` (aspetto e misure dell'interfaccia), i mockup approvati in `docs/mockup/aspetto-scelto-2026-12-14/` e la prova guidata in `docs/prova-guidata/` (33), che mostra come funziona la scrivania. Dove dicono cose diverse vale quest'ordine: questa specifica, poi la prova guidata, poi i mockup, poi il percorso. Per esempio la schermata «Doppie pagine» del percorso è diventata la striscia delle pagine della scrivania, e le «caselle» del percorso e dei mockup vengono dalla decisione 26, superata dalla 29.
 
@@ -10,7 +8,7 @@ Altri documenti che questa specifica dà per letti: `docs/PERCORSO.md` (passi e 
 - **Destinazione.** La 0.1 deve bastare a fare il primo numero vero di FrameClub, dalle foto al libretto stampato (6, 34).
 - **Chi la usa.** I membri di un gruppo fotografico, sul server del gruppo, con il login del club (4). Una installazione serve un gruppo solo (proposta).
 - **Carico.** 5-10 persone, pochi numeri all'anno, 8-24 pagine e 12-40 foto per numero, al massimo 3-4 persone insieme sullo stesso numero. Le uniche cose pesanti sono le anteprime degli originali (una volta per foto) e il PDF finale.
-- **Dove.** Un computer con un browser recente. Le schermate sono disegnate a 1280 × 800 (`DESIGN.md`, Layout); la scrivania si adatta alla finestra fino a 1100 × 650 px, e sotto un avviso chiede una finestra più grande (proposta). Il telefono: domanda 5.
+- **Dove.** Un computer con un browser recente. Le schermate sono disegnate a 1280 × 800 (`DESIGN.md`, Layout); la scrivania si adatta alla finestra fino a 1100 × 650 px, e sotto un avviso chiede una finestra più grande (proposta). Il telefono no: da lì FotoZine dice di aprirla dal computer (41).
 - **Fuori dalla 0.1.** Ciò che la Destinazione di INTENZIONI mette nella 0.2, nella 0.3 e «più avanti», e il Fuori perimetro (34). In più, proposte: riordinare le doppie pagine trascinandole; condividere un numero personale con una persona sola (nella 0.1 lo si passa al gruppo intero); ingrandire una foto dentro la sua cornice; comandi per portare un oggetto sopra o sotto un altro; misure del testo diverse dalle tre pronte; cancellare dall'app un numero del gruppo.
 
 ## 2. Flusso
@@ -56,8 +54,8 @@ La barra in alto porta da un passo all'altro (Scegli le foto · Impagina · Espo
 - Quando FrameClub avrà l'elenco con autori e cuori (14, 16), FotoZine lo leggerà al posto della cartella. Nella 0.1 c'è solo la cartella.
 
 ### Ordine e autore
-- In che ordine si vedono le foto finché non ci sono i cuori: domanda 2.
-- Da dove viene l'autore: domanda 3. L'autore è chi ha scattato, non chi ha caricato (16). Un autore scelto a mano vale per quel file in tutti i numeri. FotoZine non ha l'elenco dei membri: si sceglie fra le persone che sono già entrate in FotoZine, oppure si scrive un nome (proposta).
+- Finché non ci sono i cuori, le foto di un album si vedono per data di scatto, letta dalla foto; se manca, per data del file (38).
+- L'autore è chi ha scattato, non chi ha caricato (16). FotoZine lo legge dal nome del file, dove FrameClub lo scrive, o dal campo autore dei dati della foto; se manca, lo si sceglie a mano, una volta per file, e vale in tutti i numeri (39). Il formato del nome del file lo dice FrameClub. FotoZine non ha l'elenco dei membri: si sceglie fra le persone che sono già entrate in FotoZine, oppure si scrive un nome (proposta).
 - La data di un album (per il colophon) è il mese e l'anno della foto più vecchia per data di scatto; se nessuna foto ce l'ha, la data della cartella (proposta).
 
 ### Anteprime
@@ -137,7 +135,7 @@ Un modello sostituisce ciò che c'è sulla doppia, tranne i testi messi da FotoZ
 - **Chi c'è.** In alto le iniziali di chi ha aperto il numero; nella striscia, la doppia su cui sta ognuno. Nell'elenco dei numeri, quante persone ci sono ora (21).
 - **Cursori.** Sulla stessa doppia si vedono i cursori degli altri, con l'iniziale.
 - **Modifiche.** Ogni gesto arriva agli altri entro un secondo. Se due cambiano lo stesso oggetto, vale l'ultimo gesto arrivato al server (proposta della lettura critica).
-- **Due persone sullo stesso testo:** domanda 1.
+- **Due persone sullo stesso testo.** Chi scrive un testo lo tiene finché non esce: gli altri lo vedono cambiare e leggono chi sta scrivendo, ma non ci scrivono nello stesso momento (37). Se chi scrive chiude la finestra o perde il collegamento, il testo si libera (proposta).
 - **Collegamento perso.** Il server conferma ogni gesto. Se il browser dice che la rete è caduta, o se per 30 secondi non arriva niente dal server, la scrivania mostra «Mi ricollego…» e non accetta gesti finché il collegamento non torna; poi ricarica il numero dal server. I gesti mai confermati non si rifanno da soli: FotoZine dice quanti sono, così nessun gesto va perso senza che lo si sappia (proposta).
 - Un numero personale ha la stessa scrivania, senza presenze.
 
@@ -177,7 +175,11 @@ Un modello sostituisce ciò che c'è sulla doppia, tranne i testi messi da FotoZ
 - Nel browser le pagine sono disegnate in HTML con misure in millimetri e JavaScript semplice, senza librerie di disegno, come nella prova guidata.
 - Perché non tenere tutto il numero in Yjs, come fa Doory: il server non saprebbe più leggerlo da solo, e per il PDF e i controlli servirebbe una copia di Yjs in Go o un programma in un altro linguaggio accanto.
 
-### Come nasce il PDF: domanda 4
+### Come nasce il PDF (40)
+- Il server disegna ogni pagina con lo stesso codice della scrivania, in un Chromium senza finestra, alla misura esatta della pagina e senza margini di stampante. Così il testo va a capo sulle stesse parole sullo schermo e sulla carta.
+- Le foto gli arrivano già ritagliate e ridotte dal server (sezione 8), anche quando l'originale è un TIFF, che Chromium non legge.
+- pdfcpu, una libreria in Go, mette le pagine nell'ordine del libretto (`booklet`, due pagine A5 per facciata A4).
+- Le prove della prima fetta lo confermano; se non regge, le pagine si compongono con una libreria in Go.
 
 ### Dati (schizzo: la forma esatta si scrive con il codice)
 - **numero:** nome, pagine, lingua, del gruppo o di chi, album scelti, chi l'ha creato e quando.
@@ -193,7 +195,7 @@ Un modello sostituisce ciò che c'è sulla doppia, tranne i testi messi da FotoZ
 ## 11. Versioni e criteri di accettazione
 
 ### Ordine di costruzione della 0.1 (proposta)
-1. **Prima fetta** (passo 4 del piano): un numero scritto a mano nel database, con qualche foto vera della cartella, diventa i due PDF. Qui si fanno le tre prove qui sotto e si decide il motore dei PDF (domanda 4).
+1. **Prima fetta** (passo 4 del piano): un numero scritto a mano nel database, con qualche foto vera della cartella, diventa i due PDF. Qui si fanno le tre prove qui sotto e si conferma il motore dei PDF (40).
 2. Login, Numeri, Nuovo numero, Scegli le foto e tavolo.
 3. Scrivania per una persona: oggetti, calamita, semaforo, testi, modelli, Annulla, salvataggio.
 4. Lavoro dal vivo.
@@ -229,7 +231,7 @@ Ogni criterio è un'azione e ciò che si deve vedere.
 20. Dopo un numero intero, i file della cartella degli album sono identici a prima (stessa impronta SHA-256) e lì non è comparso nessun file nuovo.
 21. Rinominato nella cartella un file usato nel numero, la pagina mostra «Foto mancante» e Esporta lo elenca.
 22. Con il browser in inglese sono in inglese tutte le scritte dell'interfaccia (non i testi dentro le pagine) in Numeri, Nuovo numero, Scegli le foto, scrivania con il suo ispettore, Esporta e nei messaggi di questa specifica («Mi ricollego…», «Foto mancante», «Numero non trovato»). Cambiata la lingua dal menu, tornano in italiano.
-23. Un testo di cinque righe va a capo sulle stesse parole sullo schermo e nel PDF (domanda 4).
+23. Un testo di cinque righe va a capo sulle stesse parole sullo schermo e nel PDF (40).
 24. Tempi (proposta, da confermare con le prove della prima fetta): il PDF di 24 pagine con 40 foto esce in meno di 2 minuti; l'anteprima di un TIFF da 100 MB è pronta in meno di 15 secondi, la prima volta.
 
 ### Dopo la 0.1
@@ -237,14 +239,8 @@ La 0.2, la 0.3 e il «più avanti» sono nella Destinazione di `docs/INTENZIONI.
 
 ## 12. Aperte e fonti
 
-### Domande per Lorenzo
-Ognuna con le ragioni e una proposta. Le risposte diventano decisioni in INTENZIONI e questa sezione si accorcia.
-
-1. **Due persone che scrivono nello stesso testo (21).** a) Proposta: chi scrive un testo lo tiene in mano finché non esce; gli altri lo vedono cambiare lettera per lettera e leggono chi sta scrivendo, ma non possono scriverci nello stesso momento. b) Scrivono in due nello stesso testo, con Yjs solo per i testi, come proponeva la lettura critica. Perché a: didascalie e titoli sono corti e scriverci in due insieme è raro; a evita una libreria e un formato in più per i testi, e Yjs si può aggiungere dopo se serve.
-2. **Ordine delle foto finché FrameClub non ha i cuori (14, 25).** a) Proposta: per data dello scatto, letta dalla foto, e se manca per data del file. b) Per autore, poi per data. c) Per nome del file, come stanno nella cartella. Perché a: un'uscita si rilegge nell'ordine in cui è stata fatta, e dentro un tema le foto di una persona restano vicine lo stesso.
-3. **Da dove viene l'autore finché ci sono solo le cartelle (16, 27).** a) Proposta: FotoZine lo legge dal nome del file, dove l'app del club lo scrive, o dai dati della foto; se non c'è, lo si sceglie a mano fra i membri, una volta per foto, e vale per tutti i numeri. b) Sempre a mano. c) Si chiede a FrameClub di mettere ogni foto in una cartella per autore. Perché a: il colophon deve nominare tutti gli autori, e la scelta a mano serve solo per le foto a cui manca.
-4. **Come nasce il PDF.** a) Proposta: il server disegna ogni pagina con lo stesso codice della scrivania, in un browser senza finestra (Chromium), e pdfcpu, una libreria in Go, mette le pagine nell'ordine del libretto. b) Il server compone le pagine con una libreria in Go, senza browser. c) Typst, un programma di impaginazione, accanto al server. Perché a: le pagine si disegnano una volta sola, così il testo va a capo sulle stesse parole sullo schermo e sulla carta; costa un Chromium sul server, alcune centinaia di MB. Le prove della prima fetta confermano, e se a non regge si passa a b. Non è come stampare dalla finestra del browser: il PDF nasce con le misure esatte della pagina, senza margini della stampante.
-5. **Il telefono nella 0.1.** a) Proposta: solo computer; dal telefono FotoZine dice di aprirla dal computer. b) Dal telefono si aprono i numeri e si sfogliano le doppie pagine, senza cambiarle. c) Si impagina anche dal telefono. Perché a: la 0.1 deve bastare al primo numero (6) e lo si fa dal computer; sfogliare con la piega è già nella 0.2 come anteprima.
+### Decise il 14/12
+Le cinque domande di questa sezione sono diventate le decisioni 37-41: testo scritto da una persona alla volta, foto in ordine di data di scatto, autore dal nome del file o dai dati della foto, PDF disegnato dallo stesso codice della scrivania, solo computer. Ragioni e alternative sono in `docs/INTENZIONI.md`.
 
 ### Ancora aperte in INTENZIONI
 - Che file vuole la copisteria e se la stampante di casa fa il fronte-retro da sola (Nebbia): si scopre alla prima prova di stampa.

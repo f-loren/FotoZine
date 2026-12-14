@@ -223,7 +223,7 @@ I caratteri **dentro la pagina** sono contenuto, non interfaccia: chi impagina l
 - **Gradini degli spazi**: 4, 8, 12, 20 (unità 4, gradini ×1 ×2 ×3 ×5); dentro un controllo piccolo è ammesso un passo di 2.
 - **Scrivania** (la schermata di lavoro): barra in alto; libreria delle foto a sinistra larga 230 px (`--griglia-barra`); ispettore a destra largo 268 px; striscia delle pagine in basso alta 106 px; tutti a 12 px dai bordi e fra loro. La doppia pagina sta al centro, sulla tela, con la barra degli strumenti della scrivania (Annulla, Guide di stampa, zoom) in alto a sinistra.
 - **Schermate che guidano**: margine ai lati 48 px (`--griglia-margine`), titolo e introduzione in alto, comando principale in basso a destra. Nuovo numero: due colonne, 520 px e il resto, 48 px fra loro. Esporta: il resto e 380 px.
-- **Larghezza**: si disegna a 1280 × 800 (un computer portatile). Sotto i 1100 px e sul telefono la scrivania non è ancora disegnata: si decide con la specifica.
+- **Larghezza**: si disegna a 1280 × 800 (un computer portatile). Sotto i 1100 × 650 px la scrivania chiede una finestra più grande; il telefono non c'è nella 0.1 (`docs/SPEC.md`, sezione 1; decisione 41).
 
 ## Elevation & Depth
 Tre livelli, sempre ombre morbide spostate in basso, con una punta di bruno (`rgba(40,30,20,…)`) invece del nero.
