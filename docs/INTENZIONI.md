@@ -34,8 +34,9 @@ Proposta di Claude, da confermare con la lettura critica: ciò che non serve a q
 | 8 | 2026-12-14 | Licenza | AGPL-3.0. | Chi la modifica e la offre come servizio pubblica le modifiche. |
 | 9 | 2026-12-14 | Repository | Nell'account personale di Lorenzo, privato. Lo rende pubblico lui quando la prima versione funziona. | Superata da 12. |
 | 10 | 2026-12-14 | Lingua | Codice e commenti in inglese. Interfaccia in italiano e in inglese. Specifica, decisioni e stato in italiano. | |
-| 11 | 2026-12-14 | Aspetto | Un aspetto proprio, scelto davanti ai mockup fra due o tre direzioni, più la Tela di FrameClub. | Risposta di Lorenzo: «b, + tela di a». Come convivono è fra le Aperte. |
+| 11 | 2026-12-14 | Aspetto | Un aspetto proprio, scelto davanti ai mockup fra due o tre direzioni, più la Tela di FrameClub. | Risposta di Lorenzo: «b, + tela di a». Superata da 13. |
 | 12 | 2026-12-14 | Repository | Nell'account personale di Lorenzo, pubblico da subito. | Supera 9. Lorenzo: «voglio farla pubblica». |
+| 13 | 2026-12-14 | Aspetto | Si sceglie davanti ai mockup fra quattro proposte, una delle quali è la Tela di FrameClub. | Supera 11. Lorenzo: «vorrei 4 proposte tra cui la tela di A». |
 
 ## Alternative scartate
 
@@ -48,11 +49,11 @@ Proposta di Claude, da confermare con la lettura critica: ciò che non serve a q
 | Repository nell'organizzazione FrameClub | Lorenzo ha scelto il suo account. FrameClub è il primo gruppo che la usa (decisione 2). | 9 |
 | Repository privato fino alla prima versione che funziona | Lorenzo: «voglio farla pubblica». | 12 |
 | Codice in italiano come FrameClub | Altri fotografi devono poterci mettere le mani. | 10 |
-| Solo la Tela di FrameClub come aspetto | Lorenzo vuole anche un aspetto proprio dell'app. | 11 |
+| Solo la Tela di FrameClub come aspetto | Lorenzo vuole scegliere fra quattro proposte, Tela compresa. | 13 |
 
 ## Aperte
 
-- **Aspetto (decisione 11): come convivono l'aspetto proprio e la Tela.** a) La Tela è una delle direzioni a confronto e alla fine ne resta una. b) L'app ha il suo aspetto e la Tela resta come tema per FrameClub. Si decide davanti ai mockup.
+- **Aspetto (decisione 13).** Quale delle quattro proposte: si sceglie davanti ai mockup.
 - **Le idee raccolte prima dell'avvio non sono ancora decisioni** e passano dalla lettura critica: doppie pagine, pagine a multipli di 4, copertina e retro fissi, 6-8 modelli di pagina, foto intere salvo «al vivo», contatore degli usi di ogni foto, semaforo della risoluzione alla misura di stampa, interruttore «Guide di stampa», vista di tutte le doppie pagine con lucchetto sulle pagine approvate, un pulsante Esporta con due PDF (da leggere e libretto A4 da stampare).
 - **Motore dei PDF.** Nelle note di avvio: Typst e pdfcpu. Da confermare con la decisione d'architettura.
 
