@@ -1,5 +1,21 @@
 # Stato
 
+## Consegna 2026-12-14 (thread «Costruire login e scelta delle foto di FotoZine») · INTERROTTO
+- Stato: ramo `claude/project-thread-1ox3ys`, codice a metà, non provato, nessuna PR. Lorenzo vuole il codice da thread Sonnet in parallelo: questo thread si è fermato su sua richiesta.
+- Nasce da: «Provare i colori delle scansioni in FotoZine»
+- Fatto (compila con `go build ./...`, nessun test nuovo):
+  - `exif.go`: EXIF di JPEG e TIFF (orientamento, data di scatto DateTimeOriginal, poi DateTime); sostituisce `orientation()` di export.go (adesso vale anche per i TIFF)
+  - `export.go`: `writeReduced(src, dst, maxW, maxSide)` al posto del corpo di `reducePhoto`, per le miniature
+  - `album.go`: lettura della cartella album in sola lettura (sottocartelle = album, niente link simbolici), foto per data di scatto (38), cache in memoria, miniature da 400 px in `DATA/anteprime/`, `valid()` è l'unico varco per i percorsi
+  - `store.go`: tabelle `issue_album`, `tray`, `person`, `session`; `issue` con `owner` (NULL = del gruppo), `created_by`, `created_at`, `changed_at`; SQLite con busy_timeout, WAL, chiavi esterne
+  - `login.go`: OIDC generico con discovery e PKCE, come `home/accesso.go` di FrameClub (Pocket ID); sessione 30 giorni; `/esci` porta a `/uscito`
+  - `app.go`: rotte e gestori di Numeri, Nuovo numero, Scegli le foto, tavolo (POST, JSON con `Accept: application/json`), miniature; CSP e `http.NewCrossOriginProtection`
+  - `serve.go` e `main.go`: `fotozine serve` con le variabili `FOTOZINE_*`
+  - `web/fonts/`: Jost (variabile, OFL) per l'interfaccia
+- Manca: `web/app.html` (modelli `issues`, `new`, `choose`, `fail`, `out`, nomi dei campi già usati da app.go: `name`, `pages`, `who`=`me`, `album`, `file`, `on`), `web/app.css` (dai mockup: `docs/mockup/aspetto-scelto-2026-12-14/sorgenti/fotozine.css`, con `:has(:checked)` al posto di `.on`), `web/app.js` (conto del piede di Nuovo numero, clic sul tavolo con fetch e conferma se la foto è usata), test (finto provider OIDC con httptest; criteri 1-4 e 20), screenshot a 1280×800.
+- Scelte da confermare: Impagina ed Esporta restano spenti finché non c'è la scrivania; titolo del numero in copertina già alla creazione; inglese al passo 5.
+- Prossimo passo: thread Sonnet del passo 2 riparte da questo ramo.
+
 ## Consegna 2026-12-14 (thread «Esportare i primi PDF di FotoZine») · IN CORSO
 - Stato: ramo `claude/project-thread-jxpafi`, PR 20 aperta con il primo codice (Go 1.26). Un numero scritto a mano nel database (`prova/numero.sql`, 16 pagine) diventa i due PDF; `go test .` lo verifica. La PR aspetta l'«unisci» di Lorenzo.
 - Nasce da: «Scrivere la specifica di FotoZine 0.1»
