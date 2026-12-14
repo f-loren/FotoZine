@@ -46,6 +46,7 @@ Proposta di Claude, da confermare con la lettura critica: ciò che non serve a q
 | 20 | 2026-12-14 | Chi lavora | A un progetto condiviso lavorano tutti. Una persona può anche portare avanti cose sue, personali, sullo stesso server. | Lorenzo: «tutti nei progetti condivisi ma una persona può anche portare avanti delle sue cose personali sul server». |
 | 21 | 2026-12-14 | Lavoro in gruppo | A un numero condiviso si lavora tutti dal vivo: ognuno vede subito le modifiche e i cursori degli altri sulla stessa pagina, come in Doory. | Scelta di Lorenzo fra tre opzioni. È la parte più lunga da costruire e decide l'architettura. |
 | 22 | 2026-12-14 | Progetti personali | Un progetto personale lo vede solo chi lo fa. Può condividerlo o spostarlo nel gruppo quando vuole. | Scelta di Lorenzo per tutte le cose personali sul server di FrameClub, riportata dal progetto FrameClub. |
+| 23 | 2026-12-14 | Stampa | Un numero si stampa a casa o in copisteria. L'esportazione deve servire tutte e due. | Lorenzo: «Casa/copisteria». |
 
 ## Alternative scartate
 
