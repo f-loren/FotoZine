@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "newsreader",
+        "createdAt": "2026-12-14T15:54:25.731Z",
+        "reason": "Caratteri dentro la pagina della fanzine: contenuto, non interfaccia (DESIGN.md, Typography; decisione 27)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "instrument sans",
+        "createdAt": "2026-12-14T15:54:25.740Z",
+        "reason": "Caratteri dentro la pagina della fanzine: contenuto, non interfaccia (DESIGN.md, Typography; decisione 27)"
+      }
+    ]
+  }
+}
