@@ -1,13 +1,13 @@
 # Stato
 
-## Consegna 2026-12-15 (thread «Adeguare FotoZine all'album.json di FrameClub») · IN ATTESA DELL'«UNISCI»
-- Stato: ramo `claude/project-thread-qopp8r`, PR con codice. `go test ./...` verde.
+## Consegna 2026-12-15 (thread «Adeguare FotoZine all'album.json di FrameClub») · CHIUSA
+- Stato: PR 28 unita il 15/12 su «unisci tutto» di Lorenzo (commit 4df2503). `go test ./...` verde.
 - Nasce da: risposta di FrameClub sull'installazione (contratto in `server/docs/FOTOZINE.md` del repository FrameClub, decisione 44)
 - Checklist:
   - [x] `album.go`: `albums.listed` legge `album.json` di un album (rilettura solo se cambia, oltre 8 MB o rotto = nessun elenco); `list` mette autore e cuori sulle foto e le ordina per cuori, poi data, poi nome
   - [x] `colophon.go`: `authorOf` guarda prima `album.json` (colophon, controlli di Esporta, autore a mano bloccato se l'elenco lo dice)
   - [x] Prova `TestAlbumJSON` (ordine, autore, rilettura dopo una correzione, file rotto)
-  - [ ] Unione (Lorenzo), poi il commit nuovo in `compose.yaml` di FrameClub
+  - [x] Unione (PR 28)
 - Non fatto: il numero dei cuori non si vede in Scegli le foto, solo l'ordine; l'`id` di FrameClub non si usa (i file si chiamano già `<id>.<estensione>`).
 - Prossimo passo: dopo l'unione, FrameClub aggiorna il commit fisso di FotoZine nel suo `compose.yaml`.
 
