@@ -12,7 +12,7 @@
 //	POST /api/numero/{id}/modello     {"spread","model":margine|vivo|due|testo,"lang":it|en}
 //	GET  /anteprima?f=<file>&n=2000|400   upright JPEG with colour profile, cached in the previews folder
 //
-// put: no obj.id creates (z on top, version 1); known id updates x,y,w,h,z,fx,fy,body,font,size;
+// put: no obj.id creates (z on top, version 1); known id updates x,y,w,h,z,fx,fy,body,font,size,color;
 // restore:true with an unknown id puts back a deleted object (version+1); with an id that exists again: 409.
 // ifVersion that differs: 409 (the desk sends it only for Annulla: the last gesture to arrive wins, SPEC 7).
 // Bodies must be application/json (415 otherwise: a page of another site cannot post without a preflight).
@@ -88,6 +88,7 @@ type deskObj struct {
 	Body    *string  `json:"body,omitempty"`
 	Font    string   `json:"font,omitempty"`
 	Size    float64  `json:"size,omitempty"`
+	Color   string   `json:"color,omitempty"`
 	issue   int64
 }
 
@@ -118,6 +119,7 @@ type objIn struct {
 	Body    *string  `json:"body"`
 	Font    *string  `json:"font"`
 	Size    *float64 `json:"size"`
+	Color   *string  `json:"color"`
 }
 
 type opIn struct {
@@ -300,8 +302,11 @@ func (t *deskTx) result() (any, error) {
 	return map[string]any{"rev": rev, "changes": t.changes, "finished": t.finished}, err
 }
 
+// The free sizes of a text, in points (decision 45); web/deskmath.js has the same two numbers.
+const minTextPt, maxTextPt = 7, 120
+
 const objSelect = `SELECT o.id, s.pos, s.issue_id, o.kind, o.x, o.y, o.w, o.h, o.z, o.version, o."by", o.auto,
-	coalesce(o.file, ''), o.fx, o.fy, o.body, coalesce(o.font, 'serif'), coalesce(o.size, 11)
+	coalesce(o.file, ''), o.fx, o.fy, o.body, coalesce(o.font, 'serif'), coalesce(o.size, 11), coalesce(o.color, 'black')
 	FROM object o JOIN spread s ON s.id = o.spread_id `
 
 func (t *deskTx) objs(where string, args ...any) ([]*deskObj, error) {
@@ -316,13 +321,13 @@ func (t *deskTx) objs(where string, args ...any) ([]*deskObj, error) {
 		var fx, fy float64
 		var body sql.NullString
 		if err := rows.Scan(&o.ID, &o.Spread, &o.issue, &o.Kind, &o.X, &o.Y, &o.W, &o.H, &o.Z, &o.Version, &o.By, &auto,
-			&o.File, &fx, &fy, &body, &o.Font, &o.Size); err != nil {
+			&o.File, &fx, &fy, &body, &o.Font, &o.Size, &o.Color); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		o.Auto = auto != 0
 		if o.Kind == "photo" {
-			o.FX, o.FY, o.Font, o.Size = &fx, &fy, "", 0
+			o.FX, o.FY, o.Font, o.Size, o.Color = &fx, &fy, "", 0, ""
 			o.PW, o.PH = t.d.dim(o.File)
 			miss := o.PW == 0
 			o.Missing = &miss
@@ -574,6 +579,9 @@ func (t *deskTx) put(o *objIn, ifV *int, restore bool) error {
 		if o.Size != nil {
 			n.Size = *o.Size
 		}
+		if o.Color != nil {
+			n.Color = *o.Color
+		}
 	}
 	if err := t.d.validate(&n); err != nil {
 		return err
@@ -582,7 +590,7 @@ func (t *deskTx) put(o *objIn, ifV *int, restore bool) error {
 	if n.Kind == "photo" {
 		set, args = set+`, fx = ?, fy = ?`, append(args, *n.FX, *n.FY)
 	} else if n.Kind == "text" {
-		set, args = set+`, body = ?, font = ?, size = ?`, append(args, *n.Body, n.Font, n.Size)
+		set, args = set+`, body = ?, font = ?, size = ?, color = ?`, append(args, *n.Body, n.Font, n.Size, n.Color)
 	}
 	if _, err := t.tx.Exec(`UPDATE object SET `+set+`, version = version + 1, "by" = ? WHERE id = ?`, append(args, t.who, n.ID)...); err != nil {
 		return err
@@ -618,6 +626,9 @@ func (t *deskTx) create(o *objIn, restore bool) error {
 			return invalid("Un testo ha bisogno di testo, carattere e misura.")
 		}
 		n.Body, n.Font, n.Size = o.Body, *o.Font, *o.Size
+		if o.Color != nil {
+			n.Color = *o.Color
+		}
 	default:
 		return invalid("Tipo di oggetto sconosciuto.")
 	}
@@ -654,18 +665,18 @@ func (t *deskTx) insert(n *deskObj) error {
 	if err := t.tx.QueryRow(`SELECT id FROM spread WHERE issue_id = ? AND pos = ?`, t.id, n.Spread).Scan(&sid); err != nil {
 		return err
 	}
-	var id, file, fx, fy, body, font, size any
+	var id, file, fx, fy, body, font, size, color any
 	if n.ID != 0 {
 		id = n.ID
 	}
 	if n.Kind == "photo" {
 		file, fx, fy = n.File, *n.FX, *n.FY
 	} else {
-		body, font, size = *n.Body, n.Font, n.Size
+		body, font, size, color = *n.Body, n.Font, n.Size, n.Color
 	}
-	res, err := t.tx.Exec(`INSERT INTO object (id, spread_id, kind, x, y, w, h, z, file, fx, fy, body, font, size, version, "by", auto)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, coalesce(?, 0.5), coalesce(?, 0.5), ?, ?, ?, ?, ?, ?)`,
-		id, sid, n.Kind, n.X, n.Y, n.W, n.H, n.Z, file, fx, fy, body, font, size, n.Version, t.who, n.Auto)
+	res, err := t.tx.Exec(`INSERT INTO object (id, spread_id, kind, x, y, w, h, z, file, fx, fy, body, font, size, color, version, "by", auto)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, coalesce(?, 0.5), coalesce(?, 0.5), ?, ?, ?, ?, ?, ?, ?)`,
+		id, sid, n.Kind, n.X, n.Y, n.W, n.H, n.Z, file, fx, fy, body, font, size, color, n.Version, t.who, n.Auto)
 	if err != nil {
 		return err
 	}
@@ -739,8 +750,14 @@ func (d *deskAPI) validate(n *deskObj) error {
 	if n.Font != "serif" && n.Font != "sans" {
 		return invalid("Il carattere può essere solo con grazie o senza grazie.")
 	}
-	if n.Size != 9 && n.Size != 11 && n.Size != 30 {
-		return invalid("La misura del testo può essere solo 9, 11 o 30 punti.")
+	if !(n.Size >= minTextPt && n.Size <= maxTextPt) { // also false for NaN
+		return invalid("La misura del testo va da %d a %d punti.", minTextPt, maxTextPt)
+	}
+	if n.Color == "" {
+		n.Color = "black"
+	}
+	if n.Color != "black" && n.Color != "white" {
+		return invalid("Il colore del testo può essere solo nero o bianco.")
 	}
 	if n.Body == nil || utf8.RuneCountInString(*n.Body) > deskMaxBody {
 		return invalid("Il testo può avere al massimo %d caratteri.", deskMaxBody)
@@ -876,7 +893,7 @@ func (d *deskAPI) model(w http.ResponseWriter, r *http.Request, who string) {
 		for _, s := range m.texts {
 			body, wd := tr(req.Lang, s.key), round2(s.w*pageW)
 			if err := put(&deskObj{Kind: "text", X: round2(s.x * pageW), Y: round2(s.y * pageH), W: wd,
-				H: textH(body, s.size, wd), Body: &body, Font: "serif", Size: s.size}); err != nil {
+				H: textH(body, s.size, wd), Body: &body, Font: "serif", Size: s.size, Color: "black"}); err != nil {
 				return nil, err
 			}
 		}

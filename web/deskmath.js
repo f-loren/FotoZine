@@ -4,6 +4,7 @@
 (function (root) {
   const SPREAD_W = 296, PAGE_W = 148, PAGE_H = 210, BLEED = 3, SAFE = 10, MM_PX = 96 / 25.4;
   const SNAP_PX = 6, MIN = 5, MAX = 400, MAX_TEXT_H = 2000; // a text is as tall as its words: the server allows 2000 mm
+  const MIN_PT = 7, MAX_PT = 120; // the sizes of a text in points; the server has the same two numbers (decision 45)
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
   // Print resolution of a photo frame: the photo is enlarged until it covers the frame.
@@ -120,7 +121,7 @@
   // A change that created an object is undone by removing it, one that removed an object by restoring it,
   // one that edited an object by writing the old values back; the version guards against other people's edits.
   const fields = (o) => (o.kind === 'photo' ? { id: o.id, x: o.x, y: o.y, w: o.w, h: o.h, fx: o.fx, fy: o.fy }
-    : { id: o.id, x: o.x, y: o.y, w: o.w, h: o.h, body: o.body, font: o.font, size: o.size });
+    : { id: o.id, x: o.x, y: o.y, w: o.w, h: o.h, body: o.body, font: o.font, size: o.size, color: o.color });
   // Removals first: a model removes an object and makes a new one, and the database may give the new one the
   // old id, so the new one must be gone before the old one comes back.
   const inverse = (changes) => changes.map(({ before, after }) =>
@@ -142,7 +143,7 @@
     return w.length > 1 ? (w[0][0] + w[1][0]).toUpperCase() : w[0] && w[0].length <= 2 ? w[0] : (w[0] || '?')[0].toUpperCase();
   };
 
-  const M = { SPREAD_W, PAGE_W, PAGE_H, BLEED, SAFE, MM_PX, SNAP_PX, MIN, MAX, MAX_TEXT_H, clamp, ppi, level, snapLines, snapAxis, snapBox,
+  const M = { SPREAD_W, PAGE_W, PAGE_H, BLEED, SAFE, MM_PX, SNAP_PX, MIN, MAX, MAX_TEXT_H, MIN_PT, MAX_PT, clamp, ppi, level, snapLines, snapAxis, snapBox,
     clampMove, resizeBox, bleedBox, wholeBox, panPhoto, fitStage, fmt, parse, checkBox, label, bbox, touches, fields, inverse,
     patchVersions, initials };
   if (typeof module !== 'undefined') module.exports = M; else root.DeskMath = M;

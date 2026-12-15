@@ -3,6 +3,7 @@
 // Units are mm; object positions start at the top-left corner of the spread,
 // with the fold at PAGE_W.
 const PAGE_W = 148, PAGE_H = 210;
+const TITLE_PT = 20; // from this size a text is a title (decision 45)
 
 // Where a photo sits inside its frame: it covers the frame at the smallest
 // size that fills it, never stretched, with the chosen point (fx, fy, 0..1)
@@ -33,7 +34,9 @@ function drawObject(o) {
     mm(img, c.x, c.y, c.w, c.h);
     el.append(img);
   } else {
-    el.classList.add(o.font, 's' + o.size);
+    el.classList.add(o.font);
+    if (o.size >= TITLE_PT) el.classList.add('title'); // a title: weight 500 and the large-size letterforms
+    if (o.color === 'white') el.classList.add('white');
     el.style.fontSize = o.size + 'pt';
     el.textContent = o.body;
   }

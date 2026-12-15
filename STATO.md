@@ -1,5 +1,19 @@
 # Stato
 
+## Consegna 2026-12-15 (thread «Aggiungere testo bianco e Titolo 500») · IN ATTESA DEL SÌ
+- Stato: ramo `claude/project-thread-lod17c`, PR aperta, aspetta l'«unisci» di Lorenzo. `go test ./...` verde (scrivania nel browser, PDF in Chromium).
+- Nasce da: le «proposte» della SPEC 6 (testo bianco, Titolo 500, misure) accettate da Lorenzo il 15/12 («si e si», «metti dimensione libera e preset da te consigliati», «vai»)
+- Checklist:
+  - [x] Decisione 45 (`docs/INTENZIONI.md`) e SPEC 6, criterio 9 aggiornati
+  - [x] Caratteri: `Newsreader-30-500.woff2` e `InstrumentSans-500.woff2` (istanze fisse a peso 500 dalle sorgenti variabili di Google Fonts, stessi caratteri latini degli altri); `Newsreader-30.woff2` a 400 tolto
+  - [x] Dati: `object.color` ('black' o 'white'), `size` da 7 a 120 (`store.go`); `desk.go` valida e salva, i modelli scrivono nero
+  - [x] Pagina e PDF (`web/page.js|css`): da `TITLE_PT` = 20 pt classe `title` (peso 500, Newsreader a ottica 30), classe `white`
+  - [x] Scrivania: campo «Misura libera» in pt con i tre preset, bottoni Nero/Bianco, parole in italiano e inglese
+  - [x] Prove: `TestTextColour` (testo bianco più chiaro del nero nel PDF, testo selezionabile), prova 9 e «suggerimenti» della scrivania nel browser, casi in `desk_test.go`
+- Dati: il vincolo sulle misure cambia, un database di prova fatto prima va rifatto (nessuno è in uso).
+- Scorciatoie: il peso non si sceglie (da 20 pt in su è 500); fra 11 e 20 pt Newsreader resta a ottica 11; il colofone resta nero; i nomi interni dei due file a 500 dicono ancora «Regular» (i file sono giusti, cambia solo l'etichetta).
+- Prossimo passo: dopo l'unione, il passo 4 (lavoro dal vivo); restano aperte la «riga libera» del colophon e il ritorno alla pagina di prima dopo il login.
+
 ## Consegna 2026-12-15 (thread «Adeguare FotoZine all'album.json di FrameClub») · CHIUSA
 - Stato: PR 28 unita il 15/12 su «unisci tutto» di Lorenzo (commit 4df2503). `go test ./...` verde.
 - Nasce da: risposta di FrameClub sull'installazione (contratto in `server/docs/FOTOZINE.md` del repository FrameClub, decisione 44)
