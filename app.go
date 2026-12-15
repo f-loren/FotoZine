@@ -14,7 +14,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 )
 
 // server is the web app: login, the list of issues, a new issue, choosing the photos.
@@ -408,24 +407,6 @@ type missingPhoto struct {
 	Used       int
 }
 
-// authors reads the authors chosen by hand, by file, valid in every issue (39).
-func (s *server) authors() (map[string]string, error) {
-	rows, err := s.db.Query(`SELECT file, name FROM author`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := map[string]string{}
-	for rows.Next() {
-		var f, n string
-		if err := rows.Scan(&f, &n); err != nil {
-			return nil, err
-		}
-		out[f] = n
-	}
-	return out, rows.Err()
-}
-
 func (s *server) people() ([]string, error) {
 	rows, err := s.db.Query(`SELECT name FROM person ORDER BY name`)
 	if err != nil {
@@ -472,7 +453,7 @@ func (s *server) choose(w http.ResponseWriter, r *http.Request, me person) {
 		s.error(w, r, err)
 		return
 	}
-	manual, err := s.authors()
+	manual, err := loadAuthors(s.db)
 	if err != nil {
 		s.error(w, r, err)
 		return
@@ -628,7 +609,6 @@ func (s *server) setAuthor(w http.ResponseWriter, r *http.Request, me person) {
 		return
 	}
 	file := r.FormValue("file")
-	name := strings.Join(strings.Fields(r.FormValue("name")), " ")
 	names, err := s.issueAlbums(id)
 	if err != nil {
 		s.error(w, r, err)
@@ -640,21 +620,11 @@ func (s *server) setAuthor(w http.ResponseWriter, r *http.Request, me person) {
 		return
 	}
 	// shortcut: a name chosen by hand cannot be changed here; whoever keeps the server edits the author table.
-	var chosen bool // one choice per file, valid in all issues (39)
-	if err := s.db.QueryRow(`SELECT count(*) > 0 FROM author WHERE file = ?`, file).Scan(&chosen); err != nil {
+	if key, err := saveAuthor(s.db, s.albums.dir, file, r.FormValue("name")); err != nil {
 		s.error(w, r, err)
 		return
-	}
-	if p, _ := s.albums.photo(file); p.Author != "" || chosen {
-		s.fail(w, r, http.StatusBadRequest, "err.author_set")
-		return
-	}
-	if n := len([]rune(name)); n == 0 || n > 80 || strings.ContainsFunc(name, unicode.IsControl) {
-		s.fail(w, r, http.StatusBadRequest, "err.author_name")
-		return
-	}
-	if _, err := s.db.Exec(`INSERT INTO author (file, name) VALUES (?, ?) ON CONFLICT(file) DO NOTHING`, file, name); err != nil {
-		s.error(w, r, err)
+	} else if key != "" {
+		s.fail(w, r, http.StatusBadRequest, "err."+key)
 		return
 	}
 	http.Redirect(w, r, chooseURL(id, r.FormValue("album")), http.StatusSeeOther)

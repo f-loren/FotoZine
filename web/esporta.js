@@ -156,13 +156,13 @@ function authorForm(p) {
       const r = await fetch(`/api/issues/${issueId}/authors`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file: p.file, name: input.value }),
       });
-      if (!r.ok) throw new Error();
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || '');
       typed.delete(p.file);
       await load();
       ($('fix-list').querySelector('.author input') || $('go')).focus();
-    } catch {
+    } catch (e) {
       err.hidden = false;
-      err.textContent = t('error.save_failed');
+      err.textContent = e.message || t('error.save_failed');
       save.disabled = false;
     }
   });

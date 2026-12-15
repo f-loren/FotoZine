@@ -256,7 +256,7 @@ func (s *exportService) download(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, name, st.ModTime(), f)
 }
 
-// setAuthor writes the author of a photo of this issue by hand; an empty name takes it away.
+// setAuthor writes by hand the author of a photo of this issue, with the rule of saveAuthor.
 func (s *exportService) setAuthor(w http.ResponseWriter, r *http.Request) {
 	is := s.issueFor(w, r)
 	if is == nil {
@@ -272,20 +272,18 @@ func (s *exportService) setAuthor(w http.ResponseWriter, r *http.Request) {
 			used = used || (o.Kind == "photo" && o.File == req.File)
 		}
 	}
-	name := cleanName(req.Name)
 	if !used || !filepath.IsLocal(req.File) {
 		writeJSON(w, http.StatusBadRequest, apiError{tr(pickLang(r), "error.save_failed")})
 		return
 	}
-	var err error
-	if name == "" {
-		_, err = s.DB.Exec(`DELETE FROM author WHERE file = ?`, req.File)
-	} else {
-		_, err = s.DB.Exec(`INSERT INTO author (file, name) VALUES (?, ?) ON CONFLICT(file) DO UPDATE SET name = excluded.name`, req.File, name)
-	}
+	key, err := saveAuthor(s.DB, s.Album, req.File, req.Name)
 	if err != nil {
 		log.Printf("author of %q: %v", req.File, err)
 		writeJSON(w, http.StatusInternalServerError, apiError{tr(pickLang(r), "error.save_failed")})
+		return
+	}
+	if key != "" {
+		writeJSON(w, http.StatusBadRequest, apiError{tr(pickLang(r), "err."+key)})
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

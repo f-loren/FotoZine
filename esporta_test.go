@@ -631,18 +631,27 @@ func TestExportService(t *testing.T) {
 	if c := put("../x.jpg", "X"); c != 400 {
 		t.Errorf("author of a photo outside the album: %d, want 400", c)
 	}
-	if c := put("Notte/a.jpg", "  Maria\x00  Neri "); c != 204 {
+	if c := put("Notte/a.jpg", "Mallory"); c != 400 { // its Artist tag already says Anna Rossi
+		t.Errorf("author over the Artist tag: %d, want 400", c)
+	}
+	if c := put("Notte/sparita.jpg", "Maria\x00Neri"); c != 400 {
+		t.Errorf("author with a control character: %d, want 400", c)
+	}
+	if c := put("Notte/sparita.jpg", "  Maria   Neri "); c != 204 {
 		t.Errorf("author by hand: %d", c)
 	}
 	m, _ := loadAuthors(db)
-	if m["Notte/a.jpg"] != "Maria Neri" {
-		t.Errorf("stored %q", m["Notte/a.jpg"])
+	if m["Notte/sparita.jpg"] != "Maria Neri" {
+		t.Errorf("stored %q", m["Notte/sparita.jpg"])
 	}
-	if c := put("Notte/a.jpg", ""); c != 204 {
-		t.Errorf("clearing the author: %d", c)
+	// Once per file (39): neither changed nor cleared afterwards.
+	for _, name := range []string{"Mallory", ""} {
+		if c := put("Notte/sparita.jpg", name); c != 400 {
+			t.Errorf("author %q over a chosen one: %d, want 400", name, c)
+		}
 	}
-	if m, _ = loadAuthors(db); len(m) != 0 {
-		t.Errorf("author not cleared: %v", m)
+	if m, _ = loadAuthors(db); m["Notte/sparita.jpg"] != "Maria Neri" {
+		t.Errorf("author changed: %v", m)
 	}
 }
 
