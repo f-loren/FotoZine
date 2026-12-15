@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"fmt"
+	"path"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -26,12 +27,17 @@ func albumOf(file string) string {
 	return name
 }
 
-// authorOf says who took a photo, in the order of decision 39: the name in
-// the file name («Anna Rossi 12.jpg»), else the Artist tag of the photo, else
-// the one chosen by hand for that file, else nobody.
+// authorOf says who took a photo, in the order of decision 39: the author in
+// the album.json of FrameClub, else the name in the file name («Anna Rossi 12.jpg»),
+// else the Artist tag of the photo, else the one chosen by hand for that file, else nobody.
 func authorOf(albumDir, file string, manual map[string]string) string {
 	if !filepath.IsLocal(file) {
 		return ""
+	}
+	if dir, base := path.Split(file); dir != "" {
+		if n := cleanName(albumsOf(albumDir).listed(strings.TrimSuffix(dir, "/"))[base].Author); n != "" {
+			return n
+		}
 	}
 	if n := cleanName(authorFromName(file)); n != "" {
 		return n

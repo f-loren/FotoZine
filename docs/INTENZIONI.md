@@ -72,6 +72,7 @@ Ciò che non serve a quel numero aspetta una versione successiva. Il taglio qui 
 | 41 | 2026-12-14 | Telefono | La 0.1 si usa solo dal computer: dal telefono FotoZine dice di aprirla dal computer. | Domanda 5, risposta a: il primo numero si fa dal computer; sfogliare dal telefono arriva con l'anteprima della 0.2. |
 | 42 | 2026-12-14 | Libretto a casa | Il libretto lo compone la pagina di esportazione stessa, in Chromium: facce A4 orizzontali con due pagine diritte, da stampare fronte-retro voltando sul lato corto. pdfcpu resta per segnare abbondanza e taglio (TrimBox, BleedBox) nel PDF della copisteria. | Precisa la 40. Prima fetta: `pdfcpu booklet` gira le pagine di 90° o, sul davanti, di 180°, e vuole un'altra impostazione della stampante. Lorenzo: «si alle tue decisioni». |
 | 43 | 2026-12-14 | Caratteri nel PDF | Le pagine usano istanze fisse dei caratteri (Newsreader con ottica 11 e 30, Instrument Sans), sullo schermo e nel PDF. | Chromium mette i caratteri variabili nel PDF come Type 3, che le copisterie digeriscono male. Lorenzo: «si alle tue decisioni». |
+| 44 | 2026-12-15 | Elenco di FrameClub | FrameClub mette in ogni album, nella cartella in sola lettura, un `album.json` con file, autore e cuori di ogni foto; FotoZine ne prende l'autore prima del nome del file e ordina le foto per cuori. | Precisa la 16: niente indirizzo con chiave condivisa. Scelta di Lorenzo del 15/12 nel progetto di FrameClub (contratto in `server/docs/FOTOZINE.md` del suo repository). |
 
 ## Alternative scartate
 
