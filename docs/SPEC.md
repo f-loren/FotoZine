@@ -9,7 +9,7 @@ Altri documenti che questa specifica dà per letti: `docs/PERCORSO.md` (passi e 
 - **Chi la usa.** I membri di un gruppo fotografico, sul server del gruppo, con il login del club (4). Una installazione serve un gruppo solo (proposta).
 - **Carico.** 5-10 persone, pochi numeri all'anno, 8-24 pagine e 12-40 foto per numero, al massimo 3-4 persone insieme sullo stesso numero. Le uniche cose pesanti sono le anteprime degli originali (una volta per foto) e il PDF finale.
 - **Dove.** Un computer con un browser recente. Le schermate sono disegnate a 1280 × 800 (`DESIGN.md`, Layout); la scrivania si adatta alla finestra fino a 1100 × 650 px, e sotto un avviso chiede una finestra più grande (proposta). Il telefono no: da lì FotoZine dice di aprirla dal computer (41).
-- **Fuori dalla 0.1.** Ciò che la Destinazione di INTENZIONI mette nella 0.2, nella 0.3 e «più avanti», e il Fuori perimetro (34). In più, proposte: riordinare le doppie pagine trascinandole; condividere un numero personale con una persona sola (nella 0.1 lo si passa al gruppo intero); ingrandire una foto dentro la sua cornice; comandi per portare un oggetto sopra o sotto un altro; cancellare dall'app un numero del gruppo.
+- **Fuori dalla 0.1.** Ciò che la Destinazione di INTENZIONI mette nella 0.2, nella 0.3 e «più avanti», e il Fuori perimetro (34). In più, proposte: riordinare le doppie pagine trascinandole; condividere un numero personale con una persona sola (nella 0.1 lo si passa al gruppo intero); ingrandire una foto dentro la sua cornice; comandi per portare un oggetto sopra o sotto un altro; un cestino da cui recuperare un numero eliminato.
 
 ## 2. Flusso
 
@@ -40,7 +40,7 @@ La barra in alto porta da un passo all'altro (Scegli le foto · Impagina · Espo
 ### Del gruppo o personale
 - Un numero del gruppo lo vedono e lo cambiano tutti i membri, alla pari, e chiunque lo esporta (28).
 - Un numero personale lo vede solo chi lo fa (22). Il comando «Passa al gruppo» lo fa diventare del gruppo; non si torna indietro (proposta).
-- Si cancella solo un numero personale, da chi lo fa, dopo una conferma (proposta).
+- **Eliminare un numero (46).** Sulla scheda del numero, in «I tuoi numeri», c'è «Elimina». Un numero del gruppo lo elimina chiunque del gruppo; uno personale solo chi lo ha fatto. Sempre dopo una conferma che dice il nome, le pagine e le foto sul tavolo che si perdono, e che le foto negli album e i PDF già esportati restano. Non si può annullare (eccezione alla regola dell'«Annulla» nell'avviso breve: si cancella davvero). Chi ha la scrivania aperta, al primo gesto trova «Numero non trovato» con un modo per tornare all'elenco.
 
 ### «Finita»
 - Su ogni doppia pagina chiunque mette e toglie «Finita». È un promemoria per il gruppo e non blocca niente (35).
@@ -233,6 +233,7 @@ Ogni criterio è un'azione e ciò che si deve vedere.
 22. Con il browser in inglese sono in inglese tutte le scritte dell'interfaccia (non i testi dentro le pagine) in Numeri, Nuovo numero, Scegli le foto, scrivania con il suo ispettore, Esporta e nei messaggi di questa specifica («Mi ricollego…», «Foto mancante», «Numero non trovato»). Cambiata la lingua dal menu, tornano in italiano.
 23. Un testo di cinque righe va a capo sulle stesse parole sullo schermo e nel PDF (40).
 24. Tempi (proposta, da confermare con le prove della prima fetta): il PDF di 24 pagine con 40 foto esce in meno di 2 minuti; l'anteprima di un TIFF da 100 MB è pronta in meno di 15 secondi, la prima volta.
+25. Eliminare un numero (46): senza conferma non si cancella niente; dopo la conferma spariscono tutte le righe del numero e nessun file negli album o nella cartella «Fanzine»; un numero personale di un altro risponde «Numero non trovato».
 
 ### Dopo la 0.1
 La 0.2, la 0.3 e il «più avanti» sono nella Destinazione di `docs/INTENZIONI.md` (34). Si specificano quando la 0.1 ha fatto il primo numero.

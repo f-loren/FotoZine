@@ -820,3 +820,153 @@ func TestLanguages(t *testing.T) {
 		t.Errorf("only %d keys found in the code: the search is broken", found)
 	}
 }
+
+// «Elimina» on the card of an issue: the group's by any member, a personal one only by its maker,
+// always after the confirmation; all the rows of the issue go, the photos and the PDFs stay.
+func TestDeleteIssue(t *testing.T) {
+	a := newTestApp(t)
+	a.srv.fanzine = t.TempDir()
+	anna, bea := a.browser(t), a.browser(t)
+	anna.login("anna")
+	bea.login("bea")
+	alb := "2026-11-16 Uscita di notte"
+	// rows counts what belongs to an issue, table by table.
+	rows := func(id string) []int {
+		var out []int
+		for _, q := range []string{
+			`SELECT count(*) FROM issue WHERE id = ?`, `SELECT count(*) FROM issue_album WHERE issue_id = ?`,
+			`SELECT count(*) FROM tray WHERE issue_id = ?`, `SELECT count(*) FROM spread WHERE issue_id = ?`,
+			`SELECT count(*) FROM object WHERE spread_id IN (SELECT id FROM spread WHERE issue_id = ?)`,
+			`SELECT count(*) FROM desk_rev WHERE issue_id = ?`, `SELECT count(*) FROM export_file WHERE issue_id = ?`,
+		} {
+			var n int
+			if err := a.db.QueryRow(q, id).Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, n)
+		}
+		return out
+	}
+	fill := func(id string) {
+		anna.post("/numero/"+id+"/tavolo", url.Values{"file": {alb + "/13.jpg"}, "on": {"1"}})
+		for _, q := range []string{
+			`INSERT INTO object (spread_id, kind, x, y, w, h, file) SELECT id, 'photo', 10, 10, 70, 50, '` + alb + `/13.jpg' FROM spread WHERE issue_id = ? AND pos = 1`,
+			`INSERT INTO desk_rev (issue_id, rev) VALUES (?, 3)`,
+			`INSERT INTO export_file (issue_id, name, kind) VALUES (?, 'Numero.pdf', 'home')`,
+		} {
+			if _, err := a.db.Exec(q, id); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	group := anna.newIssue("Numero 1", "16", "group", alb)
+	other := anna.newIssue("Resta", "8", "group", alb)
+	mine := anna.newIssue("Prove di copertina", "8", "me", alb)
+	for _, id := range []string{group, other, mine} {
+		fill(id)
+	}
+	pdf := filepath.Join(a.srv.fanzine, "Numero.pdf")
+	os.WriteFile(pdf, []byte("%PDF"), 0o644)
+	albums, otherRows := treeHash(t, a.albums), rows(other)
+	if got := rows(group); slices.Contains(got, 0) {
+		t.Fatalf("the fixture is not full: %v", got)
+	}
+
+	// The card offers it; the question says the name and what is lost, and asks without deleting.
+	_, list := anna.get("/")
+	if !strings.Contains(list, `href="/numero/`+group+`/elimina"`) || !strings.Contains(list, `data-pages="16" data-tray="1"`) {
+		t.Errorf("no «Elimina» on the card:\n%s", list)
+	}
+	for _, send := range []func() (int, string){
+		func() (int, string) { return anna.get("/numero/" + group + "/elimina") },
+		func() (int, string) { c, b, _ := anna.post("/numero/"+group+"/elimina", url.Values{}); return c, b },
+		func() (int, string) {
+			c, b, _ := anna.post("/numero/"+group+"/elimina", url.Values{"confirm": {"0"}})
+			return c, b
+		},
+	} {
+		if code, body := send(); code != http.StatusOK || !strings.Contains(body, "Numero 1") || !strings.Contains(body, "sparisce per tutti") || !strings.Contains(body, "16 pagine") || !strings.Contains(body, "1 foto sul tavolo") {
+			t.Errorf("the question: %d\n%s", code, body)
+		}
+	}
+	if got := rows(group); slices.Contains(got, 0) {
+		t.Fatalf("asking deleted something: %v", got)
+	}
+
+	// A personal issue says so, and the English page speaks English.
+	if code, body := anna.get("/numero/" + mine + "/elimina"); code != http.StatusOK || !strings.Contains(body, "è solo tuo") || strings.Contains(body, "sparisce per tutti") {
+		t.Errorf("the question for a personal issue: %d\n%s", code, body)
+	}
+	if code, body, _ := anna.do("GET", "/numero/"+other+"/elimina", nil, http.Header{"Accept-Language": {"en"}}); code != http.StatusOK || !strings.Contains(body, "disappears for everyone") || !strings.Contains(body, "8 pages") {
+		t.Errorf("the question in English: %d\n%s", code, body)
+	}
+	// A failure halfway leaves the issue whole.
+	if _, err := a.db.Exec(`CREATE TRIGGER stop BEFORE DELETE ON issue BEGIN SELECT RAISE(ABORT, 'stop'); END`); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, _ := anna.post("/numero/"+other+"/elimina", url.Values{"confirm": {"1"}}); code != http.StatusInternalServerError || !slices.Equal(rows(other), otherRows) {
+		t.Errorf("a delete that fails halfway: %d, rows %v, were %v", code, rows(other), otherRows)
+	}
+	if _, err := a.db.Exec(`DROP TRIGGER stop`); err != nil {
+		t.Fatal(err)
+	}
+
+	// Not logged in, or somebody else's personal issue: nothing happens.
+	if code, _, _ := a.browser(t).post("/numero/"+group+"/elimina", url.Values{"confirm": {"1"}}); code != http.StatusUnauthorized {
+		t.Errorf("without login: %d", code)
+	}
+	if code, body, _ := bea.post("/numero/"+mine+"/elimina", url.Values{"confirm": {"1"}}); code != http.StatusNotFound || !strings.Contains(body, "Numero non trovato") {
+		t.Errorf("Bea deletes Anna's personal issue: %d", code)
+	}
+	if code, _ := bea.get("/numero/" + mine + "/elimina"); code != http.StatusNotFound {
+		t.Errorf("Bea is asked about Anna's personal issue: %d", code)
+	}
+	if got := rows(mine); slices.Contains(got, 0) {
+		t.Fatalf("a personal issue was deleted by someone else: %v", got)
+	}
+
+	// Bea deletes the group's issue Anna made: everything of it goes, nothing else.
+	code, _, h := bea.post("/numero/"+group+"/elimina", url.Values{"confirm": {"1"}})
+	if code != http.StatusSeeOther || h.Get("Location") != "/" {
+		t.Fatalf("delete: %d %s", code, h.Get("Location"))
+	}
+	if got := rows(group); !slices.Equal(got, make([]int, len(got))) {
+		t.Errorf("rows left of the deleted issue: %v", got)
+	}
+	if got := rows(other); !slices.Equal(got, otherRows) {
+		t.Errorf("another issue changed: %v, was %v", got, otherRows)
+	}
+	if treeHash(t, a.albums) != albums {
+		t.Error("the album folder changed")
+	}
+	if _, err := os.Stat(pdf); err != nil {
+		t.Errorf("the exported PDF is gone: %v", err)
+	}
+	if _, list := anna.get("/"); strings.Contains(list, "Numero 1") || !strings.Contains(list, "Resta") {
+		t.Errorf("the list after the delete:\n%s", list)
+	}
+	// Who had the desk open finds «not found» at the next call, and the same for the other pages.
+	for _, p := range []string{"/api/numero/" + group, "/numero/" + group + "/foto", "/api/numero/" + group + "/esporta/file/Numero.pdf"} {
+		if code, _ := anna.get(p); code != http.StatusNotFound {
+			t.Errorf("%s after the delete: %d", p, code)
+		}
+	}
+	if code, _, _ := anna.post("/numero/"+group+"/elimina", url.Values{"confirm": {"1"}}); code != http.StatusNotFound {
+		t.Errorf("deleting twice: %d", code)
+	}
+
+	// The maker deletes the personal one.
+	if code, _, _ := anna.post("/numero/"+mine+"/elimina", url.Values{"confirm": {"1"}}); code != http.StatusSeeOther {
+		t.Errorf("Anna deletes her personal issue: %d", code)
+	}
+	if got := rows(mine); !slices.Equal(got, make([]int, len(got))) {
+		t.Errorf("rows left of the personal issue: %v", got)
+	}
+	// It was the newest: a new issue does not take its id, so a page left open on it keeps getting «not found».
+	if again := anna.newIssue("Nuovo", "8", "group", alb); again == mine || again == group {
+		t.Errorf("the new issue took the id %s of a deleted one", again)
+	}
+	if code, _ := anna.get("/api/numero/" + mine); code != http.StatusNotFound {
+		t.Errorf("the deleted issue after a new one: %d", code)
+	}
+}

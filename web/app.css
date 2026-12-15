@@ -26,7 +26,7 @@ a { color: inherit; text-decoration: none; }
 svg { width: 18px; height: 18px; flex: none; }
 ::selection { background: var(--giallo); color: var(--inchiostro); }
 :focus-visible { outline: 3px solid var(--inchiostro); outline-offset: 2px; }
-.vh { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.vh { position: absolute; opacity: 0; width: 1px; height: 1px; overflow: hidden; }
 label:has(> .vh:focus-visible) { outline: 3px solid var(--inchiostro); outline-offset: 2px; }
 .phone { display: none; margin: 0; padding: 10px 20px; background: var(--avviso-velo); color: var(--avviso-testo); font-size: 14px; }
 
@@ -87,7 +87,7 @@ legend.lbl { margin-bottom: 8px; }
 .pg.photo .t { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
 .i-meta { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; min-width: 0; }
 .i-name { font-weight: 500; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.i-meta .btn { align-self: flex-start; margin-top: auto; }
+.i-meta .acts { margin-top: auto; flex-wrap: wrap; gap: 8px; }
 .add { width: 220px; min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
   border: 1.5px dashed var(--linea-forte); border-radius: var(--scheda-angolo); color: var(--grigio-caldo); font-weight: 500; }
 .add:hover { background: var(--velo); }
