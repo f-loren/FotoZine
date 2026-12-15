@@ -62,8 +62,8 @@
 - **Scorciatoie dichiarate** (commenti `shortcut:` nel codice): niente Annulla per il tavolo; un autore a mano non si cambia più (se serve, va chiesto a chi tiene il server); un nome di file con spazio come «DSC 0012.jpg» si legge come autore; salvare un autore ricarica la pagina (perde la posizione); niente conteggio «N persone ci lavorano ora»; album e pagine di un numero non si cambiano dopo la creazione («Tutto si può cambiare anche dopo» arriva con le impostazioni del numero); «Sta in N pagine» conta gli oggetti foto.
 - **Non rivisto / limiti noti:** `exif.go` e `meta.go` (thread esporta) leggono le stesse cose: dopo l'unione della PR di quel thread va tenuto uno solo; `album.go` e `exif.go` possono dare conflitti di unione con quel ramo. Peso di una foto: oltre 300 milioni di pixel è rifiutata.
 - Prossimo passo: la scrivania (passo 3) usa `s.who`, `s.issueFor` e `albums`.
-## Consegna 2026-12-14 (thread «Codice: scrivania per una persona») · IN ATTESA DELL'«UNISCI»
-- Stato: ramo `claude/project-thread-0i91y3`, PR con la scrivania per una persona (passo 3 della SPEC, sezione 11). `go test .` completo verde (con Chromium: `FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`), `node --test` verde.
+## Consegna 2026-12-14 (thread «Codice: scrivania per una persona»)
+- Stato: PR 24 unita il 15/12 (ramo `claude/project-thread-0i91y3`): scrivania per una persona (passo 3 della SPEC, sezione 11). `go test .` completo verde (con Chromium: `FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`), `node --test` verde.
 - Nasce da: «Scrivere la specifica di FotoZine 0.1»
 - Checklist:
   - [x] Server `desk.go`: rotte `/numero/{id}/scrivania`, `/s/…` (file di `web/`), `/api/numero/{id}`, `/api/numero/{id}/gesto` (un gesto = una transazione: tutto o niente, 409 se un altro ha cambiato l'oggetto), `/api/numero/{id}/modello`, `/anteprima?f=…&n=2000|400`; sottocomando `fotozine desk -db -album -data -listen` (senza login: `who` fisso «Tu»). Contratto in testa a `desk.go`.
@@ -77,7 +77,7 @@
 - Non fatto, decisioni per Lorenzo: (1) testo bianco: la SPEC dice «nero o bianco» ma serve un campo colore in `store.go` e in `export.go`, di altri thread; (2) il Titolo a 30 pt ha peso 400 e non 500: SPEC e prova guidata dicono cose diverse, e Newsreader-30 è un'istanza a 400; (3) «quando» è cambiato un oggetto non si salva. Limiti noti: le due anteprime (400 e 2000 px) decodificano due volte l'originale; un testo scritto mentre cade la rete può andare perso (c'è l'avviso); solo Chromium provato, niente tocco.
 - Già verificato (non rileggere): comportamento di riferimento = `docs/prova-guidata/sorgenti/prova.js`; screenshot degli stati in `fotozine/scrivania/aspetto/` e della pagina viva in `fotozine/scrivania/pagina/` (cartella file del progetto).
 - Decisioni nuove: nessuna; scelte di Claude da confermare: clic sul tavolo mette la foto larga 88 mm (orizzontale) o 65 mm (verticale), il trascinamento 70 e 50; i gesti normali non mandano la versione (vale l'ultimo gesto, SPEC 7), solo l'Annulla.
-- Prossimo passo: «unisci» di Lorenzo, poi il passo 4 (lavoro dal vivo) in un thread nuovo.
+- Prossimo passo: il passo 4 (lavoro dal vivo) in un thread nuovo.
 
 ## Consegna 2026-12-14 (thread «Esportare i primi PDF di FotoZine») · IN CORSO
 - Stato: ramo `claude/project-thread-jxpafi`, PR 20 aperta con il primo codice (Go 1.26). Un numero scritto a mano nel database (`prova/numero.sql`, 16 pagine) diventa i due PDF; `go test .` lo verifica. La PR aspetta l'«unisci» di Lorenzo.
