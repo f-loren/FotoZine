@@ -22,7 +22,11 @@ function drawObject(o) {
   const el = document.createElement('div');
   el.className = 'obj ' + o.kind;
   mm(el, o.x, o.y, o.w, o.h);
-  if (o.kind === 'photo') {
+  if (o.kind === 'photo' && o.missing) {
+    // The file left the album folder: a placeholder with its name stands in (SPEC, section 4).
+    el.classList.add('missing');
+    el.textContent = o.label;
+  } else if (o.kind === 'photo') {
     const img = new Image();
     img.src = o.src;
     const c = coverPhoto(o);

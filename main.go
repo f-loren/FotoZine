@@ -1,6 +1,8 @@
-// FotoZine: group photo fanzines. This first slice turns an issue stored in
-// the database into the two PDFs: an A4 booklet to print at home and pages
-// with bleed for the copy shop.
+// FotoZine: group photo fanzines.
+//
+//	fotozine serve           the web app, configured by the FOTOZINE_* variables (see serve.go)
+//	fotozine desk ...        the desk alone, without login, for trying it out
+//	fotozine -issue 1 ...    turns an issue of the database into the two PDFs
 package main
 
 import (
@@ -12,6 +14,20 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "serve" {
+		if err := serve(); err != nil {
+			fmt.Fprintln(os.Stderr, "fotozine:", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "desk" {
+		if err := deskMain(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "fotozine:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	dbPath := flag.String("db", "fotozine.db", "SQLite database")
 	id := flag.Int64("issue", 1, "issue id")
 	album := flag.String("album", ".", "album folder (read only)")
@@ -35,8 +51,12 @@ func run(dbPath string, id int64, album, out, chrome string) error {
 	if err != nil {
 		return err
 	}
+	authors, err := loadAuthors(db)
+	if err != nil {
+		return err
+	}
 	start := time.Now()
-	e := &exporter{album: album, chrome: chrome}
+	e := &exporter{album: album, chrome: chrome, authors: authors}
 	home, shop, err := e.export(context.Background(), is, out, start)
 	if err != nil {
 		return err

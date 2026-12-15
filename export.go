@@ -6,6 +6,7 @@ import (
 	"embed"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	"image/jpeg"
@@ -20,6 +21,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
@@ -39,9 +41,10 @@ const (
 )
 
 type exporter struct {
-	album  string // album folder, read only
-	chrome string // Chromium binary
-	work   string // scratch folder of this export
+	album   string            // album folder, read only
+	chrome  string            // Chromium binary
+	authors map[string]string // authors chosen by hand, by photo file (decision 39)
+	work    string            // scratch folder of this export
 }
 
 // prepPhotos writes every photo used in the issue as a JPEG no larger than
@@ -52,6 +55,7 @@ type exporter struct {
 func (e *exporter) prepPhotos(is *issue) error {
 	need := map[string]float64{} // file -> widest printed photo, in mm
 	sizes := map[string][2]int{}
+	missing := map[string]bool{}
 	for _, sp := range is.Spreads {
 		for _, o := range sp {
 			if o.Kind != "photo" {
@@ -61,19 +65,16 @@ func (e *exporter) prepPhotos(is *issue) error {
 				return fmt.Errorf("photo %q is outside the album folder", o.File)
 			}
 			if _, ok := sizes[o.File]; !ok {
-				f, err := os.Open(filepath.Join(e.album, o.File))
-				if err != nil {
-					return err
-				}
-				cfg, _, err := image.DecodeConfig(f)
-				f.Close()
-				if err != nil {
+				w, h, err := photoSize(filepath.Join(e.album, o.File))
+				if errors.Is(err, fs.ErrNotExist) { // the file left the album: a placeholder takes its place
+					missing[o.File] = true
+				} else if err != nil {
 					return fmt.Errorf("%s: %w", o.File, err)
 				}
-				if orientation(filepath.Join(e.album, o.File)) >= 5 { // turned a quarter: width and height swap
-					cfg.Width, cfg.Height = cfg.Height, cfg.Width
-				}
-				sizes[o.File] = [2]int{cfg.Width, cfg.Height}
+				sizes[o.File] = [2]int{w, h}
+			}
+			if missing[o.File] {
+				continue
 			}
 			px := sizes[o.File]
 			coverW := float64(px[0]) * math.Max(o.W/float64(px[0]), o.H/float64(px[1]))
@@ -88,6 +89,9 @@ func (e *exporter) prepPhotos(is *issue) error {
 	sem := make(chan struct{}, runtime.NumCPU())
 	i := 0
 	for file, wMM := range need {
+		if missing[file] {
+			continue
+		}
 		name := fmt.Sprintf("photo-%d.jpg", i)
 		i++
 		wg.Add(1)
@@ -112,14 +116,42 @@ func (e *exporter) prepPhotos(is *issue) error {
 	for _, sp := range is.Spreads {
 		for i := range sp {
 			if o := &sp[i]; o.Kind == "photo" {
-				o.Src, o.PW, o.PH = out[o.File], sizes[o.File][0], sizes[o.File][1]
+				o.Src, o.PW, o.PH, o.Missing = out[o.File], sizes[o.File][0], sizes[o.File][1], missing[o.File]
+				if o.Missing {
+					o.Label = tr(is.Lang, "photo.missing") + "\n" + o.File
+				}
 			}
 		}
 	}
 	return nil
 }
 
+// photoSize is the size in pixels of a photo as it is meant to be seen
+// (turned upright), read from its header without decoding it.
+func photoSize(path string) (w, h int, err error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return 0, 0, err
+	}
+	cfg, _, err := image.DecodeConfig(f)
+	f.Close()
+	if err != nil {
+		return 0, 0, err
+	}
+	if orientation(path) >= 5 { // turned a quarter: width and height swap
+		cfg.Width, cfg.Height = cfg.Height, cfg.Width
+	}
+	return cfg.Width, cfg.Height, nil
+}
+
 func reducePhoto(src, dst string, widthMM float64) error {
+	return writeReduced(src, dst, int(math.Ceil(widthMM/25.4*printPPI)))
+}
+
+// writeReduced writes src upright as a JPEG no wider than maxW. It keeps the colour profile.
+// It turns the photo after reducing it: turning the full original first took seconds and
+// hundreds of MB for a portrait photo of a phone.
+func writeReduced(src, dst string, maxW int) error {
 	f, err := os.Open(src)
 	if err != nil {
 		return err
@@ -129,18 +161,25 @@ func reducePhoto(src, dst string, widthMM float64) error {
 	if err != nil {
 		return err
 	}
-	img = upright(img, orientation(src))
+	o := orientation(src)
 	b := img.Bounds()
-	w, h := b.Dx(), b.Dy()
-	if px := int(math.Ceil(widthMM / 25.4 * printPPI)); px < w {
-		w, h = px, int(math.Round(float64(h)*float64(px)/float64(w)))
+	w, h := b.Dx(), b.Dy() // upright
+	if o >= 5 {
+		w, h = h, w
+	}
+	if maxW < w {
+		w, h = maxW, max(1, int(math.Round(float64(h)*float64(maxW)/float64(w))))
+	}
+	sw, sh := w, h // the reduced size before turning
+	if o >= 5 {
+		sw, sh = h, w
 	}
 	// On white, so transparent parts of a PNG do not turn black in the JPEG.
-	out := image.NewRGBA(image.Rect(0, 0, w, h))
-	draw.Draw(out, out.Bounds(), image.White, image.Point{}, draw.Src)
-	draw.CatmullRom.Scale(out, out.Bounds(), img, b, draw.Over, nil)
+	small := image.NewRGBA(image.Rect(0, 0, sw, sh))
+	draw.Draw(small, small.Bounds(), image.White, image.Point{}, draw.Src)
+	draw.CatmullRom.Scale(small, small.Bounds(), img, b, draw.Over, nil)
 	var buf bytes.Buffer
-	if err := jpeg.Encode(&buf, out, &jpeg.Options{Quality: 92}); err != nil {
+	if err := jpeg.Encode(&buf, upright(small, o), &jpeg.Options{Quality: 92}); err != nil {
 		return err
 	}
 	icc, err := iccProfile(src)
@@ -259,54 +298,6 @@ func withICC(jpg, icc []byte) []byte {
 	return append(out, jpg[2:]...)
 }
 
-// orientation reads the EXIF orientation of a JPEG (1 = upright, 6 and 8 = a
-// quarter turn); 1 for other files or when there is none.
-// shortcut: only the APP1 segment right after SOI or APP0 is read, enough for cameras and phones.
-func orientation(path string) int {
-	f, err := os.Open(path)
-	if err != nil {
-		return 1
-	}
-	defer f.Close()
-	head := make([]byte, 64<<10)
-	n, _ := io.ReadFull(f, head)
-	head = head[:n]
-	if len(head) < 4 || head[0] != 0xFF || head[1] != 0xD8 {
-		return 1
-	}
-	for i := 2; i+4 <= len(head) && head[i] == 0xFF; {
-		size := int(binary.BigEndian.Uint16(head[i+2:]))
-		if size < 2 {
-			return 1
-		}
-		seg := head[i+4 : min(i+2+size, len(head))]
-		if head[i+1] == 0xE1 && len(seg) > 14 && string(seg[:6]) == "Exif\x00\x00" {
-			t := seg[6:]
-			var bo binary.ByteOrder = binary.BigEndian
-			if string(t[:2]) == "II" {
-				bo = binary.LittleEndian
-			}
-			ifd := int(bo.Uint32(t[4:]))
-			if ifd+2 > len(t) {
-				return 1
-			}
-			for k, e := 0, ifd+2; k < int(bo.Uint16(t[ifd:])) && e+12 <= len(t); k, e = k+1, e+12 {
-				if bo.Uint16(t[e:]) == 0x0112 {
-					if v := int(bo.Uint16(t[e+8:])); v >= 1 && v <= 8 {
-						return v
-					}
-				}
-			}
-			return 1
-		}
-		if head[i+1] == 0xDA { // image data: no EXIF before it
-			return 1
-		}
-		i += 2 + size
-	}
-	return 1
-}
-
 // upright applies an EXIF orientation. shortcut: mirrored values (2, 4, 5, 7)
 // are only turned, not mirrored; they practically never come from cameras.
 func upright(img image.Image, o int) image.Image {
@@ -342,10 +333,53 @@ func freePath(path string) string {
 	ext := filepath.Ext(path)
 	base := strings.TrimSuffix(path, ext)
 	for i := 2; ; i++ {
-		if _, err := os.Stat(path); os.IsNotExist(err) {
-			return path
+		if _, err := os.Stat(path); err != nil {
+			return path // free, or not readable for another reason: the caller meets that error when it writes, instead of looping here
 		}
 		path = fmt.Sprintf("%s (%d)%s", base, i, ext)
+	}
+}
+
+// publish puts a finished PDF into outDir under the first free name, and
+// returns the name it took. The PDF is copied under a hidden name first, so a
+// half-written file never shows in the folder, then linked to its final name:
+// the link fails if the name is taken, so two exports at the same minute can
+// not replace each other or an earlier one.
+func publish(src, dst string) (string, error) {
+	in, err := os.Open(src)
+	if err != nil {
+		return "", err
+	}
+	defer in.Close()
+	tmp, err := os.CreateTemp(filepath.Dir(dst), ".fotozine-*.tmp")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := io.Copy(tmp, in); err != nil {
+		tmp.Close()
+		return "", err
+	}
+	if err := tmp.Close(); err != nil {
+		return "", err
+	}
+	if err := os.Chmod(tmp.Name(), 0o644); err != nil { // CreateTemp makes it private to the owner; a PDF in the shared folder is not
+		return "", err
+	}
+	for {
+		path := freePath(dst)
+		err := os.Link(tmp.Name(), path)
+		if err == nil {
+			return path, nil
+		}
+		if errors.Is(err, fs.ErrExist) {
+			continue // taken a moment ago: look for the next free name
+		}
+		// shortcut: a folder without hard links gets a rename, which could replace a file made between the check and the rename; exports are made one at a time, so only another program writing there could do it.
+		if _, serr := os.Stat(path); serr == nil {
+			continue
+		}
+		return path, os.Rename(tmp.Name(), path)
 	}
 }
 
@@ -397,6 +431,13 @@ func (e *exporter) render(ctx context.Context, is *issue, sheets [][]int, w, h, 
 
 // export writes the two PDFs of an issue into outDir and returns their paths.
 func (e *exporter) export(ctx context.Context, is *issue, outDir string, now time.Time) (home, shop string, err error) {
+	return e.exportKinds(ctx, is, outDir, now, true, true)
+}
+
+// exportKinds writes the PDF at home, the one for the copy shop, or both.
+// Each is made in a scratch folder and then put into outDir without
+// replacing a file that is already there; a kind not asked for gives "".
+func (e *exporter) exportKinds(ctx context.Context, is *issue, outDir string, now time.Time, wantHome, wantShop bool) (home, shop string, err error) {
 	e.work, err = os.MkdirTemp("", "fotozine-export-")
 	if err != nil {
 		return "", "", err
@@ -406,41 +447,66 @@ func (e *exporter) export(ctx context.Context, is *issue, outDir string, now tim
 	if err := os.CopyFS(e.work, web); err != nil {
 		return "", "", err
 	}
+	if err := os.MkdirAll(outDir, 0o755); err != nil {
+		return "", "", err
+	}
 	if err := e.prepPhotos(is); err != nil {
 		return "", "", err
 	}
+	writeColophons(is, e.album, e.authors)
 
 	stamp := now.Format("2006-01-02 15.04")
-	name := strings.NewReplacer("/", "-", "\\", "-").Replace(is.Name) // the name is free text
-	home = freePath(filepath.Join(outDir, fmt.Sprintf("%s – a casa – %s.pdf", name, stamp)))
-	shop = freePath(filepath.Join(outDir, fmt.Sprintf("%s – copisteria – %s.pdf", name, stamp)))
-
-	// At home: A4 landscape faces with two final-size pages each, in booklet order.
-	// Imposed here and not with pdfcpu's booklet, which turns the pages a
-	// quarter or half turn and needs another duplex setting.
-	if err := e.render(ctx, is, bookletOrder(is.Pages), 297, 210, 0, 0, home); err != nil {
-		return "", "", err
+	name := cutBytes(cleanName(strings.NewReplacer("/", "-", "\\", "-").Replace(is.Name)), 120) // the name is free text; a file name is at most 255 bytes
+	target := func(kind string) string {
+		return filepath.Join(outDir, fmt.Sprintf("%s – %s – %s.pdf", name, tr(is.Lang, fmt.Sprintf("file.%s", kind)), stamp))
 	}
 
-	// Copy shop: pages in order with bleed and crop marks, plus TrimBox and
-	// BleedBox so the shop's software knows where to cut.
-	raw := filepath.Join(e.work, "shop-pages.pdf")
-	inOrder := make([][]int, is.Pages)
-	for p := range inOrder {
-		inOrder[p] = []int{p + 1}
+	if wantHome {
+		// At home: A4 landscape faces with two final-size pages each, in booklet order.
+		// Imposed here and not with pdfcpu's booklet, which turns the pages a
+		// quarter or half turn and needs another duplex setting.
+		pdf := filepath.Join(e.work, "home.pdf")
+		if err := e.render(ctx, is, bookletOrder(is.Pages), 297, 210, 0, 0, pdf); err != nil {
+			return "", "", err
+		}
+		if home, err = publish(pdf, target("home")); err != nil {
+			return "", "", err
+		}
 	}
-	t, b := slugMM+bleedMM, slugMM
-	W, H := pageW+2*t, pageH+2*t
-	if err := e.render(ctx, is, inOrder, W, H, bleedMM, slugMM, raw); err != nil {
-		return "", "", err
-	}
-	pt := func(mm float64) float64 { return mm / 25.4 * 72 }
-	box := func(m float64) *types.Rectangle {
-		return types.NewRectangle(pt(m), pt(m), pt(W-m), pt(H-m))
-	}
-	pb := &model.PageBoundaries{Trim: &model.Box{Rect: box(t)}, Bleed: &model.Box{Rect: box(b)}}
-	if err := api.AddBoxesFile(ctx, raw, shop, nil, pb, nil); err != nil {
-		return "", "", fmt.Errorf("boxes: %w", err)
+	if wantShop {
+		// Copy shop: pages in order with bleed and crop marks, plus TrimBox and
+		// BleedBox so the shop's software knows where to cut.
+		raw := filepath.Join(e.work, "shop-pages.pdf")
+		inOrder := make([][]int, is.Pages)
+		for p := range inOrder {
+			inOrder[p] = []int{p + 1}
+		}
+		t, b := slugMM+bleedMM, slugMM
+		W, H := pageW+2*t, pageH+2*t
+		if err := e.render(ctx, is, inOrder, W, H, bleedMM, slugMM, raw); err != nil {
+			return home, "", err
+		}
+		pt := func(mm float64) float64 { return mm / 25.4 * 72 }
+		box := func(m float64) *types.Rectangle {
+			return types.NewRectangle(pt(m), pt(m), pt(W-m), pt(H-m))
+		}
+		pb := &model.PageBoundaries{Trim: &model.Box{Rect: box(t)}, Bleed: &model.Box{Rect: box(b)}}
+		pdf := filepath.Join(e.work, "shop.pdf")
+		if err := api.AddBoxesFile(ctx, raw, pdf, nil, pb, nil); err != nil {
+			return home, "", fmt.Errorf("boxes: %w", err)
+		}
+		if shop, err = publish(pdf, target("shop")); err != nil {
+			return home, "", err
+		}
 	}
 	return home, shop, nil
+}
+
+// cutBytes shortens s to at most n bytes without cutting a character in half.
+func cutBytes(s string, n int) string {
+	for len(s) > n {
+		_, size := utf8.DecodeLastRuneInString(s)
+		s = s[:len(s)-size]
+	}
+	return s
 }
