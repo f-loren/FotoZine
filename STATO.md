@@ -90,7 +90,7 @@
 - Decisioni nuove: nessuna; scelte di Claude da confermare: clic sul tavolo mette la foto larga 88 mm (orizzontale) o 65 mm (verticale), il trascinamento 70 e 50; i gesti normali non mandano la versione (vale l'ultimo gesto, SPEC 7), solo l'Annulla.
 - Prossimo passo: il passo 4 (lavoro dal vivo) in un thread nuovo.
 
-## Consegna 2026-12-14 (thread «Esportare i primi PDF di FotoZine») · IN CORSO
+## Consegna 2026-12-14 (thread «Esportare i primi PDF di FotoZine») · CHIUSA
 - Stato: ramo `claude/project-thread-jxpafi`, PR 20 aperta con il primo codice (Go 1.26). Un numero scritto a mano nel database (`prova/numero.sql`, 16 pagine) diventa i due PDF; `go test .` lo verifica. La PR aspetta l'«unisci» di Lorenzo.
 - Nasce da: «Scrivere la specifica di FotoZine 0.1»
 - Checklist:
