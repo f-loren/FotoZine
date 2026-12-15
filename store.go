@@ -65,7 +65,8 @@ CREATE TABLE IF NOT EXISTS object (
   fy REAL NOT NULL DEFAULT 0.5,
   body TEXT,                         -- text; colophon: the free line (the rest is written by FotoZine)
   font TEXT CHECK (font IN ('serif', 'sans')),
-  size REAL CHECK (size IN (9, 11, 30)),
+  size REAL CHECK (size BETWEEN 7 AND 120),  -- pt; 7 is the least that reads when printed (decision 45)
+  color TEXT CHECK (color IN ('black', 'white')),
   version INTEGER NOT NULL DEFAULT 1,
   "by"    TEXT NOT NULL DEFAULT '',    -- name of who changed it last
   auto    INTEGER NOT NULL DEFAULT 0   -- 1: put there by FotoZine (cover title, colophon); a model leaves it
@@ -93,6 +94,7 @@ type object struct {
 	Body      string  `json:"body,omitempty"`
 	Font      string  `json:"font,omitempty"`
 	Size      float64 `json:"size,omitempty"`
+	Color     string  `json:"color,omitempty"`
 	Src       string  `json:"src,omitempty"`     // filled by the export: the reduced photo
 	Missing   bool    `json:"missing,omitempty"` // the file is not in the album folder any more
 	Label     string  `json:"label,omitempty"`   // what the placeholder of a missing photo says
@@ -131,7 +133,7 @@ func loadIssue(db *sql.DB, id int64) (*issue, error) {
 	is.Spreads = make([][]object, is.Pages/2)
 	rows, err := db.Query(`
 		SELECT s.pos, o.id, o.kind, o.x, o.y, o.w, o.h, coalesce(o.file, ''), o.fx, o.fy,
-		       coalesce(o.body, ''), coalesce(o.font, 'serif'), coalesce(o.size, 11)
+		       coalesce(o.body, ''), coalesce(o.font, 'serif'), coalesce(o.size, 11), coalesce(o.color, 'black')
 		FROM object o JOIN spread s ON s.id = o.spread_id
 		WHERE s.issue_id = ? ORDER BY s.pos, o.z, o.id`, id)
 	if err != nil {
@@ -140,7 +142,7 @@ func loadIssue(db *sql.DB, id int64) (*issue, error) {
 	defer rows.Close()
 	for rows.Next() {
 		var o object
-		if err := rows.Scan(&o.spreadPos, &o.ID, &o.Kind, &o.X, &o.Y, &o.W, &o.H, &o.File, &o.FX, &o.FY, &o.Body, &o.Font, &o.Size); err != nil {
+		if err := rows.Scan(&o.spreadPos, &o.ID, &o.Kind, &o.X, &o.Y, &o.W, &o.H, &o.File, &o.FX, &o.FY, &o.Body, &o.Font, &o.Size, &o.Color); err != nil {
 			return nil, err
 		}
 		if o.spreadPos < 0 || o.spreadPos >= len(is.Spreads) {

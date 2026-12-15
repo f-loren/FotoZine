@@ -246,8 +246,9 @@ func TestDeskValidation(t *testing.T) {
 	P := func(f func(J)) J { o := photo("verticale.jpg", 1, 10, 10, 50, 70); f(o); return o }
 	T := func(f func(J)) J { o := text(1, "x", 11); f(o); return o }
 	for name, o := range map[string]J{
-		"size 10":         T(func(o J) { o["size"] = 10 }),
-		"size 7":          T(func(o J) { o["size"] = 7 }),
+		"size 6.9":        T(func(o J) { o["size"] = 6.9 }),
+		"size 121":        T(func(o J) { o["size"] = 121 }),
+		"colour":          T(func(o J) { o["color"] = "red" }),
 		"font":            T(func(o J) { o["font"] = "mono" }),
 		"body 5001":       T(func(o J) { o["body"] = strings.Repeat("a", 5001) }),
 		"kind":            P(func(o J) { o["kind"] = "colophon" }),
@@ -288,6 +289,14 @@ func TestDeskValidation(t *testing.T) {
 		if code, _ := e.gesto("Tu", put(bad, J{"restore": true})); code != 400 {
 			t.Errorf("restore z %v: %d", z, code)
 		}
+	}
+	// Free sizes from 7 to 120 pt and the two colours (decision 45); a text is black unless said otherwise.
+	r0 := e.ok("Tu", put(T(func(o J) { o["size"] = 7 })), put(T(func(o J) { o["size"], o["color"] = 120, "white" })), put(T(func(o J) { o["size"] = 12.5 })))
+	if after(r0, 0)["color"] != "black" || after(r0, 1)["color"] != "white" || after(r0, 1)["size"] != 120.0 || after(r0, 2)["size"] != 12.5 {
+		t.Fatal(after(r0, 0), after(r0, 1), after(r0, 2))
+	}
+	if r1 := e.ok("Tu", put(J{"id": after(r0, 0)["id"], "color": "white"})); after(r1, 0)["color"] != "white" || after(r1, 0)["size"] != 7.0 {
+		t.Fatal(after(r1, 0))
 	}
 	// A text is as tall as its words (up to 2000 mm), a photo frame is not; z at the limit is fine.
 	e.ok("Tu", put(T(func(o J) { o["h"] = 2000 })), put(P(func(o J) { o["z"] = 1000000 })))

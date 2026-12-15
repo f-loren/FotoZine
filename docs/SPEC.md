@@ -9,7 +9,7 @@ Altri documenti che questa specifica dà per letti: `docs/PERCORSO.md` (passi e 
 - **Chi la usa.** I membri di un gruppo fotografico, sul server del gruppo, con il login del club (4). Una installazione serve un gruppo solo (proposta).
 - **Carico.** 5-10 persone, pochi numeri all'anno, 8-24 pagine e 12-40 foto per numero, al massimo 3-4 persone insieme sullo stesso numero. Le uniche cose pesanti sono le anteprime degli originali (una volta per foto) e il PDF finale.
 - **Dove.** Un computer con un browser recente. Le schermate sono disegnate a 1280 × 800 (`DESIGN.md`, Layout); la scrivania si adatta alla finestra fino a 1100 × 650 px, e sotto un avviso chiede una finestra più grande (proposta). Il telefono no: da lì FotoZine dice di aprirla dal computer (41).
-- **Fuori dalla 0.1.** Ciò che la Destinazione di INTENZIONI mette nella 0.2, nella 0.3 e «più avanti», e il Fuori perimetro (34). In più, proposte: riordinare le doppie pagine trascinandole; condividere un numero personale con una persona sola (nella 0.1 lo si passa al gruppo intero); ingrandire una foto dentro la sua cornice; comandi per portare un oggetto sopra o sotto un altro; misure del testo diverse dalle tre pronte; cancellare dall'app un numero del gruppo.
+- **Fuori dalla 0.1.** Ciò che la Destinazione di INTENZIONI mette nella 0.2, nella 0.3 e «più avanti», e il Fuori perimetro (34). In più, proposte: riordinare le doppie pagine trascinandole; condividere un numero personale con una persona sola (nella 0.1 lo si passa al gruppo intero); ingrandire una foto dentro la sua cornice; comandi per portare un oggetto sopra o sotto un altro; cancellare dall'app un numero del gruppo.
 
 ## 2. Flusso
 
@@ -76,7 +76,7 @@ La disposizione è quella della prova guidata (33), con le misure di `DESIGN.md`
 Ci sono tre tipi di oggetti. Posizione e misure sono in millimetri, a partire dall'angolo in alto a sinistra della doppia pagina. Un oggetto può stare a cavallo della piega e arrivare fino al bordo dell'abbondanza.
 
 - **Foto.** Una cornice (x, y, larghezza, altezza) e il punto della foto che sta al centro della cornice. La foto riempie sempre la cornice alla misura più piccola che la copre tutta: non si deforma mai e, se la cornice ha proporzioni diverse, si ritaglia (29, Fuori perimetro). Con un doppio clic si sposta la foto dentro la cornice. «Porta al vivo» allarga la cornice fino all'abbondanza della sua pagina; «Rimetti la foto intera» riporta la cornice alle proporzioni della foto.
-- **Testo.** x, y, larghezza (l'altezza segue il testo), carattere, misura e il testo stesso (sezione 6).
+- **Testo.** x, y, larghezza (l'altezza segue il testo), carattere, misura, colore e il testo stesso (sezione 6).
 - **Colophon.** Un testo che FotoZine scrive da sola (sezione 6).
 
 L'ultimo oggetto messo sta sopra gli altri.
@@ -124,8 +124,8 @@ Un modello sostituisce ciò che c'è sulla doppia, tranne i testi messi da FotoZ
 ## 6. I testi
 
 - **Caratteri.** Due: Newsreader, con grazie, e Instrument Sans, senza grazie (prova guidata, 27). Tutti e due hanno la licenza OFL: i file stanno nel repository e si incorporano nel PDF.
-- **Aspetto del testo.** Nero o bianco, per poter scrivere sopra una foto scura; allineato a sinistra; interlinea 1,3 volte la misura; Titolo con peso 500, gli altri 400, come nella prova guidata (proposta).
-- **Misure.** Didascalia 9 pt, Testo 11 pt, Titolo 30 pt (prova guidata, 33). Nella 0.1 non ci sono misure libere, così nessun testo scende sotto i 7 punti, che stampati non si leggono (proposta).
+- **Aspetto del testo.** Nero o bianco, per poter scrivere sopra una foto scura; allineato a sinistra; interlinea 1,3 volte la misura. Da 20 pt in su il testo è un titolo e ha peso 500, sotto i 20 pt 400: il peso non si sceglie (45).
+- **Misure.** Tre misure pronte, Didascalia 9 pt, Testo 11 pt e Titolo 30 pt (prova guidata, 33), e un campo per scrivere qualsiasi misura da 7 a 120 pt: sotto i 7 punti stampati non si leggono (45).
 - **Dove.** Ovunque sulla pagina; si aggancia come le foto (27). Si scrive con un doppio clic, direttamente sulla pagina.
 - **Testi messi da FotoZine.** Alla creazione: il nome del numero come titolo in copertina, il colophon sulla pagina n−1. Si spostano e si cambiano come gli altri.
 - **Colophon.** «Foto di» e gli autori delle foto usate nelle pagine, ognuno una volta, in ordine alfabetico; gli album con mese e anno; una riga libera. Si aggiorna da solo quando cambiano le foto. È scritto nella lingua di chi ha creato il numero (proposta).
@@ -186,7 +186,7 @@ Un modello sostituisce ciò che c'è sulla doppia, tranne i testi messi da FotoZ
 - **foto del tavolo:** numero, percorso del file nella cartella.
 - **autore scelto a mano:** per file, valido in tutti i numeri.
 - **doppia:** numero, posizione, «Finita».
-- **oggetto:** doppia, tipo, x, y, larghezza, altezza in mm, ordine; per una foto il file e il punto al centro, per un testo testo, carattere e misura; versione, chi l'ha cambiato per ultimo e quando.
+- **oggetto:** doppia, tipo, x, y, larghezza, altezza in mm, ordine; per una foto il file e il punto al centro, per un testo testo, carattere, misura e colore; versione, chi l'ha cambiato per ultimo e quando.
 - **anteprime:** per file (percorso, dimensione, data) i pixel veri, l'anteprima e la miniatura.
 
 ### Installazione
@@ -217,7 +217,7 @@ Ogni criterio è un'azione e ciò che si deve vedere.
 6. Allargando una cornice solo in larghezza, un cerchio fotografato resta un cerchio, sulla pagina e nel PDF.
 7. Il bordo sinistro di una foto portato a meno di 6 pixel dal margine sicuro della pagina destra si aggancia, compare la linea viola «agganciata al margine» e l'ispettore dice x = 158,0 mm (148 della piega più 10 di margine). Con una freccia x cambia di 1 mm, con ⇧ e una freccia di 10 mm.
 8. Il modello «Due foto» su una doppia, con 20 foto sul tavolo, mette le tre foto meno usate; ⌘Z riporta la doppia com'era.
-9. Un testo ha solo le misure 9, 11 e 30 pt e i due caratteri. Nel PDF il testo si seleziona e si copia.
+9. Un testo ha le tre misure pronte 9, 11 e 30 pt, un campo per la misura libera (12,5 pt va bene, 6 e 121 no), il colore nero o bianco e i due caratteri. Da 20 pt in su ha peso 500, sotto 400. Nel PDF il testo si seleziona e si copia e il testo bianco è bianco.
 10. Con foto di tre autori nelle pagine, il colophon li nomina tutti e tre, una volta. Tolta l'unica foto di uno, il suo nome sparisce dal colophon.
 11. Due persone sulla stessa doppia da due computer: quando la prima sposta una foto, sullo schermo della seconda la foto si sposta subito, senza un'attesa che si veda (il registro del server dice meno di un secondo fra gesto e invio); la seconda vede il cursore della prima con l'iniziale. ⌘Z della seconda annulla solo il gesto della seconda. Se la prima cambia una foto dopo la seconda, ⌘Z della seconda su quella foto non annulla e dice chi l'ha cambiata.
 12. Chiuso il browser a metà lavoro e riaperto, la doppia è com'era all'ultimo gesto.

@@ -95,7 +95,7 @@ function make(o) {
   return el;
 }
 // What decides how an object looks; a text's own height is not in it (the text decides that).
-const sig = (o) => JSON.stringify(isPhoto(o) ? [o.file, o.x, o.y, o.w, o.h, o.fx, o.fy, o.pw, o.missing] : [o.kind, o.x, o.y, o.w, o.body, o.font, o.size]);
+const sig = (o) => JSON.stringify(isPhoto(o) ? [o.file, o.x, o.y, o.w, o.h, o.fx, o.fy, o.pw, o.missing] : [o.kind, o.x, o.y, o.w, o.body, o.font, o.size, o.color]);
 // The text sets its own height: measure it on screen (the page is the only one that knows how it wraps).
 // shortcut: the measured height is kept locally and saved with the next change of the text, not on its own.
 function fit(o, el) {
@@ -217,7 +217,7 @@ function drawTray() {
 }
 
 // ---- inspector ----
-const field = (f, label) => `<div class="fld"><label class="lbl" for="f-${f}">${esc(label)}</label><span class="unit"><input class="inp" id="f-${f}" data-field="${f}" inputmode="decimal" autocomplete="off"><em>${esc(t('insp.mm'))}</em></span></div>`;
+const field = (f, label, unit = t('insp.mm')) => `<div class="fld"><label class="lbl" for="f-${f}">${esc(label)}</label><span class="unit"><input class="inp" id="f-${f}" data-field="${f}" inputmode="decimal" autocomplete="off"><em>${esc(unit)}</em></span></div>`;
 const removeBtn = (ghost) => `<button class="btn${ghost ? ' ghost' : ''}" type="button" data-act="remove">${esc(t('insp.remove'))}</button>`;
 function inspHtml(mode, o) {
   if (mode === 'many') return `<h2 class="h3" id="i-h"></h2><p class="note">${esc(t('insp.manyHelp'))}</p><div class="acts col">${removeBtn()}</div>`;
@@ -225,6 +225,8 @@ function inspHtml(mode, o) {
     `<div class="dims">${field('x', t('insp.x'))}${field('y', t('insp.y'))}${field('w', t('insp.w'))}${field('h', t('insp.h'))}</div><div class="acts col"><button class="btn" type="button" data-act="bleed">${esc(t('insp.bleed'))}</button><button class="btn" type="button" data-act="whole">${esc(t('insp.whole'))}</button>${removeBtn(true)}</div>`}${mode === 'missing' ? `<div class="acts col">${removeBtn(true)}</div>` : ''}<p class="note small"><span class="fname" id="i-file"></span></p>`;
   if (mode === 'text') return `<h2 class="h3">${esc(t('insp.text'))}</h2><div class="dims three">${field('x', t('insp.x'))}${field('y', t('insp.y'))}${field('w', t('insp.w'))}</div><div class="fld"><span class="lbl">${esc(t('insp.font'))}</span><div class="pair"><button class="chip" type="button" data-act="font" data-font="serif">${esc(t('insp.fontSerif'))}</button><button class="chip" type="button" data-act="font" data-font="sans">${esc(t('insp.fontSans'))}</button></div></div>
 <div class="fld"><span class="lbl">${esc(t('insp.size'))}</span><div class="opts">${[9, 11, 30].map((n) => `<button class="chip" type="button" data-act="size" data-size="${n}"><span>${esc(t('insp.size' + n))}</span><span>${esc(t('insp.pt', n))}</span></button>`).join('')}</div></div>
+${field('size', t('insp.sizeFree', D.MIN_PT, D.MAX_PT), t('insp.ptUnit'))}
+<div class="fld"><span class="lbl">${esc(t('insp.color'))}</span><div class="pair"><button class="chip" type="button" data-act="color" data-color="black">${esc(t('insp.colorBlack'))}</button><button class="chip" type="button" data-act="color" data-color="white">${esc(t('insp.colorWhite'))}</button></div></div>
 <div class="fld"><label class="lbl" for="f-body">${esc(t('insp.body'))}</label><textarea id="f-body" data-field="body" rows="4" maxlength="5000"></textarea></div><div class="acts col">${removeBtn(true)}</div>`;
   if (mode === 'other') return `<h2 class="h3">${esc(t('insp.colophon'))}</h2><p class="note">${esc(t('insp.colophonHelp'))}</p>`;
   const keys = ['click', 'drag', 'arrows', 'undo', 'del'].map((n) => `<dt>${esc(t('keys.' + n, MOD, UNDO))}</dt><dd>${esc(t('keys.' + n + 'D', MOD, UNDO))}</dd>`).join('');
@@ -256,7 +258,9 @@ function drawInsp() {
   } else if (mode === 'text') {
     $$('[data-font]', box).forEach((b) => b.setAttribute('aria-pressed', b.dataset.font === o.font));
     $$('[data-size]', box).forEach((b) => b.setAttribute('aria-pressed', +b.dataset.size === o.size));
+    $$('[data-color]', box).forEach((b) => b.setAttribute('aria-pressed', b.dataset.color === (o.color || 'black')));
     ['x', 'y', 'w'].forEach((f) => set(`[data-field=${f}]`, D.fmt(o[f])));
+    set('#f-size', String(Math.round(o.size * 10) / 10).replace('.', ','));
     set('#f-body', o.body);
   }
 }
@@ -629,6 +633,7 @@ const ACT = {
   bleed: () => { const o = selObjs()[0]; Object.assign(o, D.bleedBox(o)); place(o); commit([o]); },
   whole: () => { const o = selObjs()[0]; Object.assign(o, D.wholeBox(o), { fx: 0.5, fy: 0.5 }); place(o); commit([o]); },
   size: (b) => { const o = selObjs()[0]; o.size = +b.dataset.size; drawObjects(); commit([o]); },
+  color: (b) => { const o = selObjs()[0]; o.color = b.dataset.color; drawObjects(); commit([o]); },
   font: (b) => { const o = selObjs()[0]; o.font = b.dataset.font; drawObjects(); commit([o]); },
   model: (b) => { const spread = S.pos; S.sel = []; save(() => ({ spread, model: b.dataset.model, lang: LANG }), { url: `/api/numero/${ID}/modello`, then: (_, e) => toast(t('toast.model'), S.pending > 1 ? null : e) }); },
   spread: (b) => openSpread(+b.dataset.spread),
@@ -655,20 +660,21 @@ $('#insp').addEventListener('change', (e) => {
   const f = e.target.dataset.field, o = selObjs()[0];
   if (!f || !o) return;
   if (f === 'body') { if (e.target.dataset.dirty) { delete e.target.dataset.dirty; commit([o]); } return; }
-  const v = D.parse(e.target.value), box = { x: o.x, y: o.y, w: o.w, h: o.h, [f]: v };
-  const bad = Number.isNaN(v) ? 'num' : D.checkBox(isText(o) ? { ...box, h: 10 } : box, o.kind); // a text's height is measured again by place()
+  const v = D.parse(e.target.value), pt = f === 'size', box = { x: o.x, y: o.y, w: o.w, h: o.h, [f]: v };
+  const bad = Number.isNaN(v) ? 'num' : pt ? (v < D.MIN_PT || v > D.MAX_PT ? 'pt' : '') : D.checkBox(isText(o) ? { ...box, h: 10 } : box, o.kind); // a text's height is measured again by place()
   clearErr(e.target);
   if (bad) {
     const m = document.createElement('span');
     m.className = 'err';
     m.id = 'err-' + f;
-    m.textContent = t({ num: 'insp.errNum', size: 'insp.errSize', out: 'insp.errOut' }[bad]);
+    m.textContent = t({ num: 'insp.errNum', size: 'insp.errSize', out: 'insp.errOut', pt: 'insp.errPt' }[bad]);
     e.target.closest('.fld').append(m);
     e.target.setAttribute('aria-invalid', 'true');
     e.target.setAttribute('aria-describedby', m.id);
     return;
   }
   if (v === o[f]) return drawInsp();
+  if (pt) { o.size = Math.round(v * 10) / 10; drawObjects(); return commit([o]); }
   Object.assign(o, box);
   S.moved = true;
   place(o);

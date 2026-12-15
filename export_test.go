@@ -319,6 +319,58 @@ func TestExport(t *testing.T) {
 	t.Logf("PDFs in %s", out)
 }
 
+// TestTextColour: a white text (decision 45) is drawn white in the PDF, a title at a free size is still selectable text.
+func TestTextColour(t *testing.T) {
+	chrome := findChrome(t)
+	var lum [2]float64 // the cover title in black, then in white
+	for i, colour := range []string{"black", "white"} {
+		dir := t.TempDir()
+		writePhotos(t, dir, false)
+		db := filepath.Join(dir, "fotozine.db")
+		seed(t, db, "prova/numero.sql")
+		d, _ := openDB(db)
+		if _, err := d.Exec(`UPDATE object SET size = 48, color = ? WHERE body = 'Numero di prova'`, colour); err != nil {
+			t.Fatal(err)
+		}
+		is, err := loadIssue(d, 1)
+		d.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, shop, err := (&exporter{album: dir, chrome: chrome}).export(context.Background(), is, dir, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if out, err := exec.Command("pdftotext", "-f", "1", "-l", "1", shop, "-").Output(); err == nil && !strings.Contains(string(out), "Numero di prova") {
+			t.Errorf("%s title is not selectable text: %q", colour, out)
+		}
+		// mean brightness of the strip where the title is (page 1 is the right page: x 10 to 138 mm, y 20 to 40 mm,
+		// plus the 10 mm of bleed and slug around the page), rendered once
+		base := filepath.Join(dir, "p")
+		if err := exec.Command("pdftoppm", "-r", "50", "-f", "1", "-l", "1", "-singlefile", "-png", shop, base).Run(); err != nil {
+			t.Skip("no pdftoppm")
+		}
+		f, _ := os.Open(base + ".png")
+		img, err := png.Decode(f)
+		f.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := 0.0
+		for y := 30.0; y < 50; y += 1 {
+			for x := 22.0; x < 148; x += 1 {
+				c := color.RGBAModel.Convert(img.At(int(x/25.4*50), int(y/25.4*50))).(color.RGBA)
+				lum[i] += float64(c.R) + float64(c.G) + float64(c.B)
+				n++
+			}
+		}
+		lum[i] /= n
+	}
+	if lum[1] <= lum[0]+1 {
+		t.Errorf("white title is not lighter than the black one: black %.1f, white %.1f", lum[0], lum[1])
+	}
+}
+
 // TestTiming is the second test of the first slice: 24 pages, 40 photos from a
 // 24-megapixel camera plus a 105 MB 16-bit scan. Run with FOTOZINE_TIMING=1.
 func TestTiming(t *testing.T) {

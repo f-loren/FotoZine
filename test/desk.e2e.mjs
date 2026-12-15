@@ -203,23 +203,38 @@ T('8: il modello «Due foto» con 20 foto sul tavolo mette le tre meno usate, �
   }, { issue: 4 });
 });
 
-T('9: il testo ha solo 9, 11 e 30 pt e due caratteri; si scrive sulla pagina, con a capo ed emoji', () => withPage(async (p) => {
+T('9: il testo ha tre misure pronte e la misura libera da 7 a 120 pt, nero o bianco, titolo a peso 500, due caratteri; si scrive sulla pagina, con a capo ed emoji', () => withPage(async (p) => {
   await clear(6);
   await openSpread(p, 6); await reopen(p); // the page was opened before the spread was emptied
   await p.click('[data-act=add-text]');
   await p.waitForSelector('[data-field=body]');
   assert.deepEqual(await p.locator('[data-size]').evaluateAll((l) => l.map((e) => +e.dataset.size)), [9, 11, 30]);
   assert.deepEqual(await p.locator('[data-font]').evaluateAll((l) => l.map((e) => e.dataset.font)), ['serif', 'sans']);
-  assert.equal(await p.locator('#insp input[type=range], #insp input[data-field=size]').count(), 0);
+  assert.equal(await p.locator('#insp input[data-field=size]').count(), 1);
   assert.equal(await p.locator('.selbox i').count(), 2); // a text has only its two sides
   await p.click('[data-size="30"]');
   assert.equal(await p.locator('#objects .obj.text').evaluate((e) => getComputedStyle(e).fontSize), '40px'); // 30 pt
-  assert.ok(await p.locator('#objects .obj.text.s30').count());
+  const look = () => p.locator('#objects .obj.text').evaluate((e) => { const c = getComputedStyle(e); return [parseFloat(c.fontSize).toFixed(2) + 'px', c.fontWeight, c.color]; });
+  assert.deepEqual(await look(), ['40.00px', '500', 'rgb(29, 29, 31)']); // the title: weight 500
+  await setField(p, 'size', 12.5); await saved(p);
+  assert.deepEqual(await look(), ['16.67px', '400', 'rgb(29, 29, 31)']); // free size, not a title: weight 400
+  assert.equal((await onSpread(6))[0].size, 12.5);
+  await setField(p, 'size', 6); // under 7 pt: refused, the text stays
+  assert.ok(await p.locator('#insp .err').count());
+  assert.equal((await look())[0], '16.67px');
+  await setField(p, 'size', 20); await saved(p);
+  assert.equal((await look())[1], '500'); // from 20 pt it is a title
+  await setField(p, 'size', 121);
+  assert.ok(await p.locator('#insp .err').count());
+  await p.click('[data-size="30"]'); await saved(p);
+  await p.click('[data-color=white]'); await saved(p);
+  assert.equal((await look())[2], 'rgb(255, 255, 255)');
+  assert.equal((await onSpread(6))[0].color, 'white');
   await p.click('[data-font=sans]'); await saved(p);
   let o = (await onSpread(6))[0];
   assert.deepEqual([o.size, o.font], [30, 'sans']);
-  // a size that is not on the list is refused by the server as well
-  const bad = await api('POST', '/api/numero/1/gesto', { ops: [{ op: 'put', obj: { id: o.id, size: 10 } }] });
+  // a size under 7 pt is refused by the server as well
+  const bad = await api('POST', '/api/numero/1/gesto', { ops: [{ op: 'put', obj: { id: o.id, size: 6 } }] });
   assert.equal(bad.status, 400);
   // written on the page: the gesture counts when leaving the text
   const before = p.gestures;
@@ -969,7 +984,7 @@ T('i suggerimenti: «Spostala…» solo con una foto scelta; i tasti secondo la 
   await clear(5);
   await p.click('[data-act=add-text]');
   await p.waitForSelector('[data-field=body]');
-  assert.deepEqual(await p.locator('#insp [data-field]:not([data-field=body])').evaluateAll((l) => l.map((e) => e.dataset.field)), ['x', 'y', 'w']);
+  assert.deepEqual(await p.locator('#insp [data-field]:not([data-field=body])').evaluateAll((l) => l.map((e) => e.dataset.field)), ['x', 'y', 'w', 'size']);
   for (const [f, v] of [['x', 50], ['y', 60], ['w', 80]]) await setField(p, f, v);
   await saved(p);
   const o = (await only())[0];
