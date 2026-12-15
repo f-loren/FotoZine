@@ -45,9 +45,6 @@ func newDesk(t *testing.T, seedFile string) *deskEnv {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { e.db.Close() })
-	if err := deskSchema(e.db); err != nil {
-		t.Fatal(err)
-	}
 	if seedFile == "" {
 		e.sql(`INSERT INTO issue (id, name, pages) VALUES (1, 'Prova', 16)`)
 	}
@@ -141,36 +138,6 @@ func put(o J, extra ...J) J {
 		}
 	}
 	return op
-}
-
-func TestDeskSchemaTwice(t *testing.T) {
-	db, err := openDB(filepath.Join(t.TempDir(), "old.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	for _, q := range []string{
-		`INSERT INTO issue (id, name, pages) VALUES (1, 'Vecchio', 8)`,
-		`INSERT INTO spread (issue_id, pos) VALUES (1, 0)`,
-		`INSERT INTO object (spread_id, kind, x, y, w, h, body, font, size) VALUES (1, 'text', 1, 1, 10, 10, 'ciao', 'sans', 9)`,
-	} {
-		if _, err := db.Exec(q); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for i := 0; i < 2; i++ {
-		if err := deskSchema(db); err != nil {
-			t.Fatalf("run %d: %v", i, err)
-		}
-	}
-	var by string
-	var auto int
-	if err := db.QueryRow(`SELECT "by", auto FROM object`).Scan(&by, &auto); err != nil || by != "" || auto != 0 {
-		t.Fatal(by, auto, err)
-	}
-	if _, err := db.Exec(`INSERT INTO tray (issue_id, file, added) VALUES (1, 'a.jpg', 1)`); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func TestDeskGestures(t *testing.T) {
@@ -606,8 +573,6 @@ func TestDeskRoutes(t *testing.T) {
 
 func TestDeskChangedAt(t *testing.T) {
 	e := newDesk(t, "")
-	e.ok("Tu", J{"op": "finished", "spread": 1, "value": true}) // no changed_at column yet: no error
-	e.sql(`ALTER TABLE issue ADD COLUMN changed_at INTEGER`)
 	e.ok("Tu", put(text(1, "x", 9)))
 	if e.n(`SELECT coalesce(changed_at, 0) > 1000 FROM issue`) != 1 {
 		t.Fatal("changed_at not set")
@@ -779,5 +744,45 @@ func TestDeskPreviewSemaphore(t *testing.T) {
 	wg.Wait()
 	if m := int(most.Load()); m < 1 || m > runtime.NumCPU() {
 		t.Fatalf("%d reductions at once with %d processors", m, runtime.NumCPU())
+	}
+}
+
+// Criterion 2 on the desk: a personal issue does not exist for anybody but whoever made it.
+func TestDeskPersonalIssue(t *testing.T) {
+	e := newDesk(t, "")
+	e.sql(`INSERT INTO issue (id, name, pages, owner) VALUES (2, 'Mio', 8, 'Anna')`)
+	if code, _ := e.do("GET", "/api/numero/2", "Bruno", nil); code != 404 {
+		t.Fatal("Bruno sees Anna's issue:", code)
+	}
+	if code, _ := e.do("POST", "/api/numero/2/gesto", "Bruno", J{"ops": []J{{"op": "finished", "spread": 0, "value": true}}}); code != 404 {
+		t.Fatal("Bruno changes Anna's issue:", code)
+	}
+	if code, _ := e.do("GET", "/api/numero/2", "Anna", nil); code != 200 {
+		t.Fatal("Anna does not see her issue:", code)
+	}
+}
+
+// The colophon shows the text FotoZine writes, moves like a text, and keeps only its free line.
+func TestDeskColophon(t *testing.T) {
+	e := newDesk(t, "")
+	e.do("GET", "/api/numero/1", "Tu", nil) // makes the spreads
+	e.sql(`INSERT INTO object (spread_id, kind, x, y, w, h, body, font, size, auto)
+		VALUES ((SELECT id FROM spread WHERE issue_id = 1 AND pos = 7), 'colophon', 158, 20, 128, 60, 'Grazie', 'serif', 9, 1)`)
+	os.Mkdir(filepath.Join(e.album, "Uscita"), 0o755)
+	if b, err := os.ReadFile(filepath.Join(e.album, "verticale.jpg")); err != nil || os.WriteFile(filepath.Join(e.album, "Uscita", "Anna Rossi 1.jpg"), b, 0o644) != nil {
+		t.Fatal(err)
+	}
+	e.ok("Tu", put(photo("Uscita/Anna Rossi 1.jpg", 2, 10, 10, 50, 70)))
+	_, st := e.do("GET", "/api/numero/1", "Tu", nil)
+	col := st["spreads"].([]any)[7].(J)["objects"].([]any)[0].(J)
+	if b, _ := col["body"].(string); !strings.HasSuffix(b, "Grazie") || !strings.Contains(b, "Anna Rossi") {
+		t.Fatalf("colophon on the desk: %q", b)
+	}
+	e.ok("Tu", put(J{"id": col["id"], "x": 160.0}))
+	if e.n(`SELECT count(*) FROM object WHERE kind = 'colophon' AND body = 'Grazie' AND x = 160`) != 1 {
+		t.Fatal("moving the colophon changed its free line")
+	}
+	if code, _ := e.gesto("Tu", J{"op": "del", "id": col["id"]}); code != 400 {
+		t.Fatal("colophon deleted:", code)
 	}
 }

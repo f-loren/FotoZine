@@ -187,44 +187,6 @@ func (d *deskAPI) register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /anteprima", g(d.preview))
 }
 
-// ---- schema ----
-
-// deskSchema adds what the desk needs to a database made by openDB; safe to run again.
-func deskSchema(db *sql.DB) error {
-	if _, err := db.Exec(`
-CREATE TABLE IF NOT EXISTS tray (
-  issue_id INTEGER NOT NULL REFERENCES issue(id),
-  file     TEXT NOT NULL,
-  added    INTEGER NOT NULL,
-  PRIMARY KEY (issue_id, file)
-);
-CREATE TABLE IF NOT EXISTS desk_rev (issue_id INTEGER PRIMARY KEY, rev INTEGER NOT NULL);`); err != nil {
-		return err
-	}
-	if err := ensureColumn(db, "object", "by", `TEXT NOT NULL DEFAULT ''`); err != nil {
-		return err
-	}
-	return ensureColumn(db, "object", "auto", `INTEGER NOT NULL DEFAULT 0`)
-}
-
-type rower interface {
-	QueryRow(string, ...any) *sql.Row
-}
-
-func hasColumn(q rower, table, col string) (bool, error) {
-	var n int
-	err := q.QueryRow(`SELECT count(*) FROM pragma_table_info(?) WHERE name = ?`, table, col).Scan(&n)
-	return n > 0, err
-}
-
-func ensureColumn(db *sql.DB, table, col, def string) error {
-	if ok, err := hasColumn(db, table, col); ok || err != nil {
-		return err
-	}
-	_, err := db.Exec(fmt.Sprintf(`ALTER TABLE %s ADD COLUMN "%s" %s`, table, col, def))
-	return err
-}
-
 // ---- files ----
 
 // resolve checks a photo path the way every entry point must and returns the path on disk.
@@ -317,7 +279,9 @@ func (d *deskAPI) run(w http.ResponseWriter, r *http.Request, who string, fn fun
 	}
 	defer tx.Rollback()
 	t := &deskTx{d: d, tx: tx, id: id, who: who, changes: []deskChange{}, finished: []deskFin{}}
-	err = tx.QueryRow(`SELECT name, pages FROM issue WHERE id = ?`, id).Scan(&t.name, &t.pages)
+	sub, _, _ := d.who(r)
+	// A personal issue is seen only by whoever made it (criterion 2): for anybody else it does not exist.
+	err = tx.QueryRow(`SELECT name, pages FROM issue WHERE id = ? AND (owner IS NULL OR owner = ?)`, id, sub).Scan(&t.name, &t.pages)
 	if errors.Is(err, sql.ErrNoRows) {
 		fail(w, errNotFound)
 		return
@@ -356,9 +320,6 @@ func (t *deskTx) bump() (rev int, err error) {
 		ON CONFLICT (issue_id) DO UPDATE SET rev = rev + 1 RETURNING rev`, t.id).Scan(&rev)
 	if err != nil {
 		return
-	}
-	if ok, err := hasColumn(t.tx, "issue", "changed_at"); err != nil || !ok {
-		return rev, err
 	}
 	_, err = t.tx.Exec(`UPDATE issue SET changed_at = ? WHERE id = ?`, time.Now().Unix(), t.id)
 	return
@@ -403,7 +364,53 @@ func (t *deskTx) objs(where string, args ...any) ([]*deskObj, error) {
 		out = append(out, o)
 	}
 	rows.Close()
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for _, o := range out {
+		if o.Kind == "colophon" {
+			b, err := t.colophon(*o.Body)
+			if err != nil {
+				return nil, err
+			}
+			o.Body = &b
+		}
+	}
+	return out, nil
+}
+
+// colophon is the text the colophon shows: the free line stored in it, after the authors
+// and albums of the photos on the pages, as the PDF prints it (writeColophons).
+// shortcut: the desk shows it as it was when the issue was read; it follows the photos at the next reload.
+func (t *deskTx) colophon(free string) (string, error) {
+	var lang string
+	if err := t.tx.QueryRow(`SELECT lang FROM issue WHERE id = ?`, t.id).Scan(&lang); err != nil {
+		return "", err
+	}
+	is := &issue{Lang: lang, Spreads: [][]object{{{Kind: "colophon", Body: free}}}}
+	rows, err := t.tx.Query(`SELECT DISTINCT o.file FROM object o JOIN spread s ON s.id = o.spread_id
+		WHERE s.issue_id = ? AND o.kind = 'photo'`, t.id)
+	if err != nil {
+		return "", err
+	}
+	for rows.Next() {
+		var f string
+		if err := rows.Scan(&f); err != nil {
+			rows.Close()
+			return "", err
+		}
+		is.Spreads = append(is.Spreads, []object{{Kind: "photo", File: f}})
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return "", err
+	}
+	manual, err := loadAuthors(t.tx)
+	if err != nil {
+		return "", err
+	}
+	writeColophons(is, t.d.album, manual)
+	return is.Spreads[0][0].Body, nil
 }
 
 func (t *deskTx) obj(id int64) (*deskObj, error) {
@@ -588,7 +595,7 @@ func (t *deskTx) put(o *objIn, ifV *int, restore bool) error {
 	}
 	if n.Kind == "photo" {
 		n.FX, n.FY = cmp(o.FX, n.FX), cmp(o.FY, n.FY)
-	} else {
+	} else if n.Kind == "text" { // the colophon only moves: its words are written by FotoZine
 		n.Body = cmp(o.Body, n.Body)
 		if o.Font != nil {
 			n.Font = *o.Font
@@ -603,7 +610,7 @@ func (t *deskTx) put(o *objIn, ifV *int, restore bool) error {
 	set, args := `x = ?, y = ?, w = ?, h = ?, z = ?`, []any{n.X, n.Y, n.W, n.H, n.Z}
 	if n.Kind == "photo" {
 		set, args = set+`, fx = ?, fy = ?`, append(args, *n.FX, *n.FY)
-	} else {
+	} else if n.Kind == "text" {
 		set, args = set+`, body = ?, font = ?, size = ?`, append(args, *n.Body, n.Font, n.Size)
 	}
 	if _, err := t.tx.Exec(`UPDATE object SET `+set+`, version = version + 1, "by" = ? WHERE id = ?`, append(args, t.who, n.ID)...); err != nil {
@@ -1039,9 +1046,6 @@ func deskMain(args []string) error {
 	}
 	defer db.Close()
 	db.SetMaxOpenConns(1) // one writer; every query of the desk goes through its transaction
-	if err := deskSchema(db); err != nil {
-		return err
-	}
 	ln, err := net.Listen("tcp", *listen)
 	if err != nil {
 		return err

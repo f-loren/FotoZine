@@ -91,7 +91,9 @@ func (s *exportService) issueFor(w http.ResponseWriter, r *http.Request) *issue 
 }
 
 // loadAuthors reads the authors chosen by hand, by photo file.
-func loadAuthors(db *sql.DB) (map[string]string, error) {
+func loadAuthors(db interface {
+	Query(string, ...any) (*sql.Rows, error)
+}) (map[string]string, error) {
 	rows, err := db.Query(`SELECT file, name FROM author`)
 	if err != nil {
 		return nil, err

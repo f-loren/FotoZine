@@ -398,9 +398,16 @@ func TestNewIssue(t *testing.T) {
 	var owner sql.NullString
 	a.db.QueryRow(`SELECT name, pages, owner FROM issue WHERE id = ?`, id).Scan(&name, &pages, &owner)
 	a.db.QueryRow(`SELECT count(*) FROM spread WHERE issue_id = ?`, id).Scan(&spreads)
-	a.db.QueryRow(`SELECT count(*) FROM object o JOIN spread s ON s.id = o.spread_id WHERE s.issue_id = ? AND s.pos = 0 AND o.kind = 'text' AND o.body = ?`, id, "Di notte").Scan(&texts)
+	a.db.QueryRow(`SELECT count(*) FROM object o JOIN spread s ON s.id = o.spread_id WHERE s.issue_id = ? AND s.pos = 0 AND o.kind = 'text' AND o.auto = 1 AND o.body = ?`, id, "Di notte").Scan(&texts)
 	if name != "Di notte" || pages != 16 || spreads != 8 || texts != 1 || owner.Valid {
 		t.Errorf("issue: %q, %d pages, %d spreads, %d cover titles, owner %v", name, pages, spreads, texts, owner)
+	}
+	// The colophon is born on page 15 (n−1): the right page of spread 7, inside the margin, FotoZine's.
+	var colophons int
+	a.db.QueryRow(`SELECT count(*) FROM object o JOIN spread s ON s.id = o.spread_id WHERE s.issue_id = ? AND s.pos = 7
+		AND o.kind = 'colophon' AND o.auto = 1 AND o.x >= 158`, id).Scan(&colophons)
+	if colophons != 1 {
+		t.Errorf("%d colophons on page 15", colophons)
 	}
 	var albums []string
 	rows, _ := a.db.Query(`SELECT album FROM issue_album WHERE issue_id = ?`, id)

@@ -66,8 +66,11 @@ CREATE TABLE IF NOT EXISTS object (
   body TEXT,                         -- text; colophon: the free line (the rest is written by FotoZine)
   font TEXT CHECK (font IN ('serif', 'sans')),
   size REAL CHECK (size IN (9, 11, 30)),
-  version INTEGER NOT NULL DEFAULT 1
+  version INTEGER NOT NULL DEFAULT 1,
+  "by"    TEXT NOT NULL DEFAULT '',    -- name of who changed it last
+  auto    INTEGER NOT NULL DEFAULT 0   -- 1: put there by FotoZine (cover title, colophon); a model leaves it
 );
+CREATE TABLE IF NOT EXISTS desk_rev (issue_id INTEGER PRIMARY KEY, rev INTEGER NOT NULL);
 -- PDFs written to the «Fanzine» folder, so only they can be downloaded back.
 CREATE TABLE IF NOT EXISTS export_file (
   id       INTEGER PRIMARY KEY,

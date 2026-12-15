@@ -269,9 +269,13 @@ func (s *server) createIssue(w http.ResponseWriter, r *http.Request, me person) 
 			return
 		}
 	}
-	// The name of the issue as the title on the cover (SPEC 6), inside the safe margin of page 1.
-	if _, err := tx.Exec(`INSERT INTO object (spread_id, kind, x, y, w, h, body, font, size)
-		VALUES ((SELECT id FROM spread WHERE issue_id = ? AND pos = 0), 'text', 158, 20, 128, 30, ?, 'serif', 30)`, id, name); err != nil {
+	// The texts FotoZine puts itself (SPEC 6), inside the safe margin: the name of the issue as the
+	// title on the cover (page 1), the colophon on page n−1, the right page of the last spread
+	// but the cover's. Both auto: a model leaves them where they are.
+	if _, err := tx.Exec(`INSERT INTO object (spread_id, kind, x, y, w, h, body, font, size, auto)
+		VALUES ((SELECT id FROM spread WHERE issue_id = ? AND pos = 0), 'text', 158, 20, 128, 30, ?, 'serif', 30, 1),
+		       ((SELECT id FROM spread WHERE issue_id = ? AND pos = ?), 'colophon', 158, 20, 128, 60, '', 'serif', 9, 1)`,
+		id, name, id, pages/2-1); err != nil {
 		s.error(w, r, err)
 		return
 	}
