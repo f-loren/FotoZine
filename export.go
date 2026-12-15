@@ -145,12 +145,13 @@ func photoSize(path string) (w, h int, err error) {
 }
 
 func reducePhoto(src, dst string, widthMM float64) error {
-	return writeReduced(src, dst, int(math.Ceil(widthMM/25.4*printPPI)), 0)
+	return writeReduced(src, dst, int(math.Ceil(widthMM/25.4*printPPI)))
 }
 
-// writeReduced writes src upright as a JPEG no wider than maxW and, when
-// maxSide > 0, with no side longer than maxSide. It keeps the colour profile.
-func writeReduced(src, dst string, maxW, maxSide int) error {
+// writeReduced writes src upright as a JPEG no wider than maxW. It keeps the colour profile.
+// It turns the photo after reducing it: turning the full original first took seconds and
+// hundreds of MB for a portrait photo of a phone.
+func writeReduced(src, dst string, maxW int) error {
 	f, err := os.Open(src)
 	if err != nil {
 		return err
@@ -160,21 +161,25 @@ func writeReduced(src, dst string, maxW, maxSide int) error {
 	if err != nil {
 		return err
 	}
-	img = upright(img, orientation(src))
+	o := orientation(src)
 	b := img.Bounds()
-	w, h := b.Dx(), b.Dy()
-	if maxSide > 0 && max(w, h) > maxSide {
-		maxW = min(maxW, int(math.Round(float64(w)*float64(maxSide)/float64(max(w, h)))))
+	w, h := b.Dx(), b.Dy() // upright
+	if o >= 5 {
+		w, h = h, w
 	}
 	if maxW < w {
 		w, h = maxW, max(1, int(math.Round(float64(h)*float64(maxW)/float64(w))))
 	}
+	sw, sh := w, h // the reduced size before turning
+	if o >= 5 {
+		sw, sh = h, w
+	}
 	// On white, so transparent parts of a PNG do not turn black in the JPEG.
-	out := image.NewRGBA(image.Rect(0, 0, w, h))
-	draw.Draw(out, out.Bounds(), image.White, image.Point{}, draw.Src)
-	draw.CatmullRom.Scale(out, out.Bounds(), img, b, draw.Over, nil)
+	small := image.NewRGBA(image.Rect(0, 0, sw, sh))
+	draw.Draw(small, small.Bounds(), image.White, image.Point{}, draw.Src)
+	draw.CatmullRom.Scale(small, small.Bounds(), img, b, draw.Over, nil)
 	var buf bytes.Buffer
-	if err := jpeg.Encode(&buf, out, &jpeg.Options{Quality: 92}); err != nil {
+	if err := jpeg.Encode(&buf, upright(small, o), &jpeg.Options{Quality: 92}); err != nil {
 		return err
 	}
 	icc, err := iccProfile(src)

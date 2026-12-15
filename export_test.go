@@ -188,6 +188,25 @@ func TestPhotoPrep(t *testing.T) {
 	if r, _, _, _ := out.At(20, 2).RGBA(); r > 0x4000 { // black edge now on top
 		t.Errorf("top of turned photo is not black")
 	}
+	// Reduced too (it is turned after reducing): 20 px wide, still portrait, still black on top.
+	if err := reducePhoto(src, dst, 20/printPPI*25.4); err != nil {
+		t.Fatal(err)
+	}
+	f, _ = os.Open(dst)
+	out, err = jpeg.Decode(f)
+	f.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b := out.Bounds(); b.Dx() != 20 || b.Dy() != 30 {
+		t.Fatalf("reduced turned photo is %v, want 20 × 30", b)
+	}
+	if r, _, _, _ := out.At(10, 1).RGBA(); r > 0x4000 {
+		t.Errorf("top of the reduced turned photo is not black")
+	}
+	if r, _, _, _ := out.At(10, 25).RGBA(); r < 0xc000 {
+		t.Errorf("bottom of the reduced turned photo is not white")
+	}
 
 	// A transparent PNG prints on white, not black.
 	clear := image.NewNRGBA(image.Rect(0, 0, 20, 20))
