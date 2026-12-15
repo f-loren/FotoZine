@@ -1,7 +1,7 @@
 # Stato
 
-## Consegna 2026-12-15 (thread «Aggiungere l'eliminazione di un numero») · IN ATTESA DEL SÌ
-- Stato: ramo `claude/project-thread-s04gbb` da b4423bd, PR di codice che aspetta l'«unisci» di Lorenzo. `go test ./...` verde con Chromium (`FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`).
+## Consegna 2026-12-15 (thread «Aggiungere l'eliminazione di un numero») · CHIUSA
+- Stato: PR 33 unita il 15/12 su «unisci» di Lorenzo (commit 80fd055). `go test ./...` verde con Chromium (`FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`).
 - Nasce da: Lorenzo sul Dell, 15/12: «non posso eliminare una zine fatta» (messaggio da FrameClub tecnico)
 - Checklist:
   - [x] `app.go` `deleteIssue` (GET chiede, POST con `confirm=1` cancella in una transazione: export_file, tray, issue_album, object, spread, desk_rev, issue), rotta `/numero/{id}/elimina`; chi può: `issueFor` (gruppo: tutti i membri; personale: solo `owner`, gli altri 404)
@@ -12,7 +12,7 @@
   - [x] Revisione in contesto pulito (tre revisori, un verificatore): corretti gli id che si riusavano dopo l'eliminazione (tabella `issue_gone`: un numero nuovo non prende l'id di uno eliminato, così una pagina rimasta aperta non agisce sul numero sbagliato), il doppio invio, il nome nascosto dei pulsanti che allargava la pagina con nomi lunghi senza spazi, e tre prove mancanti (numero personale, inglese, errore a metà)
 - Scorciatoie: nessun «Annulla» (si cancella davvero; un cestino resta fuori dalla 0.1); nessun avviso «numero eliminato» dopo la cancellazione; un PDF in corso di esportazione mentre il numero sparisce dà errore e lascia il file nella cartella «Fanzine».
 - Già verificato: `node --test test/deskmath.test.mjs` ha 1 prova che fallisce (`inverse: create, remove and edit…`, `color: undefined`) anche su `main` b4423bd: non è di questa PR.
-- Al deploy: FrameClub porta FotoZine in `server/club/compose.yaml` al commit di unione di questa PR (messaggio per FrameClub tecnico dato a Lorenzo).
+- Al deploy: FrameClub porta FotoZine in `server/club/compose.yaml` a 80fd055 o dopo. Il database esistente prende da solo la tabella `issue_gone` (nessuna migrazione).
 - Prossimo passo: dopo l'«unisci», il passo 4 (lavoro dal vivo); restano aperte la «riga libera» del colophon e il ritorno alla pagina di prima dopo il login.
 
 ## Consegna 2026-12-15 (thread «Aggiungere testo bianco e Titolo 500») · CHIUSA
