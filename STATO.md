@@ -39,8 +39,8 @@
 - Decisioni nuove: nessuna. Proposte aperte (in attesa del sì): (1) nel testo «Il PDF va nella cartella «Fanzine» del gruppo e si scarica anche da qui» ho tolto il nome FrameClub del mockup, perché l'app è pubblica; (2) gli album del colophon sono quelli delle foto messe sulle pagine, finché il numero non porta i suoi album; (3) nella riga «foto senza autore» c'è un campo per scrivere il nome sul posto, perché senza non si saprebbe dove farlo; (4) il nome di un numero non ha un limite di lunghezza nel database: nei nomi dei PDF e nella barra lo taglio a 80 caratteri, meglio un limite in Nuovo numero.
 - Prossimo passo: unire la PR 22 e poi questa (Lorenzo scrive «unisci»), poi collegare `exportService` al server e passare le chiavi di `esporta.js` a `fz.t`.
 
-## Consegna 2026-12-14 (thread «Codice: login, numeri e scelta delle foto») · IN CORSO
-- Stato: ramo `claude/project-thread-lcup6s`, passo 2 dell'ordine di costruzione (SPEC, sezione 11): login del club, I tuoi numeri, Nuovo numero, Scegli le foto e tavolo. Riparte dal ramo `claude/project-thread-1ox3ys` del thread su Opus (interrotto), di cui ha tenuto il codice dietro le quinte e tolto il file binario `fotozine`. PR aperta, aspetta l'«unisci» di Lorenzo.
+## Consegna 2026-12-14 (thread «Codice: login, numeri e scelta delle foto») · CHIUSA
+- Stato: ramo `claude/project-thread-lcup6s`, passo 2 dell'ordine di costruzione (SPEC, sezione 11): login del club, I tuoi numeri, Nuovo numero, Scegli le foto e tavolo. Riparte dal ramo `claude/project-thread-1ox3ys` del thread su Opus (interrotto), di cui ha tenuto il codice dietro le quinte e tolto il file binario `fotozine`. Arrivato su `main` con la PR 23 (che conteneva il ramo); la PR 22 si è chiusa da sola.
 - Nasce da: «Costruire login e scelta delle foto di FotoZine» (interrotto)
 - Checklist:
   - [x] Pagine in `web/app.html`, `web/app.css`, `web/app.js` (aspetto di DESIGN.md e dei mockup approvati); `go test .` con finto login del club (OIDC con PKCE), criteri 1-4 e 20, e la parte del 21 che sta sul tavolo («Foto mancante»)
@@ -61,7 +61,7 @@
 - **Per le altre pagine:** `s.who(r)` dà chi è entrato; `s.mayView(r, id)` dice se può vedere il numero (`errNoLogin`, `errNoIssue`: quest'ultimo anche per un numero personale di un altro); `s.issueFor(w, r, me)` fa lo stesso e risponde al browser. Le foto si leggono da `albums` (`list`, `photo`, `valid`, `thumbnail`): `valid(file)` è il solo varco per i percorsi e dice false per una foto sparita (criterio 21).
 - **Scorciatoie dichiarate** (commenti `shortcut:` nel codice): niente Annulla per il tavolo; un autore a mano non si cambia più (se serve, va chiesto a chi tiene il server); un nome di file con spazio come «DSC 0012.jpg» si legge come autore; salvare un autore ricarica la pagina (perde la posizione); niente conteggio «N persone ci lavorano ora»; album e pagine di un numero non si cambiano dopo la creazione («Tutto si può cambiare anche dopo» arriva con le impostazioni del numero); «Sta in N pagine» conta gli oggetti foto.
 - **Non rivisto / limiti noti:** `exif.go` e `meta.go` (thread esporta) leggono le stesse cose: dopo l'unione della PR di quel thread va tenuto uno solo; `album.go` e `exif.go` possono dare conflitti di unione con quel ramo. Peso di una foto: oltre 300 milioni di pixel è rifiutata.
-- Prossimo passo: «unisci» di Lorenzo; poi la scrivania (passo 3) usa `s.who`, `s.issueFor` e `albums`.
+- Prossimo passo: la scrivania (passo 3) usa `s.who`, `s.issueFor` e `albums`.
 ## Consegna 2026-12-14 (thread «Codice: scrivania per una persona»)
 - Stato: PR 24 unita il 15/12 (ramo `claude/project-thread-0i91y3`): scrivania per una persona (passo 3 della SPEC, sezione 11). `go test .` completo verde (con Chromium: `FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`), `node --test` verde.
 - Nasce da: «Scrivere la specifica di FotoZine 0.1»
