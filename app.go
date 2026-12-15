@@ -70,6 +70,8 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /{$}", s.member(s.issues))
 	mux.HandleFunc("GET /nuovo", s.member(s.newIssueForm))
 	mux.HandleFunc("POST /nuovo", s.member(s.createIssue))
+	mux.HandleFunc("GET /numero/{id}/elimina", s.member(s.deleteIssue))
+	mux.HandleFunc("POST /numero/{id}/elimina", s.member(s.deleteIssue))
 	mux.HandleFunc("GET /numero/{id}/foto", s.member(s.choose))
 	mux.HandleFunc("POST /numero/{id}/tavolo", s.member(s.toggleTray))
 	mux.HandleFunc("POST /numero/{id}/autore", s.member(s.setAuthor))
@@ -132,9 +134,11 @@ func (s *server) error(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 type issueCard struct {
-	ID         int64
-	Name, Note string
-	Cover      string // thumbnail of the cover photo, "" when there is none
+	ID          int64
+	Name, Note  string
+	Cover       string // thumbnail of the cover photo, "" when there is none
+	Pages, Tray int    // what deleting it loses, said in the confirmation
+	Mine        bool
 }
 
 // issues is «I tuoi numeri»: the group's, then one's own (20, 22).
@@ -142,7 +146,8 @@ func (s *server) issues(w http.ResponseWriter, r *http.Request, me person) {
 	rows, err := s.db.Query(`SELECT i.id, i.name, i.pages, i.owner IS NOT NULL, i.changed_at,
 		  (SELECT o.file FROM object o JOIN spread sp ON sp.id = o.spread_id
 		   WHERE sp.issue_id = i.id AND sp.pos = 0 AND o.kind = 'photo' AND o.x + o.w / 2 > 148
-		   ORDER BY o.z DESC, o.id DESC LIMIT 1)
+		   ORDER BY o.z DESC, o.id DESC LIMIT 1),
+		  (SELECT count(*) FROM tray t WHERE t.issue_id = i.id)
 		FROM issue i WHERE i.owner IS NULL OR i.owner = ? ORDER BY i.changed_at DESC, i.id DESC`, me.Sub)
 	if err != nil {
 		s.error(w, r, err)
@@ -157,22 +162,20 @@ func (s *server) issues(w http.ResponseWriter, r *http.Request, me person) {
 	now, lg := time.Now(), pickLang(r)
 	for rows.Next() {
 		var c issueCard
-		var pages int
-		var mine bool
 		var changed int64
 		var cover sql.NullString
-		if err := rows.Scan(&c.ID, &c.Name, &pages, &mine, &changed, &cover); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &c.Pages, &c.Mine, &changed, &cover, &c.Tray); err != nil {
 			s.error(w, r, err)
 			return
 		}
-		c.Note = trn(lg, "pages_n", pages)
+		c.Note = trn(lg, "pages_n", c.Pages)
 		if ch := changedIn(lg, changed, now); ch != "" {
 			c.Note = tr(lg, "issues.note", "pages", c.Note, "changed", ch)
 		}
 		if cover.Valid && s.albums.valid(cover.String) {
 			c.Cover = thumbURL(cover.String)
 		}
-		if mine {
+		if c.Mine {
 			data.Mine = append(data.Mine, c)
 		} else {
 			data.Group = append(data.Group, c)
@@ -183,6 +186,60 @@ func (s *server) issues(w http.ResponseWriter, r *http.Request, me person) {
 		return
 	}
 	s.page(w, r, http.StatusOK, "issues", data)
+}
+
+// deleteIssue is «Elimina» on the card of an issue. Who may see an issue may delete it: any member
+// for the group's, only its maker for a personal one (issueFor answers «not found» to the others).
+// Without confirm=1 it only asks, as a page: the card's dialog is the same question for browsers with scripts.
+// shortcut: no Undo (the rows are really gone), so the confirmation is the only guard; a trash can if it is missed.
+func (s *server) deleteIssue(w http.ResponseWriter, r *http.Request, me person) {
+	id, name, ok := s.issueFor(w, r, me)
+	if !ok {
+		return
+	}
+	if r.Method != http.MethodPost || r.FormValue("confirm") != "1" {
+		var pages, tray int
+		var mine bool
+		if err := s.db.QueryRow(`SELECT pages, owner IS NOT NULL, (SELECT count(*) FROM tray WHERE issue_id = issue.id) FROM issue WHERE id = ?`, id).Scan(&pages, &mine, &tray); err != nil {
+			s.error(w, r, err)
+			return
+		}
+		lg, key := pickLang(r), "delete.text.group"
+		if mine {
+			key = "delete.text.mine"
+		}
+		s.page(w, r, http.StatusOK, "delete", struct {
+			ID   int64
+			Text string
+		}{id, tr(lg, key, "name", name, "pages", trn(lg, "pages_n", pages), "tray", trn(lg, "choose.tray", tray))})
+		return
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		s.error(w, r, err)
+		return
+	}
+	defer tx.Rollback()
+	for _, q := range []string{ // children before parents: foreign keys are on
+		`DELETE FROM export_file WHERE issue_id = ?`,
+		`DELETE FROM tray WHERE issue_id = ?`,
+		`DELETE FROM issue_album WHERE issue_id = ?`,
+		`DELETE FROM object WHERE spread_id IN (SELECT id FROM spread WHERE issue_id = ?)`,
+		`DELETE FROM spread WHERE issue_id = ?`,
+		`DELETE FROM desk_rev WHERE issue_id = ?`,
+		`INSERT INTO issue_gone (id) VALUES (?)`,
+		`DELETE FROM issue WHERE id = ?`,
+	} {
+		if _, err := tx.Exec(q, id); err != nil {
+			s.error(w, r, err)
+			return
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		s.error(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 type albumCard struct {
@@ -266,7 +323,8 @@ func (s *server) createIssue(w http.ResponseWriter, r *http.Request, me person) 
 	}
 	defer tx.Rollback()
 	now := time.Now().Unix()
-	res, err := tx.Exec(`INSERT INTO issue (name, pages, lang, owner, created_by, created_at, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+	res, err := tx.Exec(`INSERT INTO issue (id, name, pages, lang, owner, created_by, created_at, changed_at)
+		VALUES ((SELECT coalesce(max(m), 0) + 1 FROM (SELECT max(id) AS m FROM issue UNION ALL SELECT max(id) FROM issue_gone)), ?, ?, ?, ?, ?, ?, ?)`,
 		name, pages, pickLang(r), owner, me.Sub, now, now) // the colophon and the PDF names are in the language of who made the issue
 	if err != nil {
 		s.error(w, r, err)

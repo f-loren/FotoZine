@@ -403,7 +403,7 @@ function retry(n) {
   clearTimeout(retryTimer);
   retryTimer = setTimeout(async () => {
     const had = S.loaded;
-    try { await load(!had); } catch (e) { return e.status === 404 ? showSmall(t('notfound.title'), t('notfound.text')) : retry(n + 1); }
+    try { await load(!had); } catch (e) { return e.status === 404 ? showGone() : retry(n + 1); }
     S.offline = false;
     app.classList.remove('offline');
     $('#live').hidden = true;
@@ -726,6 +726,11 @@ addEventListener('keydown', (e) => {
 });
 
 // ---- start ----
+// The issue is gone (deleted by someone, or never there): say so, and a way back to the list.
+function showGone() {
+  showSmall(t('notfound.title'), t('notfound.text'));
+  if (!$('#small a')) $('#small .card').append(Object.assign(document.createElement('a'), { className: 'btn pri', href: '/', textContent: t('common.home') }));
+}
 function showSmall(title, text) { $('#small h2').textContent = title; $('#small p').textContent = text; $('#small').classList.add('show'); syncInert(); }
 // Under the "window too small" card nothing behind it can be reached, with the mouse or the keyboard.
 const syncInert = () => ['bar', 'lib', 'desk', 'insp', 'strip'].forEach((id) => ($('#' + id).inert = small()));
@@ -746,4 +751,4 @@ fz.ready.then(() => { // the words first: everything below writes them
   new ResizeObserver(() => { layout(); drawOv(); syncInert(); }).observe($('#fit'));
   document.fonts.addEventListener('loadingdone', () => { cur().filter((o) => !isPhoto(o)).forEach((o) => { const el = elOf(o.id); el && fit(o, el); }); drawOv(); });
   return load(true);
-}).catch((e) => (e.status === 404 ? showSmall(t('notfound.title'), t('notfound.text')) : goOffline()));
+}).catch((e) => (e.status === 404 ? showGone() : goOffline()));

@@ -19,10 +19,14 @@
 </div>
 {{if .Mine}}<section class="mine"><h2 class="h2">{{icon "lock"}}{{t "issues.mine"}}</h2><p class="note">{{t "issues.mine_note"}}</p>
 <div class="issues">{{range .Mine}}{{template "issue" .}}{{end}}</div></section>{{end}}
-</main></body></html>{{end}}
+</main>
+<dialog id="elimina" aria-labelledby="elimina-h"><form method="post" data-once><h2 id="elimina-h">{{t "delete.title"}}</h2><p id="elimina-t"></p><input type="hidden" name="confirm" value="1">
+<div class="acts"><button class="btn ghost" type="button" data-close>{{t "common.cancel"}}</button><button class="btn pri" type="submit">{{t "delete.confirm"}}</button></div></form></dialog>
+</body></html>{{end}}
 
-{{define "issue"}}<a class="issue" href="/numero/{{.ID}}/foto"><span class="pg{{if .Cover}} photo{{end}}">{{if .Cover}}<img src="{{.Cover}}" alt="">{{end}}<span class="t">{{.Name}}</span></span>
-<span class="i-meta"><span class="i-name">{{.Name}}</span><span class="note">{{.Note}}</span><span class="btn">{{t "issues.open"}}</span></span></a>{{end}}
+{{define "issue"}}<div class="issue"><a class="pg{{if .Cover}} photo{{end}}" href="/numero/{{.ID}}/foto" tabindex="-1" aria-hidden="true">{{if .Cover}}<img src="{{.Cover}}" alt="">{{end}}<span class="t">{{.Name}}</span></a>
+<span class="i-meta"><a class="i-name" href="/numero/{{.ID}}/foto">{{.Name}}</a><span class="note">{{.Note}}</span>
+<span class="acts"><a class="btn" href="/numero/{{.ID}}/foto">{{t "issues.open"}}<span class="vh"> {{.Name}}</span></a><a class="btn ghost" href="/numero/{{.ID}}/elimina" data-elimina data-name="{{.Name}}" data-mine="{{.Mine}}" data-pages="{{.Pages}}" data-tray="{{.Tray}}">{{t "delete.open"}}<span class="vh"> {{.Name}}</span></a></span></span></div>{{end}}
 
 {{define "new"}}{{template "top" (t "new.title")}}
 <header class="bar"><div class="grp first"><a class="back" href="/" aria-label="{{t "common.back"}}">{{icon "back"}}</a><span class="ttl">{{t "new.title"}}</span></div></header>
@@ -83,6 +87,12 @@
 <p>{{tn "remove.text" .Used}}</p>
 <form method="post" action="/numero/{{.ID}}/tavolo" class="acts"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="0"><input type="hidden" name="confirm" value="1"><input type="hidden" name="album" value="{{.Album}}">
 <a class="btn ghost" href="{{.Back}}">{{t "common.cancel"}}</a><button class="btn pri" type="submit">{{t "remove.confirm"}}</button></form></div></main></body></html>{{end}}
+
+{{define "delete"}}{{template "top" (t "delete.page_title")}}
+<main class="center"><div class="empty"><h1 class="h2">{{t "delete.title"}}</h1>
+<p>{{.Text}}</p>
+<form method="post" action="/numero/{{.ID}}/elimina" class="acts" data-once><input type="hidden" name="confirm" value="1">
+<a class="btn ghost" href="/">{{t "common.cancel"}}</a><button class="btn pri" type="submit">{{t "delete.confirm"}}</button></form></div></main></body></html>{{end}}
 
 {{define "fail"}}{{template "top" "FotoZine"}}
 <main class="center"><div class="empty"><h1 class="h2">{{.}}</h1><div class="acts"><a class="btn pri" href="/">{{t "common.home"}}</a></div></div></main></body></html>{{end}}

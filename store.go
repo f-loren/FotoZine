@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS issue (
   created_at INTEGER NOT NULL DEFAULT 0, -- unix seconds
   changed_at INTEGER NOT NULL DEFAULT 0
 );
+-- Ids of deleted issues: a new issue never takes one back, or a page left open would act on it.
+CREATE TABLE IF NOT EXISTS issue_gone (id INTEGER PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS issue_album (
   issue_id INTEGER NOT NULL REFERENCES issue(id),
   album    TEXT NOT NULL,                -- subfolder of the album folder

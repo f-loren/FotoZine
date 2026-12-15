@@ -1,5 +1,20 @@
 # Stato
 
+## Consegna 2026-12-15 (thread «Aggiungere l'eliminazione di un numero») · IN ATTESA DEL SÌ
+- Stato: ramo `claude/project-thread-s04gbb` da b4423bd, PR di codice che aspetta l'«unisci» di Lorenzo. `go test ./...` verde con Chromium (`FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`).
+- Nasce da: Lorenzo sul Dell, 15/12: «non posso eliminare una zine fatta» (messaggio da FrameClub tecnico)
+- Checklist:
+  - [x] `app.go` `deleteIssue` (GET chiede, POST con `confirm=1` cancella in una transazione: export_file, tray, issue_album, object, spread, desk_rev, issue), rotta `/numero/{id}/elimina`; chi può: `issueFor` (gruppo: tutti i membri; personale: solo `owner`, gli altri 404)
+  - [x] Scheda del numero: «Elimina» accanto ad «Apri» (`web/app.html`, la scheda non è più un solo link), dialogo `#elimina` riempito da `web/app.js`; senza script la stessa domanda come pagina
+  - [x] Parole in italiano e inglese (`delete.*`); scrivania: «Numero non trovato» ora ha il pulsante «Torna ai numeri» (`showGone` in `web/desk.js`)
+  - [x] Prova `TestDeleteIssue` (gruppo cancellato da un altro, personale protetto, album e PDF intatti, 404 dopo); schede viste a 1280, 390 e 360
+  - [x] SPEC 3 e criterio 25, Fuori dalla 0.1, decisione 46
+  - [x] Revisione in contesto pulito (tre revisori, un verificatore): corretti gli id che si riusavano dopo l'eliminazione (tabella `issue_gone`: un numero nuovo non prende l'id di uno eliminato, così una pagina rimasta aperta non agisce sul numero sbagliato), il doppio invio, il nome nascosto dei pulsanti che allargava la pagina con nomi lunghi senza spazi, e tre prove mancanti (numero personale, inglese, errore a metà)
+- Scorciatoie: nessun «Annulla» (si cancella davvero; un cestino resta fuori dalla 0.1); nessun avviso «numero eliminato» dopo la cancellazione; un PDF in corso di esportazione mentre il numero sparisce dà errore e lascia il file nella cartella «Fanzine».
+- Già verificato: `node --test test/deskmath.test.mjs` ha 1 prova che fallisce (`inverse: create, remove and edit…`, `color: undefined`) anche su `main` b4423bd: non è di questa PR.
+- Al deploy: FrameClub porta FotoZine in `server/club/compose.yaml` al commit di unione di questa PR (messaggio per FrameClub tecnico dato a Lorenzo).
+- Prossimo passo: dopo l'«unisci», il passo 4 (lavoro dal vivo); restano aperte la «riga libera» del colophon e il ritorno alla pagina di prima dopo il login.
+
 ## Consegna 2026-12-15 (thread «Aggiungere testo bianco e Titolo 500») · CHIUSA
 - Stato: PR 31 unita il 15/12 su «unisci» di Lorenzo (commit 36bced1). `go test ./...` verde (scrivania nel browser, PDF in Chromium).
 - Nasce da: le «proposte» della SPEC 6 (testo bianco, Titolo 500, misure) accettate da Lorenzo il 15/12 («si e si», «metti dimensione libera e preset da te consigliati», «vai»)
