@@ -1,7 +1,7 @@
 # Stato
 
-## Consegna 2026-12-15 (thread «Aggiungere testo bianco e Titolo 500») · IN ATTESA DEL SÌ
-- Stato: ramo `claude/project-thread-lod17c`, PR aperta, aspetta l'«unisci» di Lorenzo. `go test ./...` verde (scrivania nel browser, PDF in Chromium).
+## Consegna 2026-12-15 (thread «Aggiungere testo bianco e Titolo 500») · CHIUSA
+- Stato: PR 31 unita il 15/12 su «unisci» di Lorenzo (commit 36bced1). `go test ./...` verde (scrivania nel browser, PDF in Chromium).
 - Nasce da: le «proposte» della SPEC 6 (testo bianco, Titolo 500, misure) accettate da Lorenzo il 15/12 («si e si», «metti dimensione libera e preset da te consigliati», «vai»)
 - Checklist:
   - [x] Decisione 45 (`docs/INTENZIONI.md`) e SPEC 6, criterio 9 aggiornati
