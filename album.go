@@ -1,6 +1,8 @@
 package main
 
 import (
+	cmpx "cmp"
+	"encoding/json"
 	"image"
 	"os"
 	"path"
@@ -18,7 +20,8 @@ type albumPhoto struct {
 	Path   string
 	Taken  time.Time // capture date, else the file date (decision 38)
 	W, H   int       // pixels, upright
-	Author string    // from the file name or the photo's own data (39); "" when neither says it
+	Author string    // from album.json, else the file name, else the photo's own data (39); "" when none says it
+	Hearts int       // from album.json; 0 without it
 	size   int64
 	mod    time.Time
 	dated  bool // Taken comes from the photo's own data, not from the file date
@@ -41,11 +44,28 @@ type albums struct {
 	dir   string
 	mu    sync.Mutex
 	cache map[string]albumPhoto
-	thumb string // folder of the previews (desk.go)
+	lists map[string]albumList // album.json of each album, kept while the file stays the same
+	thumb string               // folder of the previews (desk.go)
 }
 
+// albumEntry is one photo as FrameClub lists it in the album.json of an album
+// folder: {"foto": [{"id": 123, "file": "123.jpg", "autore": "Anna Rossi", "cuori": 4}]}.
+type albumEntry struct {
+	File   string `json:"file"`
+	Author string `json:"autore"`
+	Hearts int    `json:"cuori"`
+}
+
+type albumList struct {
+	fi     os.FileInfo // FrameClub renames a new file in: same size and time but another file is a change
+	byFile map[string]albumEntry
+}
+
+// maxListSize bounds album.json: thousands of photos fit, a runaway file does not.
+const maxListSize = 8 << 20
+
 func newAlbums(dir, thumbDir string) *albums {
-	a := &albums{dir: dir, cache: map[string]albumPhoto{}, thumb: thumbDir}
+	a := &albums{dir: dir, cache: map[string]albumPhoto{}, lists: map[string]albumList{}, thumb: thumbDir}
 	albumsByDir.Store(dir, a)
 	return a
 }
@@ -92,7 +112,42 @@ func (a *albums) date(album string) time.Time {
 
 var photoExt = map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".tif": true, ".tiff": true}
 
-// list returns the albums, newest first; photos by date, then name.
+// listed reads the album.json FrameClub writes in an album folder, by file name.
+// Without it, or when it cannot be read, nil: the photos then say who took them
+// with their file name or their own data, as before FrameClub had the list.
+func (a *albums) listed(album string) map[string]albumEntry {
+	full := filepath.Join(a.dir, album, "album.json")
+	fi, err := os.Lstat(full)
+	if err != nil || !fi.Mode().IsRegular() || fi.Size() > maxListSize {
+		return nil
+	}
+	a.mu.Lock()
+	l, ok := a.lists[album]
+	a.mu.Unlock()
+	if ok && os.SameFile(l.fi, fi) && l.fi.Size() == fi.Size() && l.fi.ModTime().Equal(fi.ModTime()) {
+		return l.byFile
+	}
+	l = albumList{fi: fi}
+	var doc struct {
+		Photos []albumEntry `json:"foto"`
+	}
+	// FrameClub writes it whole and renames it, so a half-written file is not expected;
+	// a broken one is kept as «no list» until it changes.
+	if b, err := os.ReadFile(full); err == nil && json.Unmarshal(b, &doc) == nil {
+		l.byFile = map[string]albumEntry{}
+		for _, e := range doc.Photos {
+			e.Author = strings.TrimSpace(e.Author)
+			l.byFile[e.File] = e
+		}
+	}
+	a.mu.Lock()
+	a.lists[album] = l
+	a.mu.Unlock()
+	return l.byFile
+}
+
+// list returns the albums, newest first; photos by hearts when FrameClub lists
+// them (14), then by date (38), then name.
 // shortcut: photos in sub-subfolders are not read; read them if FrameClub nests albums.
 func (a *albums) list() ([]album, error) {
 	dirs, err := os.ReadDir(a.dir)
@@ -109,15 +164,25 @@ func (a *albums) list() ([]album, error) {
 		if err != nil {
 			continue
 		}
+		listed := a.listed(d.Name())
 		for _, f := range files {
 			if !f.Type().IsRegular() || strings.HasPrefix(f.Name(), ".") || !photoExt[strings.ToLower(filepath.Ext(f.Name()))] {
 				continue
 			}
 			if p, ok := a.photo(d.Name() + "/" + f.Name()); ok {
+				if e, ok := listed[f.Name()]; ok {
+					p.Hearts = e.Hearts
+					if e.Author != "" {
+						p.Author = e.Author
+					}
+				}
 				al.Photos = append(al.Photos, p)
 			}
 		}
 		slices.SortStableFunc(al.Photos, func(x, y albumPhoto) int {
+			if c := cmpx.Compare(y.Hearts, x.Hearts); c != 0 {
+				return c
+			}
 			if c := x.Taken.Compare(y.Taken); c != 0 {
 				return c
 			}

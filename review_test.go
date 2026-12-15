@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -235,5 +236,57 @@ func TestAlbumDate(t *testing.T) {
 	}
 	if got := list[0].Date.Format("2006-01-02"); list[0].Name != "2026-12-01 Solo schermate" || got != "2026-12-01" {
 		t.Errorf("album with no shot date: %s %s", list[0].Name, got)
+	}
+}
+
+// FrameClub's album.json (its docs/FOTOZINE.md): author before the file name and
+// the Artist tag, photos by hearts; a photo it does not list keeps the old ways.
+func TestAlbumJSON(t *testing.T) {
+	dir := t.TempDir()
+	alb := filepath.Join(dir, "2026-12-01 Tema")
+	os.MkdirAll(alb, 0o755)
+	os.WriteFile(filepath.Join(alb, "1.jpg"), exifJPEG(t, "Exif Uno", "2026:12:01 10:00:00"), 0o644)
+	os.WriteFile(filepath.Join(alb, "2.jpg"), exifJPEG(t, "", "2026:12:01 11:00:00"), 0o644)
+	os.WriteFile(filepath.Join(alb, "3.jpg"), exifJPEG(t, "Exif Tre", "2026:12:01 09:00:00"), 0o644)
+	list := `{"foto": [{"id": 1, "file": "1.jpg", "autore": "Anna Rossi", "cuori": 1},
+		{"id": 2, "file": "2.jpg", "autore": " Marco Bianchi ", "cuori": 4}]}`
+	os.WriteFile(filepath.Join(alb, "album.json"), []byte(list), 0o644)
+
+	a := newAlbums(dir, t.TempDir())
+	got, err := a.list()
+	if err != nil || len(got) != 1 {
+		t.Fatalf("%v %v", got, err)
+	}
+	var order, authors []string
+	for _, p := range got[0].Photos {
+		order, authors = append(order, path.Base(p.Path)), append(authors, p.Author)
+	}
+	if want := "2.jpg 1.jpg 3.jpg"; strings.Join(order, " ") != want {
+		t.Errorf("order %v, want %s", order, want)
+	}
+	if want := "Marco Bianchi|Anna Rossi|Exif Tre"; strings.Join(authors, "|") != want {
+		t.Errorf("authors %v, want %s", authors, want)
+	}
+	if n := authorOf(dir, "2026-12-01 Tema/1.jpg", nil); n != "Anna Rossi" {
+		t.Errorf("authorOf = %q", n)
+	}
+
+	// FrameClub rewrites the file after an author is corrected: the change is seen.
+	// Same length as before and renamed in, as FrameClub does: a cache by size and time alone would miss it.
+	fixed := strings.Replace(list, "Anna Rossi", "Anna Russo", 1)
+	tmp := filepath.Join(alb, ".album.json.tmp")
+	os.WriteFile(tmp, []byte(fixed), 0o644)
+	old, _ := os.Stat(filepath.Join(alb, "album.json"))
+	os.Chtimes(tmp, old.ModTime(), old.ModTime())
+	if err := os.Rename(tmp, filepath.Join(alb, "album.json")); err != nil {
+		t.Fatal(err)
+	}
+	if n := authorOf(dir, "2026-12-01 Tema/1.jpg", nil); n != "Anna Russo" {
+		t.Errorf("after the rewrite authorOf = %q", n)
+	}
+	// A broken list is no list: the Artist tag speaks again.
+	os.WriteFile(filepath.Join(alb, "album.json"), []byte(`{"foto": [`), 0o644)
+	if n := authorOf(dir, "2026-12-01 Tema/1.jpg", nil); n != "Exif Uno" {
+		t.Errorf("with a broken list authorOf = %q", n)
 	}
 }

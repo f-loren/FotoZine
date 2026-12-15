@@ -1,5 +1,16 @@
 # Stato
 
+## Consegna 2026-12-15 (thread «Adeguare FotoZine all'album.json di FrameClub») · IN ATTESA DELL'«UNISCI»
+- Stato: ramo `claude/project-thread-qopp8r`, PR con codice. `go test ./...` verde.
+- Nasce da: risposta di FrameClub sull'installazione (contratto in `server/docs/FOTOZINE.md` del repository FrameClub, decisione 44)
+- Checklist:
+  - [x] `album.go`: `albums.listed` legge `album.json` di un album (rilettura solo se cambia, oltre 8 MB o rotto = nessun elenco); `list` mette autore e cuori sulle foto e le ordina per cuori, poi data, poi nome
+  - [x] `colophon.go`: `authorOf` guarda prima `album.json` (colophon, controlli di Esporta, autore a mano bloccato se l'elenco lo dice)
+  - [x] Prova `TestAlbumJSON` (ordine, autore, rilettura dopo una correzione, file rotto)
+  - [ ] Unione (Lorenzo), poi il commit nuovo in `compose.yaml` di FrameClub
+- Non fatto: il numero dei cuori non si vede in Scegli le foto, solo l'ordine; l'`id` di FrameClub non si usa (i file si chiamano già `<id>.<estensione>`).
+- Prossimo passo: dopo l'unione, FrameClub aggiorna il commit fisso di FotoZine nel suo `compose.yaml`.
+
 ## Consegna 2026-12-15 (thread «Fare l'audit del codice di FotoZine») · CHIUSA
 - Stato: PR 25 unita da Claude il 15/12 su «merge e chiudi» di Lorenzo; PR 22, 23, 24 chiuse senza unirle. Era il ramo `claude/project-thread-ourduq`, PR che contiene le PR 22, 23 e 24 unite e i dieci punti dell'audit del 15/12 corretti (rapporto nella cartella del progetto, `fotozine/audit/`). Unirla chiude anche la 22, la 23 e la 24. `go test .` verde con Chromium (`FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`), `node --test test/deskmath.test.mjs` verde.
 - Nasce da: «Fare l'audit del codice di FotoZine»

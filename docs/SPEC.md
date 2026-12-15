@@ -51,11 +51,11 @@ La barra in alto porta da un passo all'altro (Scegli le foto · Impagina · Espo
 - Dalla cartella degli album del gruppo, in sola lettura: un album è una sua sottocartella (25). FotoZine non scrive mai in quella cartella e non copia gli originali; tiene solo le anteprime e i dati del numero (17).
 - Legge JPEG, PNG e TIFF, anche a 16 bit. Gli altri file li salta senza fermarsi.
 - Vede solo la cartella degli album condivisi, mai gli archivi personali dei membri.
-- Quando FrameClub avrà l'elenco con autori e cuori (14, 16), FotoZine lo leggerà al posto della cartella. Nella 0.1 c'è solo la cartella.
+- In ogni album FrameClub mette un `album.json` con l'elenco delle foto, l'autore e i cuori (16, 44): `{"foto": [{"id": 123, "file": "123.jpg", "autore": "Anna Rossi", "cuori": 4}]}`. FotoZine lo legge a ogni apertura (lo rilegge solo se è cambiato) e non lo scrive mai. Un album senza `album.json`, o con uno illeggibile, si legge come prima, dalla sola cartella.
 
 ### Ordine e autore
-- Finché non ci sono i cuori, le foto di un album si vedono per data di scatto, letta dalla foto; se manca, per data del file (38).
-- L'autore è chi ha scattato, non chi ha caricato (16). FotoZine lo legge dal nome del file, dove FrameClub lo scrive, o dal campo autore dei dati della foto; se manca, lo si sceglie a mano, una volta per file, e vale in tutti i numeri (39). Il formato del nome del file lo dice FrameClub. FotoZine non ha l'elenco dei membri: si sceglie fra le persone che sono già entrate in FotoZine, oppure si scrive un nome (proposta).
+- Le foto di un album si vedono in ordine di cuori, dal più votato (14); a pari cuori, e senza `album.json`, per data di scatto, letta dalla foto; se manca, per data del file (38).
+- L'autore è chi ha scattato, non chi ha caricato (16). FotoZine lo legge da `album.json`, poi dal nome del file, dove FrameClub lo scriveva prima dell'elenco, poi dal campo autore dei dati della foto; se manca, lo si sceglie a mano, una volta per file, e vale in tutti i numeri (39). Il formato del nome del file lo dice FrameClub. FotoZine non ha l'elenco dei membri: si sceglie fra le persone che sono già entrate in FotoZine, oppure si scrive un nome (proposta).
 - La data di un album (per il colophon) è il mese e l'anno della foto più vecchia per data di scatto; se nessuna foto ce l'ha, la data della cartella (proposta).
 
 ### Anteprime
