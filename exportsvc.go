@@ -76,7 +76,14 @@ func (s *exportService) issueFor(w http.ResponseWriter, r *http.Request) *issue 
 			return nil
 		}
 	}
-	if err != nil {
+	switch {
+	case errors.Is(err, errNoLogin) && !strings.HasPrefix(r.URL.Path, "/api/"):
+		http.Redirect(w, r, "/accesso", http.StatusSeeOther) // the page: to the club's login
+		return nil
+	case errors.Is(err, errNoLogin):
+		writeJSON(w, http.StatusUnauthorized, apiError{tr(pickLang(r), "err.login_needed")})
+		return nil
+	case err != nil:
 		writeJSON(w, http.StatusNotFound, apiError{tr(pickLang(r), "error.issue_not_found")})
 		return nil
 	}

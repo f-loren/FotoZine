@@ -164,6 +164,8 @@ func (d *deskAPI) register(mux *http.ServeMux) {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if _, name, ok := d.who(r); ok {
 				h(w, r, name)
+			} else if r.Method == http.MethodGet && !strings.HasPrefix(r.URL.Path, "/api/") && r.URL.Path != "/anteprima" {
+				http.Redirect(w, r, "/accesso", http.StatusSeeOther) // the page: to the club's login
 			} else {
 				reply(w, 401, map[string]any{"error": "unauthorized"})
 			}

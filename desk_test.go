@@ -56,7 +56,7 @@ func newDesk(t *testing.T, seedFile string) *deskEnv {
 		}
 		return "tu", "Tu", true
 	}}).register(mux)
-	e.srv = httptest.NewServer(mux)
+	e.srv = httptest.NewServer(headers(mux)) // the headers of the real server: the page must work under its security policy
 	t.Cleanup(e.srv.Close)
 	return e
 }

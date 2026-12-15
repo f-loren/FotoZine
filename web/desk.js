@@ -48,6 +48,7 @@ const needsFix = (pos) => [...S.objs.values()].some((o) => o.spread === pos && i
 async function api(method, url, body) {
   const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body), keepalive: S.hiding });
   const j = await r.json().catch(() => ({}));
+  if (r.status === 401) location.assign('/accesso'); // the session ended: log in again
   if (!r.ok) throw Object.assign(new Error(j.message || r.status), { status: r.status, body: j });
   return j;
 }

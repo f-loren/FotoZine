@@ -84,10 +84,11 @@ func (s *server) routes() http.Handler {
 	return http.NewCrossOriginProtection().Handler(headers(mux))
 }
 
-// headers: only our own files run in the page.
+// headers: only our own files run in the page. Style attributes are allowed: the desk places
+// its frames, guides and miniatures with them; scripts and style sheets stay our own.
 func headers(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self'; frame-ancestors 'none'; form-action 'self'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self'; style-src-attr 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "same-origin")
 		h.ServeHTTP(w, r)

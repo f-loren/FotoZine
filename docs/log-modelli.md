@@ -6,3 +6,4 @@
 - 2026-12-14 · prova dei colori: profilo ICC dalla scansione al PDF · 1 → Opus da solo (thread) · nessuna · test verdi, review in contesto pulito (3 rilievi corretti) · non misurato
 - 2026-12-14 · Esporta con controlli, colophon, PDF senza sovrascrivere, lingue it/en (SPEC 11, passo 5) · 2 → Sonnet 5.5 da solo (thread, ultracode) · nessuna · test verdi, review a più revisori in contesto pulito (vedi consegna) · non misurato
 - 2026-12-14 · scrivania per una persona (SPEC 11, passo 3) · 2 → Sonnet con agenti in parallelo (server, aspetto, pagina), tre revisioni e verifica · nessuna · test verdi, 42 rilievi corretti · non misurato
+- 2026-12-15 · unione PR 22-24 e correzioni dell'audit (10 punti) · 2 → Opus da solo (thread) · nessuna · test verdi, review in contesto pulito · non misurato

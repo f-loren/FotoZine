@@ -40,6 +40,19 @@ func TestWholeRound(t *testing.T) {
 		return res.StatusCode, out
 	}
 
+	// Without the login the pages send to it, and the API says 401.
+	out := a.browser(t)
+	for _, p := range []string{"/numero/" + id + "/scrivania", "/numero/" + id + "/esporta"} {
+		if code, _, h := out.do("GET", p, nil, nil); code != http.StatusSeeOther || h.Get("Location") != "/accesso" {
+			t.Errorf("%s without login: %d %s", p, code, h.Get("Location"))
+		}
+	}
+	for _, p := range []string{"/api/numero/" + id, "/api/numero/" + id + "/esporta/controlli"} {
+		if code, _ := api(out, "GET", p, ""); code != http.StatusUnauthorized {
+			t.Errorf("%s without login: %d", p, code)
+		}
+	}
+
 	// Criterion 2 on every screen: for Bea the issue does not exist.
 	for _, p := range []string{"/numero/" + id + "/foto", "/numero/" + id + "/esporta"} {
 		if code, _ := bea.get(p); code != http.StatusNotFound {

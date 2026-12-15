@@ -223,6 +223,7 @@ function setGo() {
 async function load() {
   try {
     const r = await fetch(`/api/numero/${issueId}/esporta/controlli`);
+    if (r.status === 401) return location.assign('/accesso'); // the session ended: log in again
     if (r.status === 404) {
       loadError = 'notfound';
       return renderLoadError();
