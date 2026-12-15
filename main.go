@@ -1,6 +1,7 @@
 // FotoZine: group photo fanzines.
 //
 //	fotozine serve           the web app, configured by the FOTOZINE_* variables (see serve.go)
+//	fotozine desk ...        the desk alone, without login, for trying it out
 //	fotozine -issue 1 ...    turns an issue of the database into the two PDFs
 package main
 
@@ -15,6 +16,13 @@ import (
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "serve" {
 		if err := serve(); err != nil {
+			fmt.Fprintln(os.Stderr, "fotozine:", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "desk" {
+		if err := deskMain(os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, "fotozine:", err)
 			os.Exit(1)
 		}
