@@ -3,7 +3,6 @@ package main
 import (
 	"database/sql"
 	"fmt"
-	"os"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -63,33 +62,6 @@ func saveAuthor(db *sql.DB, albumDir, file, name string) (string, error) {
 		return "err.author_set", err
 	}
 	return "", nil
-}
-
-// albumDate is the date an album shows in the colophon: its oldest shot date;
-// without one (a folder of screenshots) the day FrameClub writes in the folder
-// name, else the date of the folder. Zero when the folder is gone.
-// shortcut: only photos directly in the album folder count, not in folders inside it.
-func albumDate(albumDir, album string) time.Time {
-	dir := filepath.Join(albumDir, album)
-	var oldest time.Time
-	entries, _ := os.ReadDir(dir)
-	for _, e := range entries {
-		if !e.Type().IsRegular() || !photoExt[strings.ToLower(filepath.Ext(e.Name()))] {
-			continue
-		}
-		if t := readTags(filepath.Join(dir, e.Name())).taken; !t.IsZero() && (oldest.IsZero() || t.Before(oldest)) {
-			oldest = t
-		}
-	}
-	if oldest.IsZero() {
-		if t, err := time.Parse("2006-01-02", album[:min(10, len(album))]); err == nil {
-			return t
-		}
-		if st, err := os.Stat(dir); err == nil {
-			oldest = st.ModTime()
-		}
-	}
-	return oldest
 }
 
 // colophonBody is the text of the colophon: who took the photos, the albums
@@ -160,7 +132,7 @@ func writeColophons(is *issue, albumDir string, manual map[string]string) {
 				}
 				if a := albumOf(o.File); a != "" {
 					if _, ok := albums[a]; !ok {
-						albums[a] = albumDate(albumDir, a)
+						albums[a] = albumsOf(albumDir).date(a)
 					}
 				}
 			case "colophon":

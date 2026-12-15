@@ -45,7 +45,49 @@ type albums struct {
 }
 
 func newAlbums(dir, thumbDir string) *albums {
-	return &albums{dir: dir, cache: map[string]albumPhoto{}, thumb: thumbDir}
+	a := &albums{dir: dir, cache: map[string]albumPhoto{}, thumb: thumbDir}
+	albumsByDir.Store(dir, a)
+	return a
+}
+
+// albumsByDir lets code that knows only the folder (the colophon, the PDF) share the tags
+// already read, instead of opening every photo again.
+var albumsByDir sync.Map // album folder -> *albums
+
+func albumsOf(dir string) *albums {
+	if a, ok := albumsByDir.Load(dir); ok {
+		return a.(*albums)
+	}
+	return newAlbums(dir, "")
+}
+
+// date is the date of an album (SPEC 4): its oldest shot date; a file without one (a
+// screenshot) must not pull it back, so without any shot date the day FrameClub writes in
+// the folder name, else the date of the folder. Zero when the folder is gone.
+func (a *albums) date(album string) time.Time {
+	files, err := os.ReadDir(filepath.Join(a.dir, album))
+	if err != nil {
+		return time.Time{}
+	}
+	var oldest time.Time
+	for _, f := range files {
+		if !f.Type().IsRegular() || strings.HasPrefix(f.Name(), ".") || !photoExt[strings.ToLower(filepath.Ext(f.Name()))] {
+			continue
+		}
+		if p, _ := a.photo(album + "/" + f.Name()); p.dated && (oldest.IsZero() || p.Taken.Before(oldest)) {
+			oldest = p.Taken
+		}
+	}
+	if !oldest.IsZero() {
+		return oldest
+	}
+	if t, err := time.Parse("2006-01-02", album[:min(10, len(album))]); err == nil {
+		return t
+	}
+	if fi, err := os.Stat(filepath.Join(a.dir, album)); err == nil {
+		return fi.ModTime()
+	}
+	return time.Time{}
 }
 
 var photoExt = map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".tif": true, ".tiff": true}
@@ -81,21 +123,7 @@ func (a *albums) list() ([]album, error) {
 			}
 			return strings.Compare(x.Path, y.Path)
 		})
-		// SPEC 4: the album date is its oldest shot date; a file without one (a screenshot)
-		// must not pull it back, so without any shot date the folder date counts.
-		for _, p := range al.Photos {
-			if p.dated {
-				al.Date = p.Taken
-				break
-			}
-		}
-		if al.Date.IsZero() {
-			if t, err := time.Parse("2006-01-02", d.Name()[:min(10, len(d.Name()))]); err == nil {
-				al.Date = t // FrameClub writes the day in the folder name
-			} else if fi, err := d.Info(); err == nil {
-				al.Date = fi.ModTime()
-			}
-		}
+		al.Date = a.date(d.Name())
 		out = append(out, al)
 	}
 	slices.SortStableFunc(out, func(x, y album) int { return y.Date.Compare(x.Date) })

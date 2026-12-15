@@ -1,7 +1,7 @@
 # Stato
 
-## Consegna 2026-12-15 (thread «Fare l'audit del codice di FotoZine») · IN ATTESA DELL'«UNISCI»
-- Stato: ramo `claude/project-thread-ourduq`, PR che contiene le PR 22, 23 e 24 unite e i dieci punti dell'audit del 15/12 corretti (rapporto nella cartella del progetto, `fotozine/audit/`). Unirla chiude anche la 22, la 23 e la 24. `go test .` verde con Chromium (`FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`), `node --test test/deskmath.test.mjs` verde.
+## Consegna 2026-12-15 (thread «Fare l'audit del codice di FotoZine») · CHIUSA
+- Stato: PR 25 unita da Claude il 15/12 su «merge e chiudi» di Lorenzo; PR 22, 23, 24 chiuse senza unirle. Era il ramo `claude/project-thread-ourduq`, PR che contiene le PR 22, 23 e 24 unite e i dieci punti dell'audit del 15/12 corretti (rapporto nella cartella del progetto, `fotozine/audit/`). Unirla chiude anche la 22, la 23 e la 24. `go test .` verde con Chromium (`FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`), `node --test test/deskmath.test.mjs` verde.
 - Nasce da: «Fare l'audit del codice di FotoZine»
 - Checklist:
   - [x] 1 Unione: 22 e 24 compilano insieme (`photoExt`, `maxPixels` una volta sola), `main.go` con `serve` e `desk`
@@ -13,12 +13,14 @@
   - [x] 8-9 Collegamento: scrivania ed Esporta in `routes()` dietro il login, indirizzi in italiano (`/numero/{id}/scrivania`, `/numero/{id}/esporta`, `/api/numero/{id}/…`), una sola anteprima (`/anteprima`), una sola cartella di file (`/web/`), Scegli le foto porta a Impagina ed Esporta, «Vai alla pagina» apre la doppia giusta (`?spread=&object=`)
   - [x] 10 Sessioni: nel database solo l'impronta sha256 del cookie
   - [x] Revisione in contesto pulito: corretti la regola di sicurezza della pagina che spostava riquadri e guide della scrivania (ora le prove nel browser girano con le stesse intestazioni del server, e falliscono senza la correzione) e l'accesso senza login (le pagine mandano al login, le API dicono 401, la scrivania e Esporta vanno al login quando la sessione scade)
+  - [x] Revisione ponytail-review da un sotto-agente senza contesto: un rilievo, corretto (la data di un album per il colophon rileggeva ogni foto a ogni apertura della scrivania: ora usa le date già lette, una sola regola in `albums.date`)
   - [x] Prova del giro intero: `TestWholeRound` (login, numero personale, foto, modello, colophon, Esporta, PDF in Fanzine, nessun altro lo vede)
 - Impostazioni nuove di `fotozine serve`: `FOTOZINE_FANZINE` (obbligatoria, la cartella dei PDF), `FOTOZINE_CHROME` (facoltativa, predefinita `chromium`).
 - Dati: `object` ha `"by"` e `auto` e c'è `desk_rev` nello schema unico (`store.go`); le aggiunte con `ensureColumn` sono tolte. Un database di prova fatto prima di questa PR va rifatto (nessuno è in uso).
 - Scorciatoie dichiarate nuove: il colophon sulla scrivania segue le foto al ricaricamento della pagina, non a ogni gesto. Le anteprime servono ogni foto dentro la cartella degli album (regola della scrivania), anche fuori dagli album del numero.
 - Aperto, per Lorenzo: la «riga libera» del colophon (SPEC 6) non si scrive da nessuna parte: né la scrivania né Esporta hanno il campo. Dopo il login si torna a «I tuoi numeri», non alla pagina di prima.
-- Prossimo passo: «unisci» di Lorenzo; poi chiudere le PR 22, 23 e 24 senza unirle; poi il passo 4 (lavoro dal vivo).
+- Da sapere per il server: senza `TZ=Europe/Rome` nel contenitore, nomi dei PDF e «cambiato oggi» usano l'ora UTC.
+- Prossimo passo: il passo 4 (lavoro dal vivo).
 
 ## Consegna 2026-12-14 (thread «Codice: esporta, colophon e lingue») · IN CORSO
 - Stato: ramo `claude/project-thread-xhl7gf`, PR in arrivo, costruita sopra la PR 22 (login): va unita dopo di lei. `go test .` verde (Chromium e pdftotext nel cloud). Parti del passo 5 che non dipendono dalla scrivania, su un numero scritto a mano nel database. Criteri SPEC coperti: 10, 18, 19, 21, 22 (schermata Esporta e messaggi del server), 24 (tempi già della prima fetta).
