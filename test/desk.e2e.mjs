@@ -45,7 +45,7 @@ const create = (...objs) => gesto(objs.map((obj) => ({ op: 'put', obj })));
 
 // A page with its own context; every error of the page is collected and the test fails on any of them.
 async function withPage(fn, { issue = 1, w = 1280, h = 800, dsf = 1, pos, ignore } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dsf });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dsf, locale: 'it-IT' }); // the words checked here are the Italian ones
   if (pos !== undefined) await ctx.addInitScript(([k, v]) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, [`fotozine.desk.${issue}`, pos]);
   const page = await ctx.newPage();
   const errs = (page.errs = []);
@@ -595,7 +595,7 @@ T('la finestra sotto 1100 × 650 mostra l\'avviso e non lascia fare gesti', () =
 }, { w: 1000, h: 600 }));
 
 T('numero che non c\'è: la pagina si apre e dice «Numero non trovato» (non il JSON)', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage();
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'it-IT' }), p = await ctx.newPage();
   const r = await p.goto(`${BASE}/numero/999/scrivania`);
   assert.equal(r.status(), 200);
   await p.waitForSelector('#small.show');

@@ -2,43 +2,31 @@
 // The Esporta screen (SPEC, section 8): what to fix, where to print, the PDF.
 // Every word comes from web/i18n/<lang>.json, the files the server reads too;
 // data from the server goes in with textContent, never as HTML.
-// shortcut: the small t() and the language menu below stand in until the shared web/i18n.js (fz.t) is merged; then use that and delete these.
 
-const LANGS = ['it', 'en'];
-// Where the other screens live. shortcut: guessed paths, align them with the routes of the other screens when they are merged.
+// Where the other screens live.
 const ROUTES = {
   issues: '/',
-  photos: id => `/issues/${id}/photos`,
-  desk: (id, spread, object) => `/issues/${id}/desk?spread=${spread}` + (object ? `&object=${object}` : ''),
+  photos: id => `/numero/${id}/foto`,
+  desk: (id, spread, object) => `/numero/${id}/scrivania?spread=${spread}` + (object ? `&object=${object}` : ''),
 };
 
 const $ = id => document.getElementById(id);
-const issueId = location.pathname.match(/\/issues\/(\d+)\//)?.[1];
-let lang, strings = {}, data = null, kind = 'home', busy = false, result = null, loadError = null;
+const issueId = location.pathname.match(/\/numero\/(\d+)\//)?.[1];
+let data = null, kind = 'home', busy = false, result = null, loadError = null;
 const typed = new Map(); // author names typed but not saved yet, by file: a redraw must not lose them
 
-function pickLang() {
-  const c = document.cookie.match(/(?:^|; )lang=(it|en)(?:;|$)/);
-  if (c) return c[1];
-  for (const l of navigator.languages || []) {
-    const short = l.slice(0, 2).toLowerCase();
-    if (LANGS.includes(short)) return short;
-  }
-  return 'it';
+const t = (key, vars) => fz.t(key, vars); // web/i18n.js, in the language the server gave the page
+
+// The language menu: the same choice as the other screens (POST /lingua keeps it), then the page again.
+async function setLang(l) {
+  await fetch('/lingua', { method: 'POST', body: new URLSearchParams({ lang: l }) });
+  location.reload();
 }
 
-const t = (key, vars = {}) =>
-  (strings[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
-
-async function setLang(l, chosen) {
-  lang = l;
-  if (chosen) document.cookie = `lang=${l}; path=/; max-age=31536000; samesite=lax`; // the server answers in the same language; only a choice is kept, so a later change of browser language still counts
-  strings = await (await fetch(`/web/i18n/${l}.json`)).json();
-  document.documentElement.lang = l;
-  for (const b of document.querySelectorAll('.lang')) b.setAttribute('aria-pressed', b.dataset.lang === l);
+function words() {
+  for (const b of document.querySelectorAll('.lang')) b.setAttribute('aria-pressed', b.dataset.lang === fz.lang);
   for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = t(e.dataset.i18n);
   for (const e of document.querySelectorAll('[data-i18n-label]')) e.setAttribute('aria-label', t(e.dataset.i18nLabel));
-  render();
 }
 
 function el(tag, cls, text) {
@@ -153,7 +141,7 @@ function authorForm(p) {
     if (!input.value.trim()) return input.focus();
     save.disabled = true;
     try {
-      const r = await fetch(`/api/issues/${issueId}/authors`, {
+      const r = await fetch(`/api/numero/${issueId}/autori`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file: p.file, name: input.value }),
       });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || '');
@@ -234,7 +222,7 @@ function setGo() {
 
 async function load() {
   try {
-    const r = await fetch(`/api/issues/${issueId}/export/checks`);
+    const r = await fetch(`/api/numero/${issueId}/esporta/controlli`);
     if (r.status === 404) {
       loadError = 'notfound';
       return renderLoadError();
@@ -255,7 +243,7 @@ async function doExport() {
   result = null;
   renderSide();
   try {
-    const r = await fetch(`/api/issues/${issueId}/export`, {
+    const r = await fetch(`/api/numero/${issueId}/esporta`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind }),
     });
     const j = await r.json().catch(() => ({}));
@@ -267,7 +255,7 @@ async function doExport() {
   renderSide();
 }
 
-for (const b of document.querySelectorAll('.lang')) b.addEventListener('click', () => setLang(b.dataset.lang, true));
+for (const b of document.querySelectorAll('.lang')) b.addEventListener('click', () => setLang(b.dataset.lang));
 for (const r of document.querySelectorAll('input[name=kind]')) {
   r.addEventListener('change', () => {
     kind = r.value;
@@ -276,4 +264,4 @@ for (const r of document.querySelectorAll('input[name=kind]')) {
   });
 }
 $('go').addEventListener('click', doExport);
-setLang(pickLang(), false).then(load);
+fz.ready.then(() => { words(); load(); });

@@ -533,23 +533,23 @@ func TestExportService(t *testing.T) {
 		b, _ := io.ReadAll(res.Body)
 		return res.StatusCode, b
 	}
-	base := fmt.Sprintf("/api/issues/%d", mine)
+	base := fmt.Sprintf("/api/numero/%d", mine)
 
 	// An issue of someone else, or one that does not exist, is "not found" in the language asked for (criterion 22).
-	for _, p := range []string{fmt.Sprintf("/api/issues/%d/export/checks", other), "/api/issues/999/export/checks", fmt.Sprintf("/issues/%d/export", other)} {
+	for _, p := range []string{fmt.Sprintf("/api/numero/%d/esporta/controlli", other), "/api/numero/999/esporta/controlli", fmt.Sprintf("/numero/%d/esporta", other)} {
 		for lang, want := range map[string]string{"it": "Numero non trovato", "en": "Issue not found"} {
 			if code, b := do("GET", p, lang, "", ""); code != 404 || !strings.Contains(string(b), want) {
 				t.Errorf("%s in %s: %d %s", p, lang, code, b)
 			}
 		}
 	}
-	if code, b := do("GET", fmt.Sprintf("/issues/%d/export", mine), "", "", ""); code != 200 || !bytes.Contains(b, []byte("esporta.js")) {
+	if code, b := do("GET", fmt.Sprintf("/numero/%d/esporta", mine), "", "", ""); code != 200 || !bytes.Contains(b, []byte("esporta.js")) {
 		t.Errorf("page: %d", code)
 	}
 
 	// The list: the missing photo (criterion 21), no author for nobody (the photos carry theirs).
 	var chk checksReply
-	code, b := do("GET", base+"/export/checks", "", "", "")
+	code, b := do("GET", base+"/esporta/controlli", "", "", "")
 	if err := json.Unmarshal(b, &chk); err != nil || code != 200 {
 		t.Fatalf("checks: %d %s", code, b)
 	}
@@ -558,24 +558,24 @@ func TestExportService(t *testing.T) {
 	}
 
 	// A form on another site cannot start an export, and a wrong kind does nothing.
-	if code, _ := do("POST", base+"/export", "", "text/plain", `{"kind":"home"}`); code != 400 {
+	if code, _ := do("POST", base+"/esporta", "", "text/plain", `{"kind":"home"}`); code != 400 {
 		t.Errorf("text/plain: %d, want 400", code)
 	}
-	if code, _ := do("POST", base+"/export", "", "application/json", `{"kind":"x"}`); code != 400 {
+	if code, _ := do("POST", base+"/esporta", "", "application/json", `{"kind":"x"}`); code != 400 {
 		t.Errorf("kind x: %d, want 400", code)
 	}
 
 	// A casa, twice: the second does not replace the first (criterion 18). The issue is in English, so the name is too.
 	type reply struct{ Name, Kind, URL string }
 	var first, second reply
-	code, b = do("POST", base+"/export", "", "application/json", `{"kind":"home"}`)
+	code, b = do("POST", base+"/esporta", "", "application/json", `{"kind":"home"}`)
 	json.Unmarshal(b, &first)
 	if code != 200 || first.Name != "Numero 1 - Di notte – at home – 2026-12-14 18.05.pdf" {
 		t.Fatalf("first export: %d %s", code, b)
 	}
 	sum := func(p string) [32]byte { b, _ := os.ReadFile(p); return sha256.Sum256(b) }
 	before := sum(filepath.Join(out, first.Name))
-	code, b = do("POST", base+"/export", "", "application/json", `{"kind":"home"}`)
+	code, b = do("POST", base+"/esporta", "", "application/json", `{"kind":"home"}`)
 	json.Unmarshal(b, &second)
 	if code != 200 || second.Name != "Numero 1 - Di notte – at home – 2026-12-14 18.05 (2).pdf" {
 		t.Fatalf("second export: %d %s", code, b)
@@ -605,14 +605,14 @@ func TestExportService(t *testing.T) {
 		t.Errorf("download: %d, %d bytes, want %d", code, len(got), len(want))
 	}
 	write(t, filepath.Join(out, "segreto.pdf"), []byte("%PDF other issue"))
-	for _, p := range []string{base + "/export/files/segreto.pdf", base + "/export/files/..%2Fsegreto.pdf", fmt.Sprintf("/api/issues/%d/export/files/x.pdf", other)} {
+	for _, p := range []string{base + "/esporta/file/segreto.pdf", base + "/esporta/file/..%2Fsegreto.pdf", fmt.Sprintf("/api/numero/%d/esporta/file/x.pdf", other)} {
 		if code, _ := do("GET", p, "", "", ""); code != 404 {
 			t.Errorf("%s: %d, want 404", p, code)
 		}
 	}
 
 	// In copisteria: 16 pages with the name of the shop kind.
-	code, b = do("POST", base+"/export", "it", "application/json", `{"kind":"shop"}`)
+	code, b = do("POST", base+"/esporta", "it", "application/json", `{"kind":"shop"}`)
 	var shop reply
 	json.Unmarshal(b, &shop)
 	if code != 200 || !strings.Contains(shop.Name, "copy shop") {
@@ -622,7 +622,7 @@ func TestExportService(t *testing.T) {
 	// An author by hand (decision 39): only for a photo of this issue; it changes the colophon.
 	put := func(file, name string) int {
 		body, _ := json.Marshal(map[string]string{"file": file, "name": name})
-		c, _ := do("PUT", base+"/authors", "", "application/json", string(body))
+		c, _ := do("PUT", base+"/autori", "", "application/json", string(body))
 		return c
 	}
 	if c := put("Notte/other.jpg", "X"); c != 400 {

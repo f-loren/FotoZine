@@ -59,7 +59,8 @@ label:has(> .vh:focus-visible) { outline: 3px solid var(--inchiostro); outline-o
 .steps .now { background: var(--velo); color: var(--inchiostro); font-weight: 500; }
 .steps .now b { background: var(--inchiostro); border-color: var(--inchiostro); color: var(--superficie); }
 .steps .sep { width: 18px; height: 1px; padding: 0; background: var(--linea-forte); }
-.steps .off { opacity: .55; }
+.steps a { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+.steps li:has(a):hover { background: var(--velo); }
 .tray-n { font-size: 14px; padding: 0 8px; white-space: nowrap; }
 
 /* corpo */

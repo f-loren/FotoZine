@@ -1,8 +1,12 @@
 // The desk: one person lays out the spreads of an issue. The DOM is the one of test/desk-states.html.
 // All state lives in S; every change, ours or (later, step 4) the server's, goes through apply().
-// Words are in desk-it.js, arithmetic in deskmath.js, how an object looks in page.js (the PDF uses the same).
+// Words are in i18n/<lang>.json (through i18n.js), arithmetic in deskmath.js, how an object looks in page.js (the PDF uses the same).
 'use strict';
 const D = DeskMath;
+const LANG = fz.lang; // the server writes it in <html lang>
+const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'; // the key that adds to a choice
+const UNDO = MOD === '⌘' ? '⌘Z' : 'Ctrl+Z';
+const t = (key, ...args) => fz.t(key, args); // {0}, {1}… are the arguments
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -311,7 +315,14 @@ async function load(first) {
   const j = await api('GET', `/api/numero/${ID}`);
   S.name = j.name; S.pages = j.pages; S.me = j.me.name; S.tray = j.tray; S.objs = new Map(); S.fin = [];
   j.spreads.forEach((sp) => { S.fin[sp.pos] = sp.finished; sp.objects.forEach((o) => S.objs.set(o.id, o)); });
-  if (first) { const p = +localStorage.getItem(KEY); S.pos = Number.isInteger(p) && p >= 0 && p < S.pages / 2 ? p : 0; }
+  if (first) {
+    // «Vai alla pagina» from Esporta: ?spread=&object=; otherwise the spread left last time
+    const q = new URLSearchParams(location.search), asked = q.has('spread') ? +q.get('spread') : NaN;
+    const p = Number.isInteger(asked) ? asked : +localStorage.getItem(KEY);
+    S.pos = Number.isInteger(p) && p >= 0 && p < S.pages / 2 ? p : 0;
+    const o = S.objs.get(+q.get('object'));
+    if (o && o.spread === S.pos) S.sel = [o.id];
+  }
   S.sel = S.sel.filter((id) => S.objs.has(id));
   if (!S.objs.has(S.pan)) S.pan = null;
   S.edit = null;
@@ -361,8 +372,8 @@ function save(build, { undo = true, then, url = URL_G, done } = {}) {
       S.epoch++;
       try {
         await load();
-        // a refusal says why (a text that does not fit, a conflict); the page is the server's again
-        toast(e.status === 409 ? e.body.message : t('toast.saveFail') + (e.status === 400 && e.body.message ? ' ' + e.body.message : ''));
+        // a conflict says who, in the language of the page; the page is the server's again
+        toast(e.status === 409 ? e.body.message : t('toast.saveFail'));
       } catch { goOffline(); }
     } finally {
       done?.();
@@ -719,10 +730,13 @@ function leaving() {
 }
 addEventListener('pagehide', leaving);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leaving(); else S.hiding = false; });
-initTools();
-layout();
-syncInert();
-addEventListener('resize', syncInert);
-new ResizeObserver(() => { layout(); drawOv(); syncInert(); }).observe($('#fit'));
-document.fonts.addEventListener('loadingdone', () => { cur().filter((o) => !isPhoto(o)).forEach((o) => { const el = elOf(o.id); el && fit(o, el); }); drawOv(); });
-load(true).catch((e) => (e.status === 404 ? showSmall(t('notfound.title'), t('notfound.text')) : goOffline()));
+fz.ready.then(() => { // the words first: everything below writes them
+  $('#desk').setAttribute('aria-label', t('spread.label'));
+  initTools();
+  layout();
+  syncInert();
+  addEventListener('resize', syncInert);
+  new ResizeObserver(() => { layout(); drawOv(); syncInert(); }).observe($('#fit'));
+  document.fonts.addEventListener('loadingdone', () => { cur().filter((o) => !isPhoto(o)).forEach((o) => { const el = elOf(o.id); el && fit(o, el); }); drawOv(); });
+  return load(true);
+}).catch((e) => (e.status === 404 ? showSmall(t('notfound.title'), t('notfound.text')) : goOffline()));

@@ -23,6 +23,8 @@ type server struct {
 	oidc   *oidc
 	secure bool                          // https: cookies only over TLS
 	tmpl   map[string]*template.Template // by language
+
+	fanzine, chrome string // where Esporta writes the PDFs, and the Chromium that makes them
 }
 
 var icons = map[string]string{
@@ -37,7 +39,8 @@ var icons = map[string]string{
 // pageCounts: multiples of 4, because every A4 sheet carries four pages (SPEC 3).
 var pageCounts = []int{8, 12, 16, 20, 24}
 
-func thumbURL(p string) string { return "/miniatura?f=" + url.QueryEscape(p) }
+// thumbURL is the 400 px preview of a photo, the same the desk shows (desk.go).
+func thumbURL(p string) string { return "/anteprima?n=400&f=" + url.QueryEscape(p) }
 
 func newServer(db *sql.DB, al *albums, o *oidc, secure bool) (*server, error) {
 	s := &server{db: db, albums: al, oidc: o, secure: secure, tmpl: map[string]*template.Template{}}
@@ -70,7 +73,14 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /numero/{id}/foto", s.member(s.choose))
 	mux.HandleFunc("POST /numero/{id}/tavolo", s.member(s.toggleTray))
 	mux.HandleFunc("POST /numero/{id}/autore", s.member(s.setAuthor))
-	mux.HandleFunc("GET /miniatura", s.member(s.thumbnail))
+	(&deskAPI{db: s.db, albums: s.albums, who: func(r *http.Request) (string, string, bool) {
+		p, ok := s.who(r)
+		return p.Sub, p.Name, ok
+	}}).register(mux)
+	(&exportService{DB: s.db, Album: s.albums.dir, Fanzine: s.fanzine, Chrome: s.chrome, Authorize: func(r *http.Request, id int64) error {
+		_, err := s.mayView(r, id)
+		return err
+	}}).Routes(mux)
 	return http.NewCrossOriginProtection().Handler(headers(mux))
 }
 
@@ -624,25 +634,8 @@ func (s *server) setAuthor(w http.ResponseWriter, r *http.Request, me person) {
 		s.error(w, r, err)
 		return
 	} else if key != "" {
-		s.fail(w, r, http.StatusBadRequest, "err."+key)
+		s.fail(w, r, http.StatusBadRequest, key)
 		return
 	}
 	http.Redirect(w, r, chooseURL(id, r.FormValue("album")), http.StatusSeeOther)
-}
-
-func (s *server) thumbnail(w http.ResponseWriter, r *http.Request, me person) {
-	f := r.URL.Query().Get("f")
-	if !s.albums.valid(f) {
-		http.NotFound(w, r)
-		return
-	}
-	p, err := s.albums.thumbnail(f)
-	if err != nil {
-		log.Printf("thumbnail %s: %v", f, err)
-		s.fail(w, r, http.StatusInternalServerError, "err.thumb")
-		return
-	}
-	w.Header().Set("Cache-Control", "private, max-age=86400")
-	w.Header().Set("Content-Type", "image/jpeg")
-	http.ServeFile(w, r, p)
 }

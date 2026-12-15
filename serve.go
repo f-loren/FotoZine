@@ -14,7 +14,9 @@ import (
 // never from the repository:
 //
 //	FOTOZINE_ALBUMS       album folder of the group, mounted read only
-//	FOTOZINE_DATA         folder for the database and the thumbnails
+//	FOTOZINE_DATA         folder for the database and the previews
+//	FOTOZINE_FANZINE      the group's «Fanzine» folder, where Esporta writes the PDFs
+//	FOTOZINE_CHROME       Chromium or Chrome binary, default chromium
 //	FOTOZINE_URL          public address, e.g. https://fotozine.example.org
 //	FOTOZINE_OIDC_ISSUER  the club's login (OpenID Connect issuer)
 //	FOTOZINE_OIDC_CLIENT_ID, FOTOZINE_OIDC_CLIENT_SECRET
@@ -22,7 +24,7 @@ import (
 func serve() error {
 	env := map[string]string{}
 	var missing []string
-	for _, k := range []string{"FOTOZINE_ALBUMS", "FOTOZINE_DATA", "FOTOZINE_URL", "FOTOZINE_OIDC_ISSUER", "FOTOZINE_OIDC_CLIENT_ID", "FOTOZINE_OIDC_CLIENT_SECRET"} {
+	for _, k := range []string{"FOTOZINE_ALBUMS", "FOTOZINE_DATA", "FOTOZINE_FANZINE", "FOTOZINE_URL", "FOTOZINE_OIDC_ISSUER", "FOTOZINE_OIDC_CLIENT_ID", "FOTOZINE_OIDC_CLIENT_SECRET"} {
 		if env[k] = os.Getenv(k); env[k] == "" {
 			missing = append(missing, k)
 		}
@@ -48,6 +50,10 @@ func serve() error {
 	s, err := newServer(db, newAlbums(env["FOTOZINE_ALBUMS"], thumbs), o, strings.HasPrefix(public, "https://"))
 	if err != nil {
 		return err
+	}
+	s.fanzine, s.chrome = env["FOTOZINE_FANZINE"], os.Getenv("FOTOZINE_CHROME")
+	if s.chrome == "" {
+		s.chrome = "chromium"
 	}
 	addr := os.Getenv("FOTOZINE_LISTEN")
 	if addr == "" {

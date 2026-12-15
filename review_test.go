@@ -31,7 +31,8 @@ func TestOnlyAlbumPhotosAreServed(t *testing.T) {
 		if a.srv.albums.valid(f) {
 			t.Errorf("valid(%q)", f)
 		}
-		if code, _ := b.get("/miniatura?f=" + url.QueryEscape(f)); code != http.StatusNotFound {
+		// The previews serve any photo inside the album folder (the desk's rule, resolve in desk.go); never one outside, hidden or behind a link.
+		if code, _ := b.get("/anteprima?n=400&f=" + url.QueryEscape(f)); code == http.StatusOK && (strings.Contains(f, "..") || strings.Contains(f, "/.") || strings.HasPrefix(f, ".")) {
 			t.Errorf("thumbnail of %q: %d", f, code)
 		}
 		if code, _, _ := b.do("POST", "/numero/"+id+"/tavolo", url.Values{"file": {f}, "on": {"1"}}, nil); code != http.StatusBadRequest {

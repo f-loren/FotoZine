@@ -1,17 +1,16 @@
 // Desk: the server side of the layout page of one person (step 3).
 //
 // Contract (short). Everything is registered by (*deskAPI).register; who() gives
-// the person (no login yet: 401 when ok is false). Sizes are mm from the top-left
+// the person (401 when ok is false). The page loads its files from /web/. Sizes are mm from the top-left
 // corner of the spread (296 x 210, fold at x=148, bleed 3). Errors are JSON:
 // 400 {"error":"invalid","message"}, 404 {"error":"not_found"},
 // 409 {"error":"conflict","id","by","message"}.
 //
 //	GET  /numero/{id}/scrivania       web/desk.html (always: the page itself says "Numero non trovato")
-//	GET  /s/{path...}                 embedded web/ files
 //	GET  /api/numero/{id}             {id,name,pages,rev,me,spreads[{pos,finished,objects}],tray[{file,pw,ph,missing,used}]}
 //	POST /api/numero/{id}/gesto       {"ops":[<=200]}, one transaction: put | del | finished
 //	POST /api/numero/{id}/modello     {"spread","model":margine|vivo|due|testo,"lang":it|en}
-//	GET  /anteprima?f=<file>&n=2000|400   upright JPEG with colour profile, cached in <data>/anteprime
+//	GET  /anteprima?f=<file>&n=2000|400   upright JPEG with colour profile, cached in the previews folder
 //
 // put: no obj.id creates (z on top, version 1); known id updates x,y,w,h,z,fx,fy,body,font,size;
 // restore:true with an unknown id puts back a deleted object (version+1); with an id that exists again: 409.
@@ -21,10 +20,10 @@
 // Response: {"rev","changes":[{"before","after"}],"finished":[{"spread","value"}]}.
 // A model removes the auto=0 objects of the spread, then fills the least used tray photos.
 // Files are checked every time: relative, "/", no hidden or ".." parts, jpg/jpeg/png/tif/tiff, no symlinks.
-// Tables: object gets "by" and auto; tray(issue_id,file,added) and desk_rev(issue_id,rev) are created here.
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
@@ -40,14 +39,13 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
-
-	"image"
 )
 
 const (
@@ -61,20 +59,12 @@ const (
 )
 
 type deskAPI struct {
-	db    *sql.DB
-	album string // album folder, read only
-	data  string // database and previews
-	who   func(*http.Request) (sub, name string, ok bool)
+	db     *sql.DB
+	albums *albums // the album folder (read only), the size of its photos, the folder of the previews
+	who    func(*http.Request) (sub, name string, ok bool)
 
-	mu   sync.Mutex // one desk transaction at a time: SQLite has one writer
-	dims sync.Map   // file -> dimEntry
-	gen  sync.Map   // preview key -> *sync.Mutex
-}
-
-type dimEntry struct {
-	size   int64
-	mod    time.Time
-	pw, ph int
+	mu  sync.Mutex // one desk transaction at a time: SQLite has one writer
+	gen sync.Map   // preview key -> *sync.Mutex
 }
 
 type deskObj struct {
@@ -180,7 +170,6 @@ func (d *deskAPI) register(mux *http.ServeMux) {
 		}
 	}
 	mux.HandleFunc("GET /numero/{id}/scrivania", g(d.page))
-	mux.HandleFunc("GET /s/{path...}", g(d.static))
 	mux.HandleFunc("GET /api/numero/{id}", g(d.state))
 	mux.HandleFunc("POST /api/numero/{id}/gesto", g(d.gesture))
 	mux.HandleFunc("POST /api/numero/{id}/modello", g(d.model))
@@ -200,7 +189,7 @@ func (d *deskAPI) resolve(file string) (string, error) {
 	if bad {
 		return "", invalid("Il file «%s» non è una foto dell'album.", file)
 	}
-	p := d.album
+	p := d.albums.dir
 	for _, part := range parts {
 		p = filepath.Join(p, part)
 		fi, err := os.Lstat(p)
@@ -220,33 +209,11 @@ func (d *deskAPI) dim(file string) (pw, ph int) {
 	if err != nil {
 		return 0, 0
 	}
-	fi, err := os.Stat(p)
-	if err != nil || !fi.Mode().IsRegular() {
+	if fi, err := os.Stat(p); err != nil || !fi.Mode().IsRegular() {
 		return 0, 0
 	}
-	if v, ok := d.dims.Load(file); ok {
-		if e := v.(dimEntry); e.size == fi.Size() && e.mod.Equal(fi.ModTime()) {
-			return e.pw, e.ph
-		}
-	}
-	f, err := os.Open(p)
-	if err != nil {
-		return 0, 0
-	}
-	cfg, _, err := image.DecodeConfig(f)
-	f.Close()
-	if err != nil {
-		return 0, 0
-	}
-	if float64(cfg.Width)*float64(cfg.Height) > maxPixels {
-		return 0, 0
-	}
-	pw, ph = cfg.Width, cfg.Height
-	if orientation(p) >= 5 {
-		pw, ph = ph, pw
-	}
-	d.dims.Store(file, dimEntry{fi.Size(), fi.ModTime(), pw, ph})
-	return pw, ph
+	ph0, _ := d.albums.photo(file) // over maxPixels or unreadable: 0 × 0
+	return ph0.W, ph0.H
 }
 
 // ---- transaction runner ----
@@ -258,6 +225,7 @@ type deskTx struct {
 	name     string // issue name
 	pages    int
 	who      string
+	lang     string // of the request: the words of a conflict
 	changes  []deskChange
 	finished []deskFin
 }
@@ -278,7 +246,7 @@ func (d *deskAPI) run(w http.ResponseWriter, r *http.Request, who string, fn fun
 		return
 	}
 	defer tx.Rollback()
-	t := &deskTx{d: d, tx: tx, id: id, who: who, changes: []deskChange{}, finished: []deskFin{}}
+	t := &deskTx{d: d, tx: tx, id: id, who: who, lang: pickLang(r), changes: []deskChange{}, finished: []deskFin{}}
 	sub, _, _ := d.who(r)
 	// A personal issue is seen only by whoever made it (criterion 2): for anybody else it does not exist.
 	err = tx.QueryRow(`SELECT name, pages FROM issue WHERE id = ? AND (owner IS NULL OR owner = ?)`, id, sub).Scan(&t.name, &t.pages)
@@ -409,7 +377,7 @@ func (t *deskTx) colophon(free string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	writeColophons(is, t.d.album, manual)
+	writeColophons(is, t.d.albums.dir, manual)
 	return is.Spreads[0][0].Body, nil
 }
 
@@ -537,12 +505,13 @@ func (d *deskAPI) gesture(w http.ResponseWriter, r *http.Request, who string) {
 	})
 }
 
-func conflict(o *deskObj) *deskErr {
-	by := o.By
-	if by == "" {
-		by = "qualcuno"
+// conflict says, in the language of the request, that somebody got there first.
+func (t *deskTx) conflict(id int64, by, key string) *deskErr {
+	name := by
+	if name == "" {
+		name = tr(t.lang, "conflict.someone")
 	}
-	return &deskErr{409, map[string]any{"error": "conflict", "id": o.ID, "by": o.By, "message": "L'ha cambiata " + by + "."}}
+	return &deskErr{409, map[string]any{"error": "conflict", "id": id, "by": by, "message": tr(t.lang, key, "by", name)}}
 }
 
 // find loads an object of this issue: nil when it does not exist; 404 when it belongs to another issue.
@@ -556,7 +525,7 @@ func (t *deskTx) find(id int64, ifV *int) (*deskObj, error) {
 		return nil, errNotFound
 	}
 	if o != nil && ifV != nil && *ifV != o.Version {
-		return nil, conflict(o)
+		return nil, t.conflict(o.ID, o.By, "conflict.changed")
 	}
 	return o, nil
 }
@@ -570,14 +539,14 @@ func (t *deskTx) put(o *objIn, ifV *int, restore bool) error {
 		return err
 	}
 	if cur != nil && restore { // SQLite hands out the id of a removed object again: it is not the one to put back
-		return &deskErr{409, map[string]any{"error": "conflict", "id": cur.ID, "by": cur.By, "message": "Non si può annullare: quel posto adesso è di un'altra cosa."}}
+		return t.conflict(cur.ID, cur.By, "conflict.taken")
 	}
 	if cur == nil {
 		switch {
 		case restore && *o.ID > 0:
 			return t.create(o, true)
 		case ifV != nil:
-			return &deskErr{409, map[string]any{"error": "conflict", "id": *o.ID, "by": "", "message": "L'ha tolta qualcun altro."}}
+			return t.conflict(*o.ID, "", "conflict.gone")
 		}
 		return errNotFound
 	}
@@ -713,7 +682,7 @@ func (t *deskTx) del(id int64, ifV *int) error {
 	}
 	if cur == nil {
 		if ifV != nil {
-			return &deskErr{409, map[string]any{"error": "conflict", "id": id, "by": "", "message": "L'ha tolta qualcun altro."}}
+			return t.conflict(id, "", "conflict.gone")
 		}
 		return errNotFound
 	}
@@ -796,14 +765,9 @@ var deskModels = map[string]struct {
 	texts  []textSlot
 }{
 	"margine": {[]slot{{.12, .1, .76, .66}, right}, nil},
-	"vivo":    {[]slot{bleedR}, []textSlot{{.12, .78, .76, 9, "cap"}}},
+	"vivo":    {[]slot{bleedR}, []textSlot{{.12, .78, .76, 9, "text.caption"}}},
 	"due":     {[]slot{{.1, .08, .8, .41}, {.1, .51, .8, .41}, right}, nil},
-	"testo":   {[]slot{right}, []textSlot{{.14, .12, .72, 30, "title"}, {.14, .32, .72, 11, "text"}}},
-}
-
-var deskPlaceholder = map[string]map[string]string{
-	"it": {"title": "Titolo", "text": "Scrivi qui il testo.", "cap": "Scrivi qui la didascalia."},
-	"en": {"title": "Title", "text": "Write the text here.", "cap": "Write the caption here."},
+	"testo":   {[]slot{right}, []textSlot{{.14, .12, .72, 30, "insp.size30"}, {.14, .32, .72, 11, "text.placeholder"}}},
 }
 
 func round2(v float64) float64 { return math.Round(v*100) / 100 }
@@ -826,8 +790,7 @@ func (d *deskAPI) model(w http.ResponseWriter, r *http.Request, who string) {
 		return
 	}
 	m, ok := deskModels[req.Model]
-	words := deskPlaceholder[req.Lang]
-	if !ok || words == nil || req.Spread == nil {
+	if !ok || !slices.Contains(supportedLangs, req.Lang) || req.Spread == nil {
 		fail(w, invalid("Modello, doppia o lingua non validi."))
 		return
 	}
@@ -909,7 +872,7 @@ func (d *deskAPI) model(w http.ResponseWriter, r *http.Request, who string) {
 			}
 		}
 		for _, s := range m.texts {
-			body, wd := words[s.key], round2(s.w*pageW)
+			body, wd := tr(req.Lang, s.key), round2(s.w*pageW)
 			if err := put(&deskObj{Kind: "text", X: round2(s.x * pageW), Y: round2(s.y * pageH), W: wd,
 				H: textH(body, s.size, wd), Body: &body, Font: "serif", Size: s.size}); err != nil {
 				return nil, err
@@ -929,23 +892,10 @@ func (d *deskAPI) page(w http.ResponseWriter, r *http.Request, _ string) {
 		fail(w, err)
 		return
 	}
+	page = bytes.Replace(page, []byte(`<html lang="it">`), []byte(`<html lang="`+pickLang(r)+`">`), 1)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Write(page)
-}
-
-func (d *deskAPI) static(w http.ResponseWriter, r *http.Request, _ string) {
-	web, _ := fs.Sub(webFiles, "web")
-	p := r.PathValue("path")
-	if fi, err := fs.Stat(web, p); err != nil || fi.IsDir() {
-		fail(w, errNotFound)
-		return
-	}
-	if strings.HasSuffix(p, ".woff2") { // not in every system's type table
-		w.Header().Set("Content-Type", "font/woff2")
-	}
-	w.Header().Set("Cache-Control", "no-cache")
-	http.ServeFileFS(w, r, web, p)
 }
 
 // preview serves the reduced photo (long side n px), made the first time and kept in <data>/anteprime.
@@ -974,7 +924,7 @@ func (d *deskAPI) preview(w http.ResponseWriter, r *http.Request, _ string) {
 	}
 	sum := sha256.Sum256([]byte(file))
 	key := fmt.Sprintf("%x-%d-%d-%d", sum[:8], fi.Size(), fi.ModTime().UnixNano(), long)
-	dir := filepath.Join(d.data, "anteprime")
+	dir := d.albums.thumb
 	cache := filepath.Join(dir, key+".jpg")
 	if err := d.makePreview(src, dir, cache, key, long, pw, ph); err != nil {
 		fail(w, err)
@@ -1058,6 +1008,8 @@ func deskMain(args []string) error {
 	}
 	fmt.Printf("http://%s/numero/%d/scrivania\n", net.JoinHostPort(host, port), first)
 	mux := http.NewServeMux()
-	(&deskAPI{db: db, album: *album, data: *data, who: func(*http.Request) (string, string, bool) { return "dev", "Tu", true }}).register(mux)
+	mux.Handle("GET /web/", http.FileServerFS(webFiles))
+	al := newAlbums(*album, filepath.Join(*data, "anteprime"))
+	(&deskAPI{db: db, albums: al, who: func(*http.Request) (string, string, bool) { return "dev", "Tu", true }}).register(mux)
 	return (&http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}).Serve(ln)
 }

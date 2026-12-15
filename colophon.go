@@ -45,22 +45,22 @@ func authorOf(albumDir, file string, manual map[string]string) string {
 
 // saveAuthor writes by hand who took a photo whose file says nothing about it:
 // once per file, valid in every issue, never changed from the app (39).
-// It answers the key of what is wrong ("author_set", "author_name"), or "".
+// It answers the key of the text that says what is wrong, or "" when it is saved.
 func saveAuthor(db *sql.DB, albumDir, file, name string) (string, error) {
 	if authorOf(albumDir, file, nil) != "" {
-		return "author_set", nil
+		return "err.author_set", nil
 	}
 	name = strings.Join(strings.Fields(name), " ")
 	if n := utf8.RuneCountInString(name); n == 0 || n > 80 || !utf8.ValidString(name) ||
 		strings.ContainsFunc(name, func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Cf, r) }) {
-		return "author_name", nil
+		return "err.author_name", nil
 	}
 	res, err := db.Exec(`INSERT INTO author (file, name) VALUES (?, ?) ON CONFLICT(file) DO NOTHING`, file, name)
 	if err != nil {
 		return "", err
 	}
 	if n, err := res.RowsAffected(); err != nil || n == 0 {
-		return "author_set", err
+		return "err.author_set", err
 	}
 	return "", nil
 }

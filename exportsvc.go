@@ -1,12 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log"
 	"mime"
 	"net/http"
@@ -21,8 +21,7 @@ import (
 
 // exportService is the Esporta screen on the server: the list of what to fix,
 // the two PDFs written to the «Fanzine» folder, their download, and the author
-// of a photo chosen by hand. The host program builds one, mounts Routes on its
-// mux, and mounts staticHandler() at /web/ (the pages load their files from there).
+// of a photo chosen by hand. The server mounts Routes on its mux (routes in app.go).
 type exportService struct {
 	DB      *sql.DB
 	Album   string // album folder, read only
@@ -39,22 +38,16 @@ type exportService struct {
 	now func() time.Time
 }
 
-// Routes puts the pages and the API of Esporta on mux.
+// Routes puts the page and the API of Esporta on mux.
 func (s *exportService) Routes(mux *http.ServeMux) {
 	if s.Authorize == nil {
 		panic("exportService needs Authorize: without it nobody could be told apart")
 	}
-	mux.HandleFunc("GET /issues/{id}/export", s.page)
-	mux.HandleFunc("GET /api/issues/{id}/export/checks", s.checks)
-	mux.HandleFunc("POST /api/issues/{id}/export", s.export)
-	mux.HandleFunc("GET /api/issues/{id}/export/files/{name}", s.download)
-	mux.HandleFunc("PUT /api/issues/{id}/authors", s.setAuthor)
-}
-
-// staticHandler serves the files of web/: styles, scripts, fonts, language files.
-func staticHandler() http.Handler {
-	sub, _ := fs.Sub(webFiles, "web")
-	return http.FileServer(http.FS(sub))
+	mux.HandleFunc("GET /numero/{id}/esporta", s.page)
+	mux.HandleFunc("GET /api/numero/{id}/esporta/controlli", s.checks)
+	mux.HandleFunc("POST /api/numero/{id}/esporta", s.export)
+	mux.HandleFunc("GET /api/numero/{id}/esporta/file/{name}", s.download)
+	mux.HandleFunc("PUT /api/numero/{id}/autori", s.setAuthor)
 }
 
 type apiError struct {
@@ -115,6 +108,7 @@ func (s *exportService) page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b, _ := webFiles.ReadFile("web/esporta.html")
+	b = bytes.Replace(b, []byte(`<html lang="it">`), []byte(`<html lang="`+pickLang(r)+`">`), 1)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'")
 	w.Write(b)
@@ -220,7 +214,7 @@ func (s *exportService) export(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{
 		"name": name,
 		"kind": req.Kind,
-		"url":  "/api/issues/" + strconv.FormatInt(is.ID, 10) + "/export/files/" + url.PathEscape(name),
+		"url":  "/api/numero/" + strconv.FormatInt(is.ID, 10) + "/esporta/file/" + url.PathEscape(name),
 	})
 }
 
@@ -283,7 +277,7 @@ func (s *exportService) setAuthor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if key != "" {
-		writeJSON(w, http.StatusBadRequest, apiError{tr(pickLang(r), "err."+key)})
+		writeJSON(w, http.StatusBadRequest, apiError{tr(pickLang(r), key)})
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

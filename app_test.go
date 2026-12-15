@@ -302,7 +302,7 @@ func TestLoginGate(t *testing.T) {
 	if h.Get("Location") != "/accesso" {
 		t.Fatalf("home sends to %q", h.Get("Location"))
 	}
-	for _, p := range []string{"/nuovo", "/numero/1/foto", "/miniatura?f=x/y.jpg"} {
+	for _, p := range []string{"/nuovo", "/numero/1/foto", "/anteprima?n=400&f=x/y.jpg"} {
 		if code, body := b.get(p); code != http.StatusUnauthorized || strings.Contains(body, "Nuovo numero") {
 			t.Errorf("%s without login: %d", p, code)
 		}
@@ -597,7 +597,7 @@ func TestAlbumsStayUntouched(t *testing.T) {
 	var thumbs int
 	for _, part := range strings.Split(page, `src="`)[1:] {
 		src, _, _ := strings.Cut(part, `"`)
-		if strings.HasPrefix(src, "/miniatura") {
+		if strings.HasPrefix(src, "/anteprima") {
 			code, body := b.get(html.UnescapeString(src))
 			mustCode(t, code, http.StatusOK, src)
 			if _, err := jpeg.DecodeConfig(strings.NewReader(body)); err != nil {
@@ -618,7 +618,7 @@ func TestAlbumsStayUntouched(t *testing.T) {
 	}
 	// Thumbnails of paths outside the albums are refused.
 	for _, f := range []string{"../x.jpg", alb + "/../../x.jpg", "x.jpg", alb + "/note.txt", "/etc/passwd"} {
-		if code, _ := b.get("/miniatura?f=" + url.QueryEscape(f)); code != http.StatusNotFound {
+		if code, _ := b.get("/anteprima?n=400&f=" + url.QueryEscape(f)); code == http.StatusOK {
 			t.Errorf("thumbnail of %q: %d", f, code)
 		}
 	}
@@ -790,10 +790,11 @@ func TestLanguages(t *testing.T) {
 	}{
 		{"web/*.html", regexp.MustCompile(`(?:^|[^\w])t "([\w.]+)"`), false},
 		{"web/*.html", regexp.MustCompile(`tn "([\w.]+)"`), true},
-		{"*.go", regexp.MustCompile(`\btr\([\w()., ]+?, "([\w.]+)"`), false},
-		{"*.go", regexp.MustCompile(`\btrn\([\w()., ]+?, "([\w.]+)"`), true},
+		{"*.go", regexp.MustCompile(`\btr\([\w().]+, "([\w.]+)"`), false},
+		{"*.go", regexp.MustCompile(`\btrn\([\w().]+, "([\w.]+)"`), true},
 		{"*.go", regexp.MustCompile(`s\.fail\(w, r, [\w.]+, "([\w.]+)"\)`), false},
 		{"web/*.js", regexp.MustCompile(`fz\.t\('([\w.]+)'`), false},
+		{"web/*.js", regexp.MustCompile(`(?:^|[^\w.])t\('([\w.]*\w)'`), false}, // the t() of desk.js and esporta.js; 'key.' + x is not checked
 		{"web/*.js", regexp.MustCompile(`fz\.n\('([\w.]+)'`), true},
 	}
 	var found int

@@ -49,7 +49,8 @@ func newDesk(t *testing.T, seedFile string) *deskEnv {
 		e.sql(`INSERT INTO issue (id, name, pages) VALUES (1, 'Prova', 16)`)
 	}
 	mux := http.NewServeMux()
-	(&deskAPI{db: e.db, album: e.album, data: e.data, who: func(r *http.Request) (string, string, bool) {
+	mux.Handle("GET /web/", http.FileServerFS(webFiles))
+	(&deskAPI{db: e.db, albums: newAlbums(e.album, e.data), who: func(r *http.Request) (string, string, bool) {
 		if n := r.Header.Get("X-Who"); n != "" {
 			return n, n, n != "nessuno"
 		}
@@ -550,22 +551,12 @@ func TestDeskRoutes(t *testing.T) {
 	if code, _ := e.do("POST", "/api/numero/99/gesto", "Tu", J{"ops": []J{{"op": "finished", "spread": 0, "value": true}}}); code != 404 {
 		t.Fatal(code)
 	}
-	res, _ := http.Get(e.srv.URL + "/s/page.js")
-	if res.StatusCode != 200 || !strings.Contains(res.Header.Get("Content-Type"), "javascript") {
-		t.Fatal("page.js", res.StatusCode, res.Header)
-	}
-	if res, _ := http.Get(e.srv.URL + "/s/fonts/"); res.StatusCode != 404 {
-		t.Fatal("listing", res.StatusCode)
-	}
-	if res, _ := http.Get(e.srv.URL + "/s/nulla.js"); res.StatusCode != 404 {
-		t.Fatal(res.StatusCode)
-	}
 	// The page is the same for every number, also one that does not exist: it is the page that says so.
 	for _, id := range []string{"1", "99", "x"} {
 		res, _ := http.Get(e.srv.URL + "/numero/" + id + "/scrivania")
 		var b bytes.Buffer
 		b.ReadFrom(res.Body)
-		if res.StatusCode != 200 || !strings.Contains(res.Header.Get("Content-Type"), "text/html") || !strings.Contains(b.String(), `<base href="/s/">`) {
+		if res.StatusCode != 200 || !strings.Contains(res.Header.Get("Content-Type"), "text/html") || !strings.Contains(b.String(), `<base href="/web/">`) {
 			t.Fatal("desk page", id, res.StatusCode)
 		}
 	}

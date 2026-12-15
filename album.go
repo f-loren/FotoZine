@@ -1,15 +1,11 @@
 package main
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
-	"fmt"
 	"image"
 	"os"
 	"path"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -45,12 +41,11 @@ type albums struct {
 	dir   string
 	mu    sync.Mutex
 	cache map[string]albumPhoto
-	thumb string        // folder of the thumbnails
-	sem   chan struct{} // decoding a big TIFF takes memory: a few at a time
+	thumb string // folder of the previews (desk.go)
 }
 
 func newAlbums(dir, thumbDir string) *albums {
-	return &albums{dir: dir, cache: map[string]albumPhoto{}, thumb: thumbDir, sem: make(chan struct{}, runtime.NumCPU())}
+	return &albums{dir: dir, cache: map[string]albumPhoto{}, thumb: thumbDir}
 }
 
 var photoExt = map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".tif": true, ".tiff": true}
@@ -186,29 +181,4 @@ func (a *albums) valid(rel string) bool {
 	}
 	_, ok := a.photo(rel)
 	return ok
-}
-
-// thumbnail returns the path of a 400 px thumbnail of rel, made the first
-// time and again when the file changes.
-func (a *albums) thumbnail(rel string) (string, error) {
-	p, ok := a.photo(rel)
-	if !ok {
-		return "", fmt.Errorf("%s: not a photo", rel)
-	}
-	h := sha256.Sum256(fmt.Appendf(nil, "%s|%d|%d", rel, p.size, p.mod.UnixNano()))
-	dst := filepath.Join(a.thumb, hex.EncodeToString(h[:12])+".jpg")
-	if _, err := os.Stat(dst); err == nil {
-		return dst, nil
-	}
-	a.sem <- struct{}{}
-	defer func() { <-a.sem }()
-	if _, err := os.Stat(dst); err == nil { // made by another request while this one waited
-		return dst, nil
-	}
-	tmp := fmt.Sprintf("%s.%d.tmp", dst, time.Now().UnixNano())
-	if err := writeReduced(filepath.Join(a.dir, filepath.FromSlash(rel)), tmp, 400, 400); err != nil {
-		os.Remove(tmp)
-		return "", err
-	}
-	return dst, os.Rename(tmp, dst)
 }

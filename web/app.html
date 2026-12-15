@@ -52,8 +52,8 @@
 
 {{define "choose"}}{{template "top" .Name}}
 <header class="bar"><div class="grp first"><a class="back" href="/" aria-label="{{t "common.back"}}">{{icon "back"}}</a><span class="ttl">{{.Name}}</span></div>
-<div class="grp mid"><ol class="steps"><li class="now"><b>1</b>{{t "choose.step1"}}</li><li class="sep"></li><li class="off" title="{{t "common.coming"}}"><b>2</b>{{t "choose.step2"}}</li><li class="sep"></li><li class="off" title="{{t "common.coming"}}"><b>3</b>{{t "choose.step3"}}</li></ol></div>
-<div class="grp end"><span class="tray-n" id="tavolo" data-n="{{.Tray}}">{{tn "choose.tray" .Tray}}</span><span class="btn pri" aria-disabled="true" title="{{t "common.coming"}}">{{t "choose.step2"}}{{icon "arrow"}}</span>{{template "person" .Me}}</div></header>
+<div class="grp mid"><ol class="steps"><li class="now"><b>1</b>{{t "choose.step1"}}</li><li class="sep"></li><li><a href="/numero/{{.ID}}/scrivania"><b>2</b>{{t "choose.step2"}}</a></li><li class="sep"></li><li><a href="/numero/{{.ID}}/esporta"><b>3</b>{{t "choose.step3"}}</a></li></ol></div>
+<div class="grp end"><span class="tray-n" id="tavolo" data-n="{{.Tray}}">{{tn "choose.tray" .Tray}}</span><a class="btn pri" href="/numero/{{.ID}}/scrivania">{{t "choose.step2"}}{{icon "arrow"}}</a>{{template "person" .Me}}</div></header>
 <main class="body" data-issue="{{.ID}}">
 <div class="guide"><h1 class="h1">{{t "choose.title"}}</h1><p class="lead">{{t "choose.lead"}}</p></div>
 {{if .Missing}}<h2 class="h3">{{t "choose.missing_title"}}</h2>
