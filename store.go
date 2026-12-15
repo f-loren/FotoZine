@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS person (      -- who has logged in: names for authors
   seen INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS session (
-  token   TEXT PRIMARY KEY,
+  token   TEXT PRIMARY KEY,              -- sha256 of the cookie, never the cookie itself
   sub     TEXT NOT NULL REFERENCES person(sub),
   expires INTEGER NOT NULL
 );

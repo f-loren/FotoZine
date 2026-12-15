@@ -78,9 +78,22 @@ func TestSessionEnds(t *testing.T) {
 	a := newTestApp(t)
 	b := a.browser(t)
 	b.login("anna")
-	var token string
-	if err := a.db.QueryRow(`SELECT token FROM session`).Scan(&token); err != nil {
-		t.Fatal(err)
+	var token, stored string
+	u, _ := url.Parse(a.URL)
+	for _, c := range b.c.Jar.Cookies(u) {
+		if c.Name == cookieSession {
+			token = c.Value
+		}
+	}
+	if err := a.db.QueryRow(`SELECT token FROM session`).Scan(&stored); err != nil || token == "" {
+		t.Fatal(err, token)
+	}
+	// The database keeps only a fingerprint: its value is no cookie.
+	if stored == token {
+		t.Error("the session cookie is stored as it is")
+	}
+	if code, _, _ := a.browser(t).do("GET", "/", nil, http.Header{"Cookie": {cookieSession + "=" + stored}}); code == 200 {
+		t.Error("the value in the database opens a session")
 	}
 	withToken := func() int {
 		code, _, _ := a.browser(t).do("GET", "/", nil, http.Header{"Cookie": {cookieSession + "=" + token}})

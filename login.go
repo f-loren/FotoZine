@@ -6,6 +6,7 @@ import (
 	"crypto/subtle"
 	"database/sql"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -42,6 +43,13 @@ const (
 	cookieSession = "fz_session"
 	sessionLife   = 30 * 24 * time.Hour
 )
+
+// sessionKey is what the database keeps of a session cookie: its fingerprint, so a copy of
+// the database does not let anybody in.
+func sessionKey(token string) string {
+	h := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(h[:])
+}
 
 func random(n int) string {
 	b := make([]byte, n)
@@ -153,11 +161,11 @@ func (s *server) loginReturn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if old, err := r.Cookie(cookieSession); err == nil {
-		s.db.Exec(`DELETE FROM session WHERE token = ?`, old.Value)
+		s.db.Exec(`DELETE FROM session WHERE token = ?`, sessionKey(old.Value))
 	}
 	s.db.Exec(`DELETE FROM session WHERE expires < ?`, now.Unix())
 	token := random(32)
-	if _, err := s.db.Exec(`INSERT INTO session (token, sub, expires) VALUES (?, ?, ?)`, token, sub, now.Add(sessionLife).Unix()); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO session (token, sub, expires) VALUES (?, ?, ?)`, sessionKey(token), sub, now.Add(sessionLife).Unix()); err != nil {
 		s.error(w, r, err)
 		return
 	}
@@ -238,7 +246,7 @@ func (s *server) who(r *http.Request) (person, bool) {
 	}
 	var p person
 	err = s.db.QueryRow(`SELECT p.sub, p.name FROM session s JOIN person p ON p.sub = s.sub
-		WHERE s.token = ? AND s.expires > ?`, c.Value, time.Now().Unix()).Scan(&p.Sub, &p.Name)
+		WHERE s.token = ? AND s.expires > ?`, sessionKey(c.Value), time.Now().Unix()).Scan(&p.Sub, &p.Name)
 	if err != nil {
 		if !errors.Is(err, sql.ErrNoRows) {
 			log.Printf("session: %v", err)
@@ -250,7 +258,7 @@ func (s *server) who(r *http.Request) (person, bool) {
 
 func (s *server) logout(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(cookieSession); err == nil {
-		s.db.Exec(`DELETE FROM session WHERE token = ?`, c.Value)
+		s.db.Exec(`DELETE FROM session WHERE token = ?`, sessionKey(c.Value))
 	}
 	http.SetCookie(w, &http.Cookie{Name: cookieSession, Value: "", Path: "/", MaxAge: -1})
 	http.Redirect(w, r, "/uscito", http.StatusSeeOther)
