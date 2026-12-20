@@ -65,6 +65,8 @@ func TestLoginInFrame(t *testing.T) {
 	for _, f := range []string{"cornice.js", "finestra.js"} {
 		if code, body := b.get("/web/" + f); code != http.StatusOK || !strings.Contains(body, "frameclub-accesso") {
 			t.Errorf("%s: %d", f, code)
+		} else if f == "cornice.js" && !strings.Contains(body, "opaqueredirect") {
+			t.Error("cornice.js has no fallback for browsers that split BroadcastChannel")
 		}
 	}
 }
