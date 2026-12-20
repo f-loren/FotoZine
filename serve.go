@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -20,7 +21,10 @@ import (
 //	FOTOZINE_URL          public address, e.g. https://fotozine.example.org
 //	FOTOZINE_OIDC_ISSUER  the club's login (OpenID Connect issuer)
 //	FOTOZINE_OIDC_CLIENT_ID, FOTOZINE_OIDC_CLIENT_SECRET
+//	FOTOZINE_CORNICE      origin of the club's Home that may show the app in a frame, e.g. https://home.example.org; empty = no frames
 //	FOTOZINE_LISTEN       address to listen on, default :8080
+var corniceOrigin = regexp.MustCompile(`^https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$`)
+
 func serve() error {
 	env := map[string]string{}
 	var missing []string
@@ -54,6 +58,9 @@ func serve() error {
 	s.fanzine, s.chrome = env["FOTOZINE_FANZINE"], os.Getenv("FOTOZINE_CHROME")
 	if s.chrome == "" {
 		s.chrome = "chromium"
+	}
+	if s.cornice = strings.TrimSuffix(os.Getenv("FOTOZINE_CORNICE"), "/"); s.cornice != "" && !corniceOrigin.MatchString(s.cornice) {
+		return fmt.Errorf("FOTOZINE_CORNICE %q: want an https origin without path, e.g. https://home.example.org", s.cornice)
 	}
 	addr := os.Getenv("FOTOZINE_LISTEN")
 	if addr == "" {

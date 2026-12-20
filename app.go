@@ -25,6 +25,7 @@ type server struct {
 	tmpl   map[string]*template.Template // by language
 
 	fanzine, chrome string // where Esporta writes the PDFs, and the Chromium that makes them
+	cornice         string // origin of the club's Home that may frame the app, "" = nobody (FOTOZINE_CORNICE)
 }
 
 var icons = map[string]string{
@@ -79,18 +80,26 @@ func (s *server) routes() http.Handler {
 		p, ok := s.who(r)
 		return p.Sub, p.Name, ok
 	}}).register(mux)
-	(&exportService{DB: s.db, Album: s.albums.dir, Fanzine: s.fanzine, Chrome: s.chrome, Authorize: func(r *http.Request, id int64) error {
+	(&exportService{DB: s.db, Album: s.albums.dir, Fanzine: s.fanzine, Chrome: s.chrome, Cornice: s.cornice, Authorize: func(r *http.Request, id int64) error {
 		_, err := s.mayView(r, id)
 		return err
 	}}).Routes(mux)
-	return http.NewCrossOriginProtection().Handler(headers(mux))
+	return http.NewCrossOriginProtection().Handler(headers(mux, s.cornice))
+}
+
+// frameAncestors is who may put the pages in a frame: nobody, or the club's Home when FOTOZINE_CORNICE is set.
+func frameAncestors(cornice string) string {
+	if cornice == "" {
+		return "'none'"
+	}
+	return "'self' " + cornice
 }
 
 // headers: only our own files run in the page. Style attributes are allowed: the desk places
 // its frames, guides and miniatures with them; scripts and style sheets stay our own.
-func headers(h http.Handler) http.Handler {
+func headers(h http.Handler, cornice string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self'; style-src-attr 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self'; style-src-attr 'unsafe-inline'; frame-ancestors "+frameAncestors(cornice)+"; form-action 'self'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "same-origin")
 		h.ServeHTTP(w, r)

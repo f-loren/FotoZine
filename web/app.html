@@ -97,5 +97,15 @@
 {{define "fail"}}{{template "top" "FotoZine"}}
 <main class="center"><div class="empty"><h1 class="h2">{{.}}</h1><div class="acts"><a class="btn pri" href="/">{{t "common.home"}}</a></div></div></main></body></html>{{end}}
 
+{{define "frame"}}<!doctype html>
+<html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoZine</title>
+<link rel="stylesheet" href="/web/app.css"><script src="/web/cornice.js" defer></script></head><body>
+<main class="center"><div class="empty"><div class="acts"><button class="btn pri" id="entra" type="button">{{t "frame.enter"}}</button></div></div></main></body></html>{{end}}
+
+{{define "done"}}<!doctype html>
+<html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoZine</title>
+<link rel="stylesheet" href="/web/app.css"><script src="/web/finestra.js" defer></script></head><body>
+<main class="center"><div class="empty"><p>{{t "frame.done"}}</p></div></main></body></html>{{end}}
+
 {{define "out"}}{{template "top" (t "out.page_title")}}
 <main class="center"><div class="empty"><h1 class="h2">{{t "out.title"}}</h1><p class="note">{{t "out.note"}}</p><div class="acts"><a class="btn pri" href="/accesso">{{t "out.again"}}</a></div></div></main></body></html>{{end}}

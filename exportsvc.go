@@ -27,6 +27,7 @@ type exportService struct {
 	Album   string // album folder, read only
 	Fanzine string // folder the PDFs go to
 	Chrome  string // Chromium binary
+	Cornice string // origin that may frame the page, "" = nobody (see frameAncestors)
 
 	// Authorize says whether the person of the request may see the issue (a
 	// personal issue is seen by whoever made it, 22). A non-nil error means
@@ -117,7 +118,7 @@ func (s *exportService) page(w http.ResponseWriter, r *http.Request) {
 	b, _ := webFiles.ReadFile("web/esporta.html")
 	b = bytes.Replace(b, []byte(`<html lang="it">`), []byte(`<html lang="`+pickLang(r)+`">`), 1)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; frame-ancestors "+frameAncestors(s.Cornice))
 	w.Write(b)
 }
 

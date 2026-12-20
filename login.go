@@ -100,14 +100,21 @@ func (o *oidc) json(req *http.Request, dest any) error {
 }
 
 // login sends the browser to the club's login page.
+// Inside the Home's frame the provider's page cannot be shown (it refuses frames): the frame offers a
+// button that opens the login in a small window (?finestra=1), and the window tells the frame when it is done.
 func (s *server) login(w http.ResponseWriter, r *http.Request) {
+	popup := r.URL.Query().Get("finestra") == "1"
+	if !popup && r.Header.Get("Sec-Fetch-Dest") == "iframe" {
+		s.page(w, r, http.StatusOK, "frame", nil)
+		return
+	}
 	if err := s.oidc.discover(); err != nil {
 		log.Printf("login: %v", err)
 		s.fail(w, r, http.StatusBadGateway, "err.login_down")
 		return
 	}
 	state, verifier := random(24), random(48)
-	http.SetCookie(w, &http.Cookie{Name: cookieLogin, Value: state + "." + verifier, Path: "/accesso",
+	http.SetCookie(w, &http.Cookie{Name: cookieLogin, Value: state + "." + verifier + map[bool]string{true: ".f"}[popup], Path: "/accesso",
 		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: s.secure, MaxAge: 600})
 	challenge := sha256.Sum256([]byte(verifier))
 	q := url.Values{
@@ -128,9 +135,10 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 
 // loginReturn is where the provider sends the browser back.
 func (s *server) loginReturn(w http.ResponseWriter, r *http.Request) {
-	var state, verifier string
+	var state, verifier, mark string // mark ".f": the login was opened in the small window
 	if c, err := r.Cookie(cookieLogin); err == nil {
 		state, verifier, _ = strings.Cut(c.Value, ".")
+		verifier, mark, _ = strings.Cut(verifier, ".")
 	}
 	http.SetCookie(w, &http.Cookie{Name: cookieLogin, Value: "", Path: "/accesso", MaxAge: -1})
 	q := r.URL.Query()
@@ -171,6 +179,10 @@ func (s *server) loginReturn(w http.ResponseWriter, r *http.Request) {
 	}
 	http.SetCookie(w, &http.Cookie{Name: cookieSession, Value: token, Path: "/", HttpOnly: true,
 		SameSite: http.SameSiteLaxMode, Secure: s.secure, MaxAge: int(sessionLife.Seconds())})
+	if mark == "f" {
+		s.page(w, r, http.StatusOK, "done", nil)
+		return
+	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
