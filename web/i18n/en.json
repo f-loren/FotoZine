@@ -180,6 +180,8 @@
  "keys.dragD": "on empty space: a rectangle chooses several things",
  "keys.undo": "{1}",
  "keys.undoD": "undoes your last gesture",
+ "frame.done": "Done. You can close this window.",
+ "frame.enter": "Log in with FrameClub",
  "lang.en": "English",
  "lang.it": "Italiano",
  "lang.menu": "Language",

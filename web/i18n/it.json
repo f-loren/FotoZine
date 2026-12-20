@@ -180,6 +180,8 @@
  "keys.dragD": "sul vuoto: un rettangolo sceglie più cose",
  "keys.undo": "{1}",
  "keys.undoD": "annulla il tuo ultimo gesto",
+ "frame.done": "Fatto. Puoi chiudere questa finestra.",
+ "frame.enter": "Entra con FrameClub",
  "lang.en": "English",
  "lang.it": "Italiano",
  "lang.menu": "Lingua",

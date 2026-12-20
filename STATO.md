@@ -1,5 +1,11 @@
 # Stato
 
+## Consegna 2026-12-20 (thread «Cornice FrameClub») · RAMO `claude/cornice-frameclub`, senza PR
+- Stato: FotoZine si può aprire nella cornice della Home. `go test ./...` verde (prove nuove in `cornice_test.go`).
+- Impostazione nuova di `fotozine serve`: `FOTOZINE_CORNICE` (facoltativa): origine https senza percorso della Home, es. `https://home.frameclubfirenze.org`. Vuota = come prima (`frame-ancestors 'none'`); piena = `frame-ancestors 'self' <origine>` nelle pagine e in Esporta. Un valore sbagliato ferma l'avvio.
+- Accesso dentro la cornice: `/accesso` con `Sec-Fetch-Dest: iframe` dà una pagina con il pulsante «Entra con FrameClub», che apre `/accesso?finestra=1` in una finestrella; al ritorno la finestrella avvisa la cornice (`BroadcastChannel`) e si chiude, la cornice ricarica `/`. File: `web/cornice.js`, `web/finestra.js`.
+- Non fatto: FotoZine non ha un collegamento «torna a FrameClub», quindi non c'era nulla da nascondere nella cornice. Non provato in un browser vero con la Home e Pocket ID.
+
 ## Consegna 2026-12-15 (thread «Aggiungere l'eliminazione di un numero») · CHIUSA
 - Stato: PR 33 unita il 15/12 su «unisci» di Lorenzo (commit 80fd055). `go test ./...` verde con Chromium (`FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`).
 - Nasce da: Lorenzo sul Dell, 15/12: «non posso eliminare una zine fatta» (messaggio da FrameClub tecnico)
