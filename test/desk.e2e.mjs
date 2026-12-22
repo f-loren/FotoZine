@@ -37,15 +37,20 @@ const gesto = async (ops, issue = 1, who = 'Anna') => {
 // Empties a spread of everything that is not FotoZine's own.
 async function clear(pos, issue = 1) {
   const ids = (await onSpread(pos, issue)).filter((o) => o.kind === 'photo' || o.kind === 'text').map((o) => ({ op: 'del', id: o.id }));
-  if (ids.length) await gesto(ids, issue, 'Setup');
+  if (!ids.length) return;
+  for (let i = 0; ; i++) { // a page that has just left a text gives it up a moment later
+    const r = await api('POST', `/api/numero/${issue}/gesto`, { ops: ids }, 'Setup');
+    if (r.status === 409 && i < 20) { await new Promise((ok) => setTimeout(ok, 100)); continue; }
+    return assert.equal(r.status, 200, JSON.stringify(r.body));
+  }
 }
 const photoObj = (spread, file, x, y, w, h) => ({ spread, kind: 'photo', file, fx: 0.5, fy: 0.5, x, y, w, h });
 const textObj = (spread, body, x = 20, y = 20, w = 100, h = 10, size = 11) => ({ spread, kind: 'text', body, font: 'serif', size, x, y, w, h });
 const create = (...objs) => gesto(objs.map((obj) => ({ op: 'put', obj })));
 
 // A page with its own context; every error of the page is collected and the test fails on any of them.
-async function withPage(fn, { issue = 1, w = 1280, h = 800, dsf = 1, pos, ignore } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dsf, locale: 'it-IT' }); // the words checked here are the Italian ones
+async function withPage(fn, { issue = 1, w = 1280, h = 800, dsf = 1, pos, ignore, who } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dsf, locale: 'it-IT', extraHTTPHeaders: who ? { 'X-Who': who } : {} }); // the words checked here are the Italian ones
   if (pos !== undefined) await ctx.addInitScript(([k, v]) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, [`fotozine.desk.${issue}`, pos]);
   const page = await ctx.newPage();
   const errs = (page.errs = []);
@@ -669,11 +674,12 @@ T('due finestre sullo stesso oggetto: un gesto non manda la versione, vale l\'ul
   await withPhoto(p);
   const mine = (await only())[0];
   await p.mouse.click(...(await center(p, '#objects .obj.photo')));
-  await gesto([{ op: 'put', obj: { id: mine.id, x: 100, y: 100 } }], 1, 'Bruno'); // somebody else moves it; this page still has the old version
+  await gesto([{ op: 'put', obj: { id: mine.id, x: 100, y: 100 } }], 1, 'Bruno'); // somebody else moves it: the page follows
+  await p.waitForFunction(() => document.querySelector('#objects .obj.photo').style.left === '100mm');
   await dragBy(p, '#objects .obj.photo', 50, 0); await saved(p);
   const now = (await only())[0];
   assert.equal(now.by, 'Tu');
-  assert.ok(Math.abs(now.x - (mine.x + 50 / (await geo(p)).k)) < 1, `x ${now.x}: the drag landed on this page's idea of the photo`);
+  assert.ok(Math.abs(now.x - (100 + 50 / (await geo(p)).k)) < 1, `x ${now.x}: the drag started from where Bruno left the photo`);
   assert.doesNotMatch(await toastText(p), /L'ha cambiata/);
   await clear(5);
 }, { ignore: /409/ }));
@@ -801,7 +807,7 @@ T('rete caduta: avviso fisso, nessun gesto, e quando torna la pagina è quella d
   await p.route('**/api/**', (r) => r.abort());
   await dragBy(p, '#objects .obj.photo', 70, 30);
   await p.waitForSelector('#live:not([hidden])');
-  assert.match(await p.locator('#live').innerText(), /Non sono riuscito a salvare.*mi ricollego/);
+  assert.equal((await p.locator('#live').innerText()).trim(), 'Mi ricollego…');
   assert.equal(await p.locator('#app.offline').count(), 1);
   const n = p.gestures;
   await p.keyboard.press('Control+a'); await p.keyboard.press('Delete'); await p.keyboard.press('ArrowRight');
@@ -812,6 +818,7 @@ T('rete caduta: avviso fisso, nessun gesto, e quando torna la pagina è quella d
   await p.unroute('**/api/**');
   await p.waitForSelector('#live[hidden]', { state: 'attached', timeout: 15000 });
   assert.deepEqual(await dom(p), was, 'the page is the server\'s again');
+  assert.match(await toastText(p), /Un gesto non è stato confermato/); // said, never done again by itself
   assert.equal(await p.locator('#app.offline').count(), 0);
   assert.equal((await only()).length, 1);
   await clear(5);
@@ -1005,6 +1012,108 @@ T('la foto che si toglie con Annulla non lascia «sposta dentro la cornice» sul
   assert.equal(await p.locator('#objects .obj').count(), 0);
   assert.doesNotMatch(await toastText(p), /dentro la cornice/);
 }));
+
+// ---- together (step 4): two people, two browsers ----
+const two = (fn, opts = {}) => withPage((a) => withPage((b) => fn(a, b), { who: 'Bruno', pos: 5, ...opts }), { who: 'Anna', pos: 5, ...opts });
+const soon = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 1000 }); // «entro un secondo» (SPEC 7)
+const shown = (p) => p.locator('#objects .obj.photo').evaluate((e) => e.style.left + ' ' + e.style.top);
+
+T('11: chi c\'è, il cursore, la foto che si muove mentre la si trascina, e ⌘Z solo dei propri gesti', async () => {
+  await clear(5);
+  await create(photoObj(5, 'orizzontale.png', 30, 20, 60, 40));
+  await two(async (a, b) => {
+    await soon(b, () => document.querySelectorAll('#people .av').length === 2);
+    assert.deepEqual(await b.locator('#people .av').evaluateAll((l) => l.map((e) => e.title)), ['Bruno', 'Anna']);
+    await soon(b, () => document.querySelector('[data-spread="5"] .who')?.textContent === 'A');
+    assert.match(await toastText(b), /Anna sta lavorando a queste pagine/);
+
+    const [cx, cy] = await center(a, '#objects .obj.photo');
+    await a.mouse.move(cx, cy);
+    await soon(b, () => document.querySelector('#curs .cur b')?.textContent === 'A');
+    const before = await shown(b);
+    await a.mouse.down();
+    await a.mouse.move(cx + 120, cy + 60, { steps: 8 }); // not released yet
+    await soon(b, (was) => { const e = document.querySelector('#objects .obj.photo'); return e.style.left + ' ' + e.style.top !== was; }, before);
+    assert.equal((await only())[0].x, 30, 'nothing is saved while it is still in the hand');
+    await a.mouse.up();
+    await saved(a);
+    await soon(b, (want) => { const e = document.querySelector('#objects .obj.photo'); return e.style.left + ' ' + e.style.top === want; }, await shown(a));
+
+    // Bruno moves it, Anna after him: Bruno's undo leaves it and says who
+    await b.mouse.click(...(await center(b, '#objects .obj.photo')));
+    await b.keyboard.press('ArrowDown'); await b.waitForTimeout(700); await saved(b);
+    await soon(a, (want) => document.querySelector('#objects .obj.photo').style.top === want.split(' ')[1], await shown(b));
+    await a.mouse.click(...(await center(a, '#objects .obj.photo')));
+    await a.keyboard.press('ArrowRight'); await a.waitForTimeout(700); await saved(a);
+    await soon(b, (want) => document.querySelector('#objects .obj.photo').style.left === want.split(' ')[0], await shown(a));
+    const moved = (await only())[0];
+    await b.keyboard.press('Control+z'); await saved(b);
+    assert.match(await toastText(b), /L'ha cambiata Anna\./);
+    assert.deepEqual((await only())[0], moved);
+    await b.screenshot({ path: path.join(OUT, 'live-due.png') });
+  }, { ignore: /409/ });
+  await clear(5);
+});
+
+T('37: un testo lo scrive uno alla volta: l\'altro lo vede cambiare, legge chi scrive e non lo tocca', async () => {
+  await clear(5);
+  await create(textObj(5, 'Prima', 20, 40, 100), photoObj(5, 'orizzontale.png', 180, 100, 60, 40));
+  await two(async (a, b) => {
+    await a.locator('#objects .obj.text').dblclick();
+    await a.keyboard.type('Sto ');
+    // a change of Bruno's arrives while she writes: she goes on writing, where she was
+    await b.mouse.click(...(await center(b, '#objects .obj.photo')));
+    await b.keyboard.press('Shift+ArrowDown'); await b.waitForTimeout(700); await saved(b);
+    await soon(a, () => document.querySelector('#objects .obj.photo').style.top === '110mm');
+    await b.keyboard.press('Escape');
+    await a.keyboard.type('scrivendo');
+    await soon(b, () => document.querySelector('#objects .obj.text').textContent === 'Sto scrivendo');
+    await soon(b, () => document.querySelector('#ov .held')?.textContent === 'Anna sta scrivendo');
+    assert.equal((await only())[0].body, 'Prima', 'not saved until she leaves it');
+    await b.screenshot({ path: path.join(OUT, 'live-testo.png') });
+    await b.mouse.click(...(await center(b, '#objects .obj.text')));
+    assert.match(await toastText(b), /Anna sta scrivendo questo testo/);
+    await b.keyboard.press('Control+a'); await b.keyboard.press('Delete'); await b.keyboard.press('ArrowDown');
+    await b.locator('#objects .obj.text').dblclick();
+    assert.equal(await b.locator('#objects .obj.text[contenteditable="plaintext-only"]').count(), 0);
+    const id = (await only())[0].id;
+    assert.equal((await api('POST', '/api/numero/1/gesto', { ops: [{ op: 'del', id }] }, 'Bruno')).status, 409);
+    await b.click('[data-model="due"]'); await saved(b); // a model leaves the text somebody is writing
+    assert.ok((await only()).some((o) => o.id === id));
+    await a.keyboard.press('Escape'); await saved(a);
+    await soon(b, () => !document.querySelector('#ov .held'));
+    assert.equal((await only()).find((o) => o.id === id).body, 'Sto scrivendo');
+  });
+  await clear(5);
+});
+
+T('37: chi chiude la finestra mentre scrive lascia libero il testo', async () => {
+  await clear(5);
+  await create(textObj(5, 'Libero', 20, 40, 100));
+  await withPage(async (b) => {
+    await withPage(async (a) => {
+      await a.locator('#objects .obj.text').dblclick();
+      await soon(b, () => !!document.querySelector('#ov .held'));
+    }, { who: 'Anna', pos: 5 });
+    await soon(b, () => !document.querySelector('#ov .held') && document.querySelectorAll('#people .av').length === 1);
+  }, { who: 'Bruno', pos: 5 });
+  await clear(5);
+});
+
+T('13: senza rete compare «Mi ricollego…»; intanto l\'altro sposta, e al ritorno le due doppie sono uguali', async () => {
+  await clear(5);
+  await create(photoObj(5, 'orizzontale.png', 30, 20, 60, 40));
+  await two(async (a, b) => {
+    await a.context().setOffline(true);
+    await a.waitForSelector('#app.offline');
+    await b.mouse.click(...(await center(b, '#objects .obj.photo')));
+    await b.keyboard.press('Shift+ArrowRight'); await b.waitForTimeout(700); await saved(b);
+    await a.context().setOffline(false);
+    await a.waitForSelector('#live[hidden]', { state: 'attached', timeout: 20000 });
+    assert.deepEqual(await dom(a), await dom(b));
+  }, { ignore: /Failed to load resource|ERR_/ });
+  await clear(5);
+});
 
 // Last on purpose: the circle stays on the sheet, so that the Go test finds it in the PDF.
 T('6: allargando solo la larghezza un cerchio resta un cerchio (schermo; il PDF lo confronta il test Go)', () => withPage(async (p) => {

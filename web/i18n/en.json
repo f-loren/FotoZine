@@ -193,7 +193,7 @@
  "lib.tray1": "On the table, 1 photo",
  "lib.trayHelp": "Drag them onto the page, wherever you like.",
  "list.and": "and",
- "live.offline": "I could not save: reconnecting to the server…",
+ "live.offline": "Reconnecting…",
  "model.due": "Two photos",
  "model.dueL": "Two photos",
  "model.margine": "Margin",
@@ -314,5 +314,15 @@
  "tray.missingLabel": "Missing photo: {0}",
  "tray.photo": "Put the photo {0} on the page",
  "tray.used1": ", used once",
- "tray.usedN": ", used {0} times"
+ "tray.usedN": ", used {0} times",
+ "conflict.writing": "{by} is writing in this text.",
+ "issues.here": "{note} · {here}",
+ "here_n.one": "1 person now",
+ "here_n.other": "{n} people now",
+ "live.writing": "{0} is writing",
+ "hint.here1": "{0} is working on these pages.",
+ "hint.here2": "{0} and {1} are working on these pages.",
+ "hint.hereN": "{0} people are working on these pages.",
+ "toast.lost1": "One change was not confirmed: check the page and do it again.",
+ "toast.lostN": "{0} changes were not confirmed: check the pages and do them again."
 }

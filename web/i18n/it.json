@@ -193,7 +193,7 @@
  "lib.tray1": "Sul tavolo, 1 foto",
  "lib.trayHelp": "Trascinale sulla pagina, dove vuoi.",
  "list.and": "e",
- "live.offline": "Non sono riuscito a salvare: mi ricollego al server…",
+ "live.offline": "Mi ricollego…",
  "model.due": "Due foto",
  "model.dueL": "Due foto",
  "model.margine": "Margine",
@@ -314,5 +314,15 @@
  "tray.missingLabel": "Foto mancante: {0}",
  "tray.photo": "Metti la foto {0} sulla pagina",
  "tray.used1": ", usata 1 volta",
- "tray.usedN": ", usata {0} volte"
+ "tray.usedN": ", usata {0} volte",
+ "conflict.writing": "{by} sta scrivendo questo testo.",
+ "issues.here": "{note} · {here}",
+ "here_n.one": "1 persona ora",
+ "here_n.other": "{n} persone ora",
+ "live.writing": "{0} sta scrivendo",
+ "hint.here1": "{0} sta lavorando a queste pagine.",
+ "hint.here2": "{0} e {1} stanno lavorando a queste pagine.",
+ "hint.hereN": "{0} persone stanno lavorando a queste pagine.",
+ "toast.lost1": "Un gesto non è stato confermato: controlla la pagina e rifallo.",
+ "toast.lostN": "{0} gesti non sono stati confermati: controlla le pagine e rifalli."
 }

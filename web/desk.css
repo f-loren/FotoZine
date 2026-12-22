@@ -13,7 +13,7 @@
   --giallo: #ffd60a; --giallo-sopra: #ffdf3d; --guida: #5856d6; --guida-testo: #4644b8;
   --avviso: #9a5b00; --avviso-velo: #f5ead3; --avviso-testo: #6d4800; --errore: #b3261e;
   --semaforo-ok: #2f9e44; --semaforo-limite: #e09b00; --semaforo-no: #d92d20;
-  --persona-1: #c2410c; --persona-2: #6d28d9; --buio: #161617; --puntini-buio: #2c2c2e;
+  --persona-1: #c2410c; --persona-2: #6d28d9; --persona-3: #0f766e; --buio: #161617; --puntini-buio: #2c2c2e;
   /* shadows: the brown tint of DESIGN.md, three levels */
   --ombra: 40 30 20;
   --appoggiato: 0 0 0 1px rgb(var(--ombra) / .05), 0 1px 2px rgb(var(--ombra) / .05), 0 8px 24px rgb(var(--ombra) / .07);
@@ -88,6 +88,7 @@
 .av.p0 { background: var(--inchiostro); color: var(--superficie); }
 .av.p1 { background: var(--persona-1); }
 .av.p2 { background: var(--persona-2); }
+.av.p3 { background: var(--persona-3); }
 .av.more { background: var(--tasto); color: var(--inchiostro); }
 
 /* ---- controls ---- */
@@ -226,6 +227,15 @@
 .gd-l.b { left: calc(-3 * var(--k)); top: -24px; } .gd-l.f { left: 50%; top: -24px; transform: translateX(-50%); } .gd-l.s { left: calc(10 * var(--k)); top: calc(100% + 8px); }
 .cur { position: absolute; display: flex; align-items: flex-start; color: var(--persona-1); z-index: 3; }
 .cur.p2 { color: var(--persona-2); }
+.cur.p3 { color: var(--persona-3); }
+.cur { transition: left .1s linear, top .1s linear; } /* a move arrives ten times a second: glide between them */
+@media (prefers-reduced-motion: reduce) { .cur { transition: none; } }
+/* a text somebody else is writing: framed and named in their colour */
+.held { position: absolute; outline: 2px solid var(--persona-1); outline-offset: 2px; color: var(--persona-1); }
+.held.p2 { outline-color: var(--persona-2); color: var(--persona-2); }
+.held.p3 { outline-color: var(--persona-3); color: var(--persona-3); }
+.held b { position: absolute; left: -4px; bottom: 100%; margin-bottom: 4px; padding: 2px 7px; border-radius: var(--pagina-angolo); background: currentColor; font: 500 var(--segno-corpo)/1.3 var(--carattere); white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.held b span { color: var(--carta); }
 .cur svg { width: 20px; height: 20px; }
 .cur b { margin: 14px 0 0 -2px; padding: 2px 7px; border-radius: var(--pagina-angolo); background: currentColor; font: 500 var(--segno-corpo)/1.3 var(--carattere); }
 .cur b span { color: var(--carta); }

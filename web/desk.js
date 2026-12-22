@@ -1,5 +1,5 @@
-// The desk: one person lays out the spreads of an issue. The DOM is the one of test/desk-states.html.
-// All state lives in S; every change, ours or (later, step 4) the server's, goes through apply().
+// The desk: where the spreads of an issue are laid out, alone or together. The DOM is the one of test/desk-states.html.
+// All state lives in S; every change, ours or somebody else's (live.js), goes through apply().
 // Words are in i18n/<lang>.json (through i18n.js), arithmetic in deskmath.js, how an object looks in page.js (the PDF uses the same).
 'use strict';
 const D = DeskMath;
@@ -21,14 +21,15 @@ const KEY = 'fotozine.desk.' + ID;
 const URL_G = `/api/numero/${ID}/gesto`;
 const app = $('#app');
 const S = { name: '', pages: 16, me: '', objs: new Map(), fin: [], tray: [], pos: 0, sel: [], guides: true, edit: null, pan: null,
-  undo: [], moved: false, toast: null, epoch: 0, pending: 0, q: Promise.resolve(), k: 1, inspKey: '', offline: false, loaded: false, hiding: false };
+  undo: [], moved: false, toast: null, epoch: 0, pending: 0, q: Promise.resolve(), k: 1, inspKey: '', offline: false, loaded: false, hiding: false,
+  rev: 0, client: '', you: '', peers: [], ghost: new Map(), holding: 0, lost: 0 }; // live.js
 const EDIT = 'input,textarea,[contenteditable]:not([contenteditable=false])';
 const small = () => $('#small').offsetParent !== null; // the window is too small: the desk is shut, for the keyboard too
 
 // ---- small helpers ----
 const src = (file, n) => `/anteprima?f=${encodeURIComponent(file).replace(/'/g, '%27')}&n=${n}`;
 const cur = () => [...S.objs.values()].filter((o) => o.spread === S.pos).sort((a, b) => a.z - b.z || a.id - b.id);
-const selObjs = () => S.sel.map((id) => S.objs.get(id)).filter((o) => o && o.spread === S.pos);
+const selObjs = () => S.sel.map((id) => S.objs.get(id)).filter((o) => o && o.spread === S.pos && !heldBy(o.id)); // a text somebody is writing is not mine to move
 const isPhoto = (o) => o.kind === 'photo';
 const isText = (o) => o.kind === 'text';
 const isMissing = (o) => isPhoto(o) && (o.missing || !o.pw);
@@ -46,7 +47,8 @@ function spreadLabel(pos) {
 const needsFix = (pos) => [...S.objs.values()].some((o) => o.spread === pos && isPhoto(o) && (isMissing(o) || D.level(D.ppi(o)) !== 'ok'));
 
 async function api(method, url, body) {
-  const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body), keepalive: S.hiding });
+  const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json', 'X-Client': S.client } : {}, body: body && JSON.stringify(body), keepalive: S.hiding,
+    signal: AbortSignal.timeout(30000) }); // a request that hangs would hold back every gesture after it
   const j = await r.json().catch(() => ({}));
   if (r.status === 401) location.assign('/accesso'); // the session ended: log in again
   if (!r.ok) throw Object.assign(new Error(j.message || r.status), { status: r.status, body: j });
@@ -118,9 +120,10 @@ function drawObjects() {
   const els = list.map((o) => {
     const el = old.get(o.id);
     old.delete(o.id);
-    if (el) { if (el._sig === sig(o)) return el; el.remove(); } // changed: drawn again, the old one goes
-    const n = make(o);
-    if (!isPhoto(o)) fresh.push([o, n]);
+    const { client, ...g } = S.ghost.get(o.id) || {}, v = client ? { ...o, ...g } : o; // as somebody else is moving it
+    if (el) { if (el._sig === sig(v) || S.edit === o.id) return el; el.remove(); } // changed: drawn again, the old one goes
+    const n = make(v);
+    if (!isPhoto(o)) fresh.push([v, n]);
     return n;
   });
   old.forEach((el) => el.remove());
@@ -165,6 +168,10 @@ function drawOv(hits = [], marq = null) {
     const beside = b.width < 110, x = !beside ? `right:${(W - b.left - b.width + 10).toFixed(1)}px` : b.left + b.width + 110 < W ? `left:${(b.left + b.width + 10).toFixed(1)}px` : `right:${(W - b.left + 10).toFixed(1)}px`;
     if (p) h += `<span class="badge" style="${x};top:${(b.top + (beside ? 0 : 10)).toFixed(1)}px"><i class="dot ${D.level(p)}"></i>${p} ppi</span>`;
   } else sel.forEach((o) => { h += `<span class="selbox multi" data-id="${o.id}" style="${css(px(o))}"></span>`; });
+  for (const p of S.peers) {
+    const o = p.edit && p.client !== S.client && S.objs.get(p.edit);
+    if (o && o.spread === S.pos) h += `<span class="held p${p.color}" style="${css(px(o))}"><b><span>${esc(t('live.writing', p.name))}</span></b></span>`;
+  }
   const b = sel.length ? px(D.bbox(sel)) : null;
   for (const s of hits) {
     const label = esc(t('snap.' + s.key));
@@ -177,10 +184,13 @@ function drawOv(hits = [], marq = null) {
 // ---- bar, tools, library ----
 function drawBar() {
   const l = D.label(S.pos, S.pages);
-  $('#bar').innerHTML = `<div class="grp"><a class="back" href="/" aria-label="${esc(t('bar.back'))}">${ic('back')}</a><span class="ttl" title="${esc(S.name)}">${esc(S.name)}</span><span class="sub" id="spread-name">${esc(l.cover ? t('spread.cover') : t('spread.pages', l.a, l.b))}</span></div>
+  const here = others(), more = here.length - 3;
+  const html = `<div class="grp"><a class="back" href="/" aria-label="${esc(t('bar.back'))}">${ic('back')}</a><span class="ttl" title="${esc(S.name)}">${esc(S.name)}</span><span class="sub" id="spread-name">${esc(l.cover ? t('spread.cover') : t('spread.pages', l.a, l.b))}</span></div>
 <nav class="grp mid" aria-label="${esc(t('bar.steps'))}"><ol class="steps"><li class="done"><a href="/numero/${ID}/foto"><b>${ic('check')}</b>${esc(t('bar.photos'))}</a></li><li class="sep"></li><li class="now"><a href="/numero/${ID}/scrivania" aria-current="step"><b>2</b>${esc(t('bar.layout'))}</a></li><li class="sep"></li><li><a href="/numero/${ID}/esporta"><b>3</b>${esc(t('bar.export'))}</a></li></ol></nav>
-<div class="grp end"><span class="people" id="people"><span class="av p0" title="${esc(S.me)}">${esc(D.initials(S.me))}</span></span><a class="btn" href="/numero/${ID}/esporta">${esc(t('bar.export'))}${ic('arrow')}</a></div>`;
+<div class="grp end"><span class="people" id="people"><span class="av p0" title="${esc(S.me)}">${esc(D.initials(S.me))}</span>${here.slice(0, 3).map((p) => avatar(p)).join('')}${more > 0 ? `<span class="av more">+${more}</span>` : ''}</span><a class="btn" href="/numero/${ID}/esporta">${esc(t('bar.export'))}${ic('arrow')}</a></div>`;
+  if (html !== barHtml) $('#bar').innerHTML = barHtml = html; // the others' changes must not take the focus off the bar
 }
+let barHtml = '';
 function initTools() {
   $('#tools').innerHTML = `<button class="btn" type="button" data-act="undo">${ic('undo')}${esc(t('tools.undo'))}</button><button class="sw" type="button" role="switch" aria-checked="true" data-act="guides">${esc(t('tools.guides'))}<i></i></button><button class="btn end" type="button" data-act="finish" aria-pressed="false">${ic('lock')}${esc(t('tools.finish'))}</button>`;
   const slots = { margine: [[12, 10, 26, 66], [62, 10, 26, 66]], vivo: [[50, 0, 50, 100], [6, 76, 30, 4, 't']], due: [[5, 8, 40, 41], [5, 51, 40, 41], [62, 10, 26, 66]], testo: [[7, 12, 36, 6], [7, 28, 36, 30, 't'], [62, 10, 26, 66]] };
@@ -266,6 +276,7 @@ function drawInsp() {
 }
 
 // ---- strip of all spreads ----
+let stripHtml = '';
 function drawStrip() {
   const lay = (pos) => [...S.objs.values()].filter((o) => o.spread === pos).sort((a, b) => a.z - b.z || a.id - b.id).map((o) => {
     const pos2 = `left:${(o.x / 2.96).toFixed(2)}%;top:${(o.y / 2.1).toFixed(2)}%;width:${(o.w / 2.96).toFixed(2)}%;height:${(o.h / 2.1).toFixed(2)}%`;
@@ -273,11 +284,11 @@ function drawStrip() {
   }).join('');
   let h = `<span class="strip-h"><b>${esc(t('strip.title'))}</b>${esc(t('strip.sub', S.pages))}</span>`;
   for (let i = 0; i < S.pages / 2; i++) {
-    const fin = !!S.fin[i], fix = needsFix(i);
-    h += `<button class="mini${i === S.pos ? ' on' : ''}" type="button" data-act="spread" data-spread="${i}" aria-label="${esc(spreadLabel(i) + (fin ? t('strip.done') : '') + (fix ? t('strip.fix') : ''))}"${i === S.pos ? ' aria-current="true"' : ''}><span class="pp"><span class="pg"></span><span class="pg"></span><span class="lay">${lay(i)}</span><i class="fold"></i>${fin || fix ? `<span class="ics">${fin ? `<span class="ic" title="${esc(t('strip.finished'))}">${ic('lock')}</span>` : ''}${fix ? `<span class="ic w" title="${esc(t('strip.warn'))}">${ic('warn')}</span>` : ''}</span>` : ''}</span><span class="mini-l">${esc(spreadLabel(i))}</span></button>`;
+    const fin = !!S.fin[i], fix = needsFix(i), there = others(i);
+    h += `<button class="mini${i === S.pos ? ' on' : ''}" type="button" data-act="spread" data-spread="${i}" aria-label="${esc(spreadLabel(i) + (fin ? t('strip.done') : '') + (fix ? t('strip.fix') : '') + there.map((p) => ', ' + p.name).join(''))}"${i === S.pos ? ' aria-current="true"' : ''}><span class="pp"><span class="pg"></span><span class="pg"></span><span class="lay">${lay(i)}</span><i class="fold"></i>${there.length ? `<span class="who">${there.slice(0, 3).map((p) => avatar(p, 'sm ')).join('')}</span>` : ''}${fin || fix ? `<span class="ics">${fin ? `<span class="ic" title="${esc(t('strip.finished'))}">${ic('lock')}</span>` : ''}${fix ? `<span class="ic w" title="${esc(t('strip.warn'))}">${ic('warn')}</span>` : ''}</span>` : ''}</span><span class="mini-l">${esc(spreadLabel(i))}</span></button>`;
   }
   const strip = $('#strip'), left = strip.scrollLeft, had = strip.contains(document.activeElement) && document.activeElement.dataset.spread;
-  strip.innerHTML = h;
+  if (h !== stripHtml) strip.innerHTML = stripHtml = h; // others' changes must not replace a button under the pointer
   strip.scrollLeft = left;
   if (had) $(`[data-spread="${had}"]`, strip)?.focus({ preventScroll: true }); // it was rebuilt under the keyboard
   const on = $('.mini.on', strip);
@@ -285,7 +296,7 @@ function drawStrip() {
 }
 
 // ---- hint and short notices ----
-let toastTimer;
+let toastTimer, hintHtml = '';
 // entry = the gesture the notice talks about: its Annulla undoes that one, and goes away when another gesture starts.
 function toast(msg, entry) {
   S.toast = { msg, entry };
@@ -299,13 +310,17 @@ function hintText() {
   if (S.pan && sel.some((o) => o.id === S.pan)) return t('hint.pan');
   if (sel.length > 1) return t('hint.many');
   if (sel.length) return isPhoto(sel[0]) ? t(S.moved ? 'hint.arrows' : 'hint.move') : t('hint.textSel');
+  const here = others(S.pos).map((p) => p.name);
+  if (here.length > 2) return t('hint.hereN', here.length);
+  if (here.length) return here.length === 2 ? t('hint.here2', ...here) : t('hint.here1', ...here);
   if (!all.some(isPhoto)) return S.tray.length ? t('hint.drag') : t('hint.noTray');
   return all.some(isText) ? t('hint.done') : t('hint.addText');
 }
 function drawHint() {
   const h = $('#hint'), m = S.toast;
   h.className = m ? 'hint toast' : 'hint';
-  h.innerHTML = `${ic('info')}<span>${esc(m ? m.msg : hintText())}</span>${m && m.entry ? `<button class="btn" type="button" data-act="toast-undo">${esc(t('toast.undo'))}</button>` : ''}`;
+  const html = `${ic('info')}<span>${esc(m ? m.msg : hintText())}</span>${m && m.entry ? `<button class="btn" type="button" data-act="toast-undo">${esc(t('toast.undo'))}</button>` : ''}`;
+  if (html !== hintHtml) h.innerHTML = hintHtml = html;
 }
 
 function redraw() {
@@ -316,10 +331,20 @@ const redrawLight = () => { drawOv(); drawInsp(); drawHint(); };
 const selChanged = () => { drawObjects(); redrawLight(); }; // the pan mode lives on the objects
 
 // ---- state in, state out ----
-async function load(first) {
+// Objects already here are changed in place, not replaced: a drag under way keeps hold of them.
+async function load(again) {
   const j = await api('GET', `/api/numero/${ID}`);
-  S.name = j.name; S.pages = j.pages; S.me = j.me.name; S.tray = j.tray; S.objs = new Map(); S.fin = [];
-  j.spreads.forEach((sp) => { S.fin[sp.pos] = sp.finished; sp.objects.forEach((o) => S.objs.set(o.id, o)); });
+  if (j.rev < S.rev && !again) return load(true); // a change got here while this answer was on the road
+  const first = !S.loaded, was = S.objs;
+  S.name = j.name; S.pages = j.pages; S.me = j.me.name; S.tray = j.tray; S.objs = new Map(); S.fin = []; S.rev = j.rev;
+  j.spreads.forEach((sp) => {
+    S.fin[sp.pos] = sp.finished;
+    sp.objects.forEach((o) => {
+      const c = was.get(o.id);
+      if (c?.id === S.holding) delete o.body; // being written here: the words on screen are newer
+      S.objs.set(o.id, c?.kind === o.kind ? Object.assign(c, o) : o);
+    });
+  });
   if (first) {
     // «Vai alla pagina» from Esporta: ?spread=&object=; otherwise the spread left last time
     const q = new URLSearchParams(location.search), asked = q.has('spread') ? +q.get('spread') : NaN;
@@ -330,18 +355,20 @@ async function load(first) {
   }
   S.sel = S.sel.filter((id) => S.objs.has(id));
   if (!S.objs.has(S.pan)) S.pan = null;
-  S.edit = null;
+  if (!S.objs.has(S.edit)) S.edit = null;
   S.loaded = true;
   redraw();
+  drain();
 }
 
-// One place where a change from the server lands (our own answer now; other people's changes in step 4).
+// One place where a change from the server lands (our own answer, or somebody else's change).
 // own = the answer to our gesture: if more of our gestures are still waiting, their drawing is ahead of this
 // answer, so only the version is taken from it.
 function apply(r, own) {
   const ahead = own && S.pending > 1;
   for (const { before, after } of r.changes) {
     const c = S.objs.get((after || before).id);
+    if (!own) S.ghost.delete((after || before).id); // what was being moved is saved now
     if (!after) S.objs.delete(before.id);
     else if (c && ahead) Object.assign(c, { version: after.version, by: after.by });
     else if (c) Object.assign(c, after);
@@ -358,26 +385,29 @@ function apply(r, own) {
 // state and drops what was still waiting; if the server cannot be reached either, goOffline() says so.
 // Returns the gesture's entry for the stack of Annulla, filled when the answer comes. done() runs at the end, whatever happened.
 function save(build, { undo = true, then, url = URL_G, done } = {}) {
-  if (S.offline) { done?.(); return {}; }
+  if (S.offline) { S.lost++; done?.(); return {}; }
   const ep = S.epoch, entry = {};
   if (S.toast?.entry) { S.toast = null; drawHint(); } // another gesture starts: the notice's Annulla is not about the last one any more
   S.pending++;
   app.dataset.busy = 1;
   S.q = S.q.then(async () => {
     try {
-      if (ep !== S.epoch) return;
+      if (ep !== S.epoch) { if (S.offline) S.lost++; return; }
       const body = build();
       if (!body) return;
       const r = await api('POST', url, body);
-      if (ep !== S.epoch) return;
-      apply(r, true);
+      // in its place among the others' changes (live.js)
+      await new Promise((ok) => land(r.rev, (stale) => { if (!stale) apply(r, true); ok(); }));
       if (undo && r.changes.length) { entry.changes = r.changes; S.undo.push(entry); S.undo = S.undo.slice(-50); }
-      then?.(r, entry);
+      if (ep === S.epoch) then?.(r, entry);
     } catch (e) {
+      if (!e.status && S.offline) return void S.lost++;
+      if (!e.status) S.lost++; // never confirmed: said when the connection is back
       S.epoch++;
       try {
         await load();
         // a conflict says who, in the language of the page; the page is the server's again
+        if (!e.status) S.lost--;
         toast(e.status === 409 ? e.body.message : t('toast.saveFail'));
       } catch { goOffline(); }
     } finally {
@@ -387,28 +417,6 @@ function save(build, { undo = true, then, url = URL_G, done } = {}) {
     }
   });
   return entry;
-}
-// The network or the server is gone: the screen may differ from the server, so say it, take no gesture and ask again, less and less often.
-let retryTimer;
-function goOffline() {
-  S.offline = true;
-  S.epoch++;
-  app.classList.add('offline');
-  const l = $('#live');
-  l.innerHTML = `${ic('warn')}<span>${esc(t('live.offline'))}</span>`;
-  l.hidden = false;
-  retry(0);
-}
-function retry(n) {
-  clearTimeout(retryTimer);
-  retryTimer = setTimeout(async () => {
-    const had = S.loaded;
-    try { await load(!had); } catch (e) { return e.status === 404 ? showGone() : retry(n + 1); }
-    S.offline = false;
-    app.classList.remove('offline');
-    $('#live').hidden = true;
-    if (had) toast(t('toast.saveFail'));
-  }, Math.min(30000, 2000 * 2 ** n));
 }
 // A gesture is sent without ifVersion: the last one to reach the server wins (SPEC 7). Only Annulla checks the version.
 const put = (o) => ({ op: 'put', obj: D.fields(o) });
@@ -462,6 +470,7 @@ function flushArrows() {
   clearTimeout(arrow.t);
   arrow.t = 0;
   commit(arrow.objs);
+  settle();
 }
 
 // ---- pointer ----
@@ -494,9 +503,10 @@ function startMove(e, o) {
     const sn = D.snapBox({ ...b0, x: b0.x + dx, y: b0.y + dy }, ls, S.k);
     ({ dx, dy } = D.clampMove(b0, dx + sn.dx, dy + sn.dy));
     sel.forEach((i, n) => { i.x = o0[n][0] + dx; i.y = o0[n][1] + dy; place(i); });
-    drawOv(sn.hits); drawInsp();
+    drawOv(sn.hits); drawInsp(); moving(sel);
   }, (_, cancelled) => {
     if (cancelled) { sel.forEach((i, n) => { i.x = o0[n][0]; i.y = o0[n][1]; place(i); }); drawOv(); drawInsp(); } else if (moved) { S.moved = true; commit(sel); } else if (S.sel.length > 1 && !(e.shiftKey || e.metaKey || e.ctrlKey)) { S.sel = [o.id]; selChanged(); } else drawOv();
+    if (moved) settle();
   });
 }
 function startResize(e, handle) {
@@ -508,15 +518,15 @@ function startResize(e, handle) {
     const r = D.resizeBox(o0, handle, pt(ev), ls, S.k, o.kind);
     Object.assign(o, r.box);
     place(o);
-    drawOv(r.hits); drawInsp();
-  }, (_, cancelled) => { if (cancelled) { Object.assign(o, o0); place(o); drawOv(); drawInsp(); } else if (moved) { S.moved = true; commit([o]); } else drawOv(); });
+    drawOv(r.hits); drawInsp(); moving([o]);
+  }, (_, cancelled) => { if (cancelled) { Object.assign(o, o0); place(o); drawOv(); drawInsp(); } else if (moved) { S.moved = true; commit([o]); } else drawOv(); if (moved) settle(); });
 }
 function startPan(e, o) {
   e.preventDefault();
   const s = pt(e), o0 = { ...o };
   let moved = false;
-  track((ev) => { const p = pt(ev); moved = true; Object.assign(o, D.panPhoto(o0, p.x - s.x, p.y - s.y)); place(o); },
-    (_, cancelled) => { if (cancelled) { Object.assign(o, { fx: o0.fx, fy: o0.fy }); place(o); } else if (moved) commit([o]); });
+  track((ev) => { const p = pt(ev); moved = true; Object.assign(o, D.panPhoto(o0, p.x - s.x, p.y - s.y)); place(o); moving([o]); },
+    (_, cancelled) => { if (cancelled) { Object.assign(o, { fx: o0.fx, fy: o0.fy }); place(o); } else if (moved) commit([o]); if (moved) settle(); });
 }
 function startMarq(e) {
   e.preventDefault();
@@ -575,6 +585,7 @@ app.addEventListener('pointerdown', (e) => {
   if (el) {
     const o = S.objs.get(+el.dataset.id);
     if (!o || el.isContentEditable) return;
+    if (heldBy(o.id)) return toast(fz.t('conflict.writing', { by: heldBy(o.id) }));
     if (S.pan === o.id) return startPan(e, o);
     S.pan = null;
     if (e.shiftKey || e.metaKey || e.ctrlKey) { S.sel = S.sel.includes(o.id) ? S.sel.filter((i) => i !== o.id) : [...S.sel, o.id]; return selChanged(); }
@@ -587,7 +598,7 @@ app.addEventListener('pointerdown', (e) => {
 // Double click: a photo moves inside its frame, a text is written on the page.
 app.addEventListener('dblclick', (e) => {
   const el = e.target.closest('#objects .obj'), o = el && S.objs.get(+el.dataset.id);
-  if (!o || el.isContentEditable) return; // already writing in it: the double click selects a word, as anywhere
+  if (!o || el.isContentEditable || heldBy(o.id)) return; // already writing in it: the double click selects a word, as anywhere
   if (isPhoto(o) && !isMissing(o)) { S.pan = S.pan === o.id ? null : o.id; S.sel = [o.id]; drawObjects(); redrawLight(); }
   else if (isText(o)) startEdit(o, el);
 });
@@ -599,7 +610,11 @@ function startEdit(o, el) {
   el.focus();
   getSelection().selectAllChildren(el);
   redrawLight();
+  hold(o.id);
+  const typed = () => say({ objs: [{ id: o.id, body: el.textContent.slice(0, 5000) }] }); // the others see it as it is written
+  el.addEventListener('input', typed);
   el.addEventListener('blur', () => {
+    el.removeEventListener('input', typed);
     const raw = el.contentEditable === 'plaintext-only' ? el.textContent : el.innerText; // the last \n is the one the caret needs
     const body = Array.from(raw.replace(/\n$/, '') || t('text.placeholder')).slice(0, 5000).join('');
     S.edit = null;
@@ -607,6 +622,7 @@ function startEdit(o, el) {
     const changed = body !== o.body;
     o.body = body;
     if (changed) { drawObjects(); commit([o]); } else { fit(o, el); redrawLight(); }
+    release();
   }, { once: true });
 }
 app.addEventListener('paste', (e) => {
@@ -643,6 +659,8 @@ function openSpread(pos) {
   S.pos = pos; S.sel = []; S.pan = null;
   localStorage.setItem(KEY, pos);
   redraw();
+  drawCursors();
+  say({ x: null, y: null });
 }
 app.addEventListener('click', (e) => {
   if (S.offline) return;
@@ -680,6 +698,9 @@ $('#insp').addEventListener('change', (e) => {
   place(o);
   commit([o]);
 });
+// The text written in the inspector is held like the one written on the page.
+$('#insp').addEventListener('focusin', (e) => { const o = selObjs()[0]; if (e.target.id === 'f-body' && o) hold(o.id); });
+$('#insp').addEventListener('focusout', (e) => { if (e.target.id === 'f-body') release(); });
 function clearErr(inp) { // a field that is written again, or shown again from the page, is not wrong any more
   inp.removeAttribute('aria-invalid');
   inp.removeAttribute('aria-describedby');
@@ -691,6 +712,7 @@ $('#insp').addEventListener('input', (e) => {
   if (e.target.dataset.field !== 'body' || !o) return;
   o.body = e.target.value;
   e.target.dataset.dirty = 1;
+  say({ objs: [{ id: o.id, body: o.body }] });
   drawObjects(); drawOv(); drawStrip();
 });
 
@@ -705,6 +727,7 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && app.classList.contains('is-dragging')) return; // track() takes it: the drag is cancelled
   const mod = e.metaKey || e.ctrlKey, key = e.key.toLowerCase();
   const at = (e.key === 'Enter' || e.key === ' ') && !mod && e.target.closest?.('#objects .obj'), under = at && S.objs.get(+at.dataset.id);
+  if (under && heldBy(under.id)) { e.preventDefault(); return toast(fz.t('conflict.writing', { by: heldBy(under.id) })); }
   if (under) { e.preventDefault(); S.pan = null; if (isText(under)) return startEdit(under, at); S.sel = [under.id]; return selChanged(); } // Enter: choose it, a text is then written
   if (mod && key === 'z' && !e.shiftKey) { e.preventDefault(); return undoLast(); }
   if (mod && key === 'a') { e.preventDefault(); S.sel = cur().map((o) => o.id); return selChanged(); }
@@ -719,6 +742,7 @@ addEventListener('keydown', (e) => {
   const n = (e.shiftKey ? 10 : 1), b = D.bbox(sel), c = D.clampMove(b, d[0] * n, d[1] * n); // arrows never snap
   sel.forEach((o) => { o.x += c.dx; o.y += c.dy; place(o); });
   arrow.objs = sel;
+  moving(sel);
   clearTimeout(arrow.t);
   arrow.t = setTimeout(flushArrows, 600);
   S.moved = true;
@@ -728,6 +752,7 @@ addEventListener('keydown', (e) => {
 // ---- start ----
 // The issue is gone (deleted by someone, or never there): say so, and a way back to the list.
 function showGone() {
+  hangup();
   showSmall(t('notfound.title'), t('notfound.text'));
   if (!$('#small a')) $('#small .card').append(Object.assign(document.createElement('a'), { className: 'btn pri', href: '/', textContent: t('common.home') }));
 }
@@ -748,7 +773,7 @@ fz.ready.then(() => { // the words first: everything below writes them
   layout();
   syncInert();
   addEventListener('resize', syncInert);
-  new ResizeObserver(() => { layout(); drawOv(); syncInert(); }).observe($('#fit'));
+  new ResizeObserver(() => { layout(); drawOv(); drawCursors(); syncInert(); }).observe($('#fit'));
   document.fonts.addEventListener('loadingdone', () => { cur().filter((o) => !isPhoto(o)).forEach((o) => { const el = elOf(o.id); el && fit(o, el); }); drawOv(); });
-  return load(true);
-}).catch((e) => (e.status === 404 ? showGone() : goOffline()));
+  return load().then(startLive);
+}).catch((e) => (e.status === 404 ? showGone() : (startLive(), goOffline())));
