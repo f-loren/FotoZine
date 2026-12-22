@@ -1,7 +1,7 @@
 # Stato
 
-## Consegna 2026-12-22 (thread «Chiudere le piccole cose aperte») · RAMO `claude/project-thread-6dz202`, PR da unire
-- Stato: le quattro cose rimaste aperte sono fatte. `go test ./...` verde con Chromium, `node --test test/deskmath.test.mjs` verde (18 su 18). Riallineato a `main` dopo la PR 36.
+## Consegna 2026-12-22 (thread «Chiudere le piccole cose aperte») · UNITA
+- Stato: PR 38 unita il 22/12 su «unisci» di Lorenzo (commit dfcd841). Le quattro cose rimaste aperte sono fatte. `go test ./...` verde con Chromium, `node --test test/deskmath.test.mjs` verde (18 su 18). Riallineato a `main` dopo la PR 36.
 - Checklist:
   - [x] Telefono: la barra in alto e il piede di «Nuovo numero» vanno a capo (`web/app.css`); visti a 360 e 390 in italiano e inglese
   - [x] La prova `inverse` conosce il colore del testo (era vecchia la prova, non l'app)
@@ -12,7 +12,7 @@
 - L'adattamento al lavoro dal vivo è venuto dopo il controllo: non rivisto, coperto da una prova a due finestre in `test/desk.e2e.mjs`.
 - Non provato su un telefono vero né nella cornice con la Home.
 - Al deploy: FrameClub porta FotoZine in `server/club/compose.yaml` al commit di unione (vale anche per la PR 36). Il database non cambia.
-- Prossimo passo: «unisci» di Lorenzo sulla PR 38, poi il messaggio per FrameClub tecnico con il commit di unione.
+- Prossimo passo: messaggio per FrameClub tecnico (compose.yaml da 48d64c6 a dfcd841, PR 36, 38 e 39) dato a Lorenzo il 22/12; dopo l'installazione, prova in due dal Mac mini e dal MacBook Air.
 
 ## Consegna 2026-12-22 (thread «Aggiungere il lavoro dal vivo insieme») · UNITA
 - Stato: passo 4 su `main`: PR 36 unita il 22/12 su «unisci» di Lorenzo (commit 965639f). `go test ./...` verde con Chromium (`FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`), `go vet` pulito.
