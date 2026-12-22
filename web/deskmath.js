@@ -121,7 +121,10 @@
   // A change that created an object is undone by removing it, one that removed an object by restoring it,
   // one that edited an object by writing the old values back; the version guards against other people's edits.
   const fields = (o) => (o.kind === 'photo' ? { id: o.id, x: o.x, y: o.y, w: o.w, h: o.h, fx: o.fx, fy: o.fy }
+    : o.kind === 'colophon' ? { id: o.id, x: o.x, y: o.y, w: o.w, h: o.h, free: o.free }
     : { id: o.id, x: o.x, y: o.y, w: o.w, h: o.h, body: o.body, font: o.font, size: o.size, color: o.color });
+  // The colophon's text ends with its free line (colophon.go): the old one swapped for the new, to show it while it is written.
+  const withFree = (body, old, line) => [old ? body.slice(0, -old.length).replace(/\n$/, '') : body, line].filter(Boolean).join('\n');
   // Removals first: a model removes an object and makes a new one, and the database may give the new one the
   // old id, so the new one must be gone before the old one comes back.
   const inverse = (changes) => changes.map(({ before, after }) =>
@@ -144,7 +147,7 @@
   };
 
   const M = { SPREAD_W, PAGE_W, PAGE_H, BLEED, SAFE, MM_PX, SNAP_PX, MIN, MAX, MAX_TEXT_H, MIN_PT, MAX_PT, clamp, ppi, level, snapLines, snapAxis, snapBox,
-    clampMove, resizeBox, bleedBox, wholeBox, panPhoto, fitStage, fmt, parse, checkBox, label, bbox, touches, fields, inverse,
+    clampMove, resizeBox, bleedBox, wholeBox, panPhoto, fitStage, fmt, parse, checkBox, label, bbox, touches, fields, withFree, inverse,
     patchVersions, initials };
   if (typeof module !== 'undefined') module.exports = M; else root.DeskMath = M;
 })(this);

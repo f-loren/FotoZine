@@ -149,8 +149,8 @@ test('inverse: create, remove and edit are undone by remove, restore and write-b
   assert.deepEqual(ops[0], { op: 'del', id: 5, ifVersion: 1 });
   assert.equal(ops[1].op, 'put'); assert.equal(ops[1].restore, true); assert.equal(ops[1].obj.id, 6); assert.equal(ops[1].obj.version, 3);
   assert.deepEqual(ops[2], { op: 'put', ifVersion: 3, obj: { id: 7, x: 10, y: 10, w: 50, h: 50, fx: 0.5, fy: 0.5, z: 7 } });
-  const text = { id: 8, kind: 'text', x: 1, y: 2, w: 3, h: 4, z: 0, body: 'a', font: 'serif', size: 11 };
-  assert.deepEqual(D.inverse([{ before: text, after: { ...text, version: 2, body: 'b' } }])[0].obj, { id: 8, x: 1, y: 2, w: 3, h: 4, body: 'a', font: 'serif', size: 11, z: 0 });
+  const text = { id: 8, kind: 'text', x: 1, y: 2, w: 3, h: 4, z: 0, body: 'a', font: 'serif', size: 11, color: 'black' };
+  assert.deepEqual(D.inverse([{ before: text, after: { ...text, version: 2, body: 'b' } }])[0].obj, { id: 8, x: 1, y: 2, w: 3, h: 4, body: 'a', font: 'serif', size: 11, color: 'black', z: 0 });
 });
 
 test('inverse: a new object that took the id of a removed one is removed before the old one comes back', () => {
@@ -171,4 +171,12 @@ test('bbox, touches, initials', () => {
   assert.ok(D.touches({ x: 0, y: 0, w: 10, h: 10 }, { x: 9, y: 9, w: 5, h: 5 }));
   assert.ok(!D.touches({ x: 0, y: 0, w: 10, h: 10 }, { x: 10, y: 0, w: 5, h: 5 }));
   assert.equal(D.initials('Tu'), 'Tu'); assert.equal(D.initials('Anna'), 'A'); assert.equal(D.initials('Anna Rossi'), 'AR');
+});
+
+test('colophon: the free line is swapped at the end of the text, and it is all that a gesture sends', () => {
+  assert.equal(D.withFree('Foto di Anna.', '', 'Grazie'), 'Foto di Anna.\nGrazie');
+  assert.equal(D.withFree('Foto di Anna.\nGrazie', 'Grazie', 'A casa'), 'Foto di Anna.\nA casa');
+  assert.equal(D.withFree('Foto di Anna.\nA casa', 'A casa', ''), 'Foto di Anna.');
+  assert.equal(D.withFree('A casa', 'A casa', 'B'), 'B');
+  assert.deepEqual(D.fields({ id: 1, kind: 'colophon', x: 1, y: 2, w: 3, h: 4, body: 'Foto', free: 'x', font: 'serif' }), { id: 1, x: 1, y: 2, w: 3, h: 4, free: 'x' });
 });

@@ -51,6 +51,7 @@ import (
 const (
 	deskMaxOps   = 200
 	deskMaxBody  = 5000
+	deskMaxFree  = 200       // the free line of the colophon; web/desk.js has the same number
 	spreadW      = 2 * pageW // 296
 	maxObjectMM  = 400.0
 	maxTextH     = 2000.0 // a text is as tall as its words: only its width is bounded by the sheet
@@ -90,6 +91,7 @@ type deskObj struct {
 	Font    string   `json:"font,omitempty"`
 	Size    float64  `json:"size,omitempty"`
 	Color   string   `json:"color,omitempty"`
+	Free    *string  `json:"free,omitempty"` // colophon only: its free line, the one part the group writes
 	issue   int64
 }
 
@@ -118,6 +120,7 @@ type objIn struct {
 	FX      *float64 `json:"fx"`
 	FY      *float64 `json:"fy"`
 	Body    *string  `json:"body"`
+	Free    *string  `json:"free"`
 	Font    *string  `json:"font"`
 	Size    *float64 `json:"size"`
 	Color   *string  `json:"color"`
@@ -168,7 +171,7 @@ func (d *deskAPI) register(mux *http.ServeMux) {
 			if _, name, ok := d.who(r); ok {
 				h(w, r, name)
 			} else if r.Method == http.MethodGet && !strings.HasPrefix(r.URL.Path, "/api/") && r.URL.Path != "/anteprima" {
-				http.Redirect(w, r, "/accesso", http.StatusSeeOther) // the page: to the club's login
+				toLogin(w, r) // the page: to the club's login
 			} else {
 				reply(w, 401, map[string]any{"error": "unauthorized"})
 			}
@@ -360,7 +363,7 @@ func (t *deskTx) objs(where string, args ...any) ([]*deskObj, error) {
 			if err != nil {
 				return nil, err
 			}
-			o.Body = &b
+			o.Free, o.Body = o.Body, &b
 		}
 	}
 	return out, nil
@@ -588,7 +591,13 @@ func (t *deskTx) put(o *objIn, ifV *int, restore bool) error {
 	}
 	if n.Kind == "photo" {
 		n.FX, n.FY = cmp(o.FX, n.FX), cmp(o.FY, n.FY)
-	} else if n.Kind == "text" { // the colophon only moves: its words are written by FotoZine
+	} else if n.Kind == "colophon" && o.Free != nil { // FotoZine writes the rest of it (SPEC 6)
+		free := strings.Join(strings.Fields(*o.Free), " ")
+		if utf8.RuneCountInString(free) > deskMaxFree {
+			return invalid("La riga libera può avere al massimo %d caratteri.", deskMaxFree)
+		}
+		n.Free = &free
+	} else if n.Kind == "text" {
 		n.Body = cmp(o.Body, n.Body)
 		if o.Font != nil {
 			n.Font = *o.Font
@@ -608,6 +617,8 @@ func (t *deskTx) put(o *objIn, ifV *int, restore bool) error {
 		set, args = set+`, fx = ?, fy = ?`, append(args, *n.FX, *n.FY)
 	} else if n.Kind == "text" {
 		set, args = set+`, body = ?, font = ?, size = ?, color = ?`, append(args, *n.Body, n.Font, n.Size, n.Color)
+	} else if n.Kind == "colophon" {
+		set, args = set+`, body = ?`, append(args, *n.Free) // the free line as it was, unless this gesture wrote it
 	}
 	if _, err := t.tx.Exec(`UPDATE object SET `+set+`, version = version + 1, "by" = ? WHERE id = ?`, append(args, t.who, n.ID)...); err != nil {
 		return err

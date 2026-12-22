@@ -14,6 +14,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -99,13 +100,30 @@ func (o *oidc) json(req *http.Request, dest any) error {
 	return json.Unmarshal(b, dest)
 }
 
+// backPage is a page of ours the login may send back to: anything else goes to «I tuoi numeri»,
+// so a made-up ?torna= cannot send anybody to another site.
+var backPage = regexp.MustCompile(`^/(nuovo|numero/[0-9]+/(foto|scrivania|esporta|elimina))(\?[!-\[\]-~]{0,1000})?$`)
+
+// toLogin sends to the club's login, remembering the page asked for.
+func toLogin(w http.ResponseWriter, r *http.Request) {
+	to := "/accesso"
+	if p := r.URL.RequestURI(); backPage.MatchString(p) {
+		to += "?torna=" + url.QueryEscape(p)
+	}
+	http.Redirect(w, r, to, http.StatusSeeOther)
+}
+
 // login sends the browser to the club's login page.
 // Inside the Home's frame the provider's page cannot be shown (it refuses frames): the frame offers a
 // button that opens the login in a small window (?finestra=1), and the window tells the frame when it is done.
 func (s *server) login(w http.ResponseWriter, r *http.Request) {
 	popup := r.URL.Query().Get("finestra") == "1"
 	if !popup && r.Header.Get("Sec-Fetch-Dest") == "iframe" {
-		s.page(w, r, http.StatusOK, "frame", nil)
+		back := r.URL.Query().Get("torna")
+		if !backPage.MatchString(back) {
+			back = "/"
+		}
+		s.page(w, r, http.StatusOK, "frame", back) // the frame goes there itself, when the small window says it is done
 		return
 	}
 	if err := s.oidc.discover(); err != nil {
@@ -114,7 +132,7 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	state, verifier := random(24), random(48)
-	http.SetCookie(w, &http.Cookie{Name: cookieLogin, Value: state + "." + verifier + map[bool]string{true: ".f"}[popup], Path: "/accesso",
+	http.SetCookie(w, &http.Cookie{Name: cookieLogin, Value: state + "." + verifier + "." + map[bool]string{true: "f"}[popup] + "." + base64.RawURLEncoding.EncodeToString([]byte(r.URL.Query().Get("torna"))), Path: "/accesso",
 		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: s.secure, MaxAge: 600})
 	challenge := sha256.Sum256([]byte(verifier))
 	q := url.Values{
@@ -135,10 +153,12 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 
 // loginReturn is where the provider sends the browser back.
 func (s *server) loginReturn(w http.ResponseWriter, r *http.Request) {
-	var state, verifier, mark string // mark ".f": the login was opened in the small window
+	var state, verifier, mark, back string // mark "f": the login was opened in the small window
 	if c, err := r.Cookie(cookieLogin); err == nil {
-		state, verifier, _ = strings.Cut(c.Value, ".")
-		verifier, mark, _ = strings.Cut(verifier, ".")
+		part := append(strings.Split(c.Value, "."), "", "", "")
+		state, verifier, mark = part[0], part[1], part[2]
+		b, _ := base64.RawURLEncoding.DecodeString(part[3])
+		back = string(b)
 	}
 	http.SetCookie(w, &http.Cookie{Name: cookieLogin, Value: "", Path: "/accesso", MaxAge: -1})
 	q := r.URL.Query()
@@ -183,7 +203,10 @@ func (s *server) loginReturn(w http.ResponseWriter, r *http.Request) {
 		s.page(w, r, http.StatusOK, "done", nil)
 		return
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	if !backPage.MatchString(back) {
+		back = "/"
+	}
+	http.Redirect(w, r, back, http.StatusSeeOther)
 }
 
 // user swaps the code for a token and reads who logged in.
