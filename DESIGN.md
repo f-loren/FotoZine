@@ -223,9 +223,9 @@ I caratteri **dentro la pagina** sono contenuto, non interfaccia: chi impagina l
 
 ## Layout
 - **Gradini degli spazi**: 4, 8, 12, 20 (unità 4, gradini ×1 ×2 ×3 ×5); dentro un controllo piccolo è ammesso un passo di 2.
-- **Scrivania** (la schermata di lavoro): barra in alto; libreria delle foto a sinistra larga 230 px (`--griglia-barra`); ispettore a destra largo 268 px; striscia delle pagine in basso alta 106 px; tutti a 12 px dai bordi e fra loro. La doppia pagina sta al centro, sulla tela, con la barra degli strumenti della scrivania (Annulla, Guide di stampa, zoom) in alto a sinistra.
+- **Scrivania** (la schermata di lavoro): barra in alto; libreria delle foto a sinistra larga 230 px (`--griglia-barra`); ispettore a destra largo 268 px; in basso una riga sola alta 56 px, con la striscia delle pagine e, a destra, gli strumenti (Annulla con la sola freccia, Guide di stampa, zoom, Finita); tutti a 12 px dai bordi e fra loro. La doppia pagina prende tutto il posto che resta (decisione 52). I due pannelli si chiudono, e al loro posto resta una pillola che li riapre.
 - **Schermate che guidano**: margine ai lati 48 px (`--griglia-margine`), titolo e introduzione in alto, comando principale in basso a destra. Nuovo numero: due colonne, 520 px e il resto, 48 px fra loro. Esporta: il resto e 380 px.
-- **Larghezza**: si disegna a 1280 × 800 (un computer portatile). Sotto i 1100 × 650 px la scrivania chiede una finestra più grande; il telefono non c'è nella 0.1 (`docs/SPEC.md`, sezione 1; decisione 41).
+- **Larghezza**: si disegna a 1280 × 800 (un computer portatile). Sotto i 1100 px di larghezza i pannelli della scrivania partono chiusi e se ne apre uno alla volta; sotto gli 800 px stanno sopra la pagina; sotto i 600 × 320 px la scrivania chiede una finestra più grande. Così resta aperta anche con il browser ingrandito al 200%; il telefono non c'è nella 0.1 (`docs/SPEC.md`, sezione 1; decisione 41).
 
 ## Elevation & Depth
 Tre livelli, sempre ombre morbide spostate in basso, con una punta di bruno (`rgba(40,30,20,…)`) invece del nero.
@@ -259,15 +259,16 @@ Da regolare (vedi in cima). Nel codice: `--<classe>-<misura>`.
 ## Components
 - **Barra galleggiante**: a sinistra una pillola con Indietro (tondo da 34 px) e il nome del numero; al centro i passi del numero (Scegli le foto · Impagina · Esporta) in una pillola, il passo in corso su `velo` con il numero in un tondo nero, quelli fatti con la spunta; a destra le persone presenti e il comando che porta avanti.
 - **Comandi**: principale giallo, secondario `tasto`, in una riga trasparente col testo `inchiostro`. Pressione al 97%, disattivato al 40%.
-- **Interruttore** («Guide di stampa», «Aggancia alla griglia»): dentro un comando `tasto`, acceso `inchiostro`.
+- **Scelta accesa** (carattere, misura e colore di un testo, Guide di stampa, Finita): fondo `carta` e contorno `inchiostro` da 1,5 px, mai un riempimento nero (decisione 52).
+- **Zoom**: in un comando `tasto` meno, la percentuale (100% = grande come sulla carta), più, «Adatta».
 - **Opzione grande** (Il gruppo / Solo io, A casa / In copisteria, gli album): scheda con icona su `tasto`, titolo e una riga di spiegazione, spunta tonda in alto a destra; scelta = contorno `inchiostro` da 2 px.
 - **Libreria delle foto**: miniature 3:2 in due colonne, con il numero di cuori su un fondo nero al 66%; trascinate sulla pagina dove si vuole.
 - **Doppia pagina sulla scrivania**: due pagine `carta` accostate, piega al centro. Con le Guide di stampa: abbondanza 3 mm e margine sicuro tratteggiati, piega a linea piena, scritte `segno` in `guida-testo`.
 - **Cosa scelta sulla pagina**: contorno `inchiostro` da 1,5 px e otto maniglie bianche da 9 px. La calamita mostra la linea `guida` e un'etichetta piena («allineata», «agganciato al margine»).
 - **Semaforo**: sulla foto una pillola bianca con il punto e i ppi; nell'ispettore una riga su `avviso-velo` che dice che cosa fare.
 - **Cursore di un'altra persona**: freccia e iniziale nel colore della persona; la sua iniziale anche sulla doppia pagina nella striscia.
-- **Striscia delle pagine**: tutte le doppie pagine come nel libretto, a due a due; la doppia aperta contornata in `inchiostro`; in un tondo in alto a destra la spunta di «Finita» (niente lucchetto: non blocca niente, decisione 35) o l'avviso.
-- **Avviso breve**: pillola in basso al centro, con «Annulla» quando l'azione si può disfare.
+- **Striscia delle pagine**: tutte le doppie pagine come nel libretto, a due a due, con il numero delle pagine accanto; il nome intero («8-9, centrale») nel suggerimento del puntatore; la doppia aperta contornata in `inchiostro`; in un tondo in alto a destra la spunta di «Finita» (niente lucchetto: non blocca niente, decisione 35) o l'avviso.
+- **Avviso breve**: pillola in basso al centro della pagina, con «Annulla» quando l'azione si può disfare. Il suggerimento sta nello stesso posto e dopo 7 secondi lascia libera la pagina.
 
 ## Do's and Don'ts
 ### Do:
@@ -292,3 +293,4 @@ Curva `cubic-bezier(.23,1,.32,1)`; foglio dal basso `cubic-bezier(.32,.72,0,1)` 
 ## Differenze volute dal mockup
 Per il resto la fonte è il mockup `docs/mockup/aspetto-scelto-2026-12-14/`.
 - Dal 22/12 (decisione 51): contorno dei comandi più scuro, spunta al posto del lucchetto, in Esporta la scelta di dove si stampa prima dell'elenco delle cose da sistemare.
+- Dal 22/12 (decisione 52): la scrivania segue `docs/mockup/scrivania-2026-12-22/`.

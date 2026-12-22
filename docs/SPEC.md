@@ -8,7 +8,7 @@ Altri documenti che questa specifica dà per letti: `docs/PERCORSO.md` (passi e 
 - **Destinazione.** La 0.1 deve bastare a fare il primo numero vero di FrameClub, dalle foto al libretto stampato (6, 34).
 - **Chi la usa.** I membri di un gruppo fotografico, sul server del gruppo, con il login del club (4). Una installazione serve un gruppo solo (proposta).
 - **Carico.** 5-10 persone, pochi numeri all'anno, 8-24 pagine e 12-40 foto per numero, al massimo 3-4 persone insieme sullo stesso numero. Le uniche cose pesanti sono le anteprime degli originali (una volta per foto) e il PDF finale.
-- **Dove.** Un computer con un browser recente. Le schermate sono disegnate a 1280 × 800 (`DESIGN.md`, Layout); la scrivania si adatta alla finestra fino a 1100 × 650 px, e sotto un avviso chiede una finestra più grande (proposta). Il telefono no: da lì FotoZine dice di aprirla dal computer (41).
+- **Dove.** Un computer con un browser recente. Le schermate sono disegnate a 1280 × 800 (`DESIGN.md`, Layout); la scrivania si adatta alla finestra fino a 600 × 320 px, anche quando il browser è ingrandito, e sotto un avviso chiede una finestra più grande (52). Il telefono no: da lì FotoZine dice di aprirla dal computer (41).
 - **Fuori dalla 0.1.** Ciò che la Destinazione di INTENZIONI mette nella 0.2, nella 0.3 e «più avanti», e il Fuori perimetro (34). In più, proposte: riordinare le doppie pagine trascinandole; condividere un numero personale con una persona sola (nella 0.1 lo si passa al gruppo intero); ingrandire una foto dentro la sua cornice; comandi per portare un oggetto sopra o sotto un altro; un cestino da cui recuperare un numero eliminato.
 
 ## 2. Flusso
@@ -71,7 +71,7 @@ Una schermata sola, «Impostazioni del numero», come «Nuovo numero» (30, 51).
 
 ## 5. La scrivania
 
-La disposizione è quella della prova guidata (33), con le misure di `DESIGN.md`: doppia pagina al centro, tavolo e modelli a sinistra, ispettore a destra, striscia delle pagine in basso, una riga di suggerimento che dice il gesto successivo.
+La disposizione è quella della prova guidata (33), con le misure di `DESIGN.md`: doppia pagina al centro, tavolo e modelli a sinistra, ispettore a destra, striscia delle pagine e strumenti in basso su una riga, una riga di suggerimento che dice il gesto successivo.
 
 ### Oggetti sulla pagina
 Ci sono tre tipi di oggetti. Posizione e misure sono in millimetri, a partire dall'angolo in alto a sinistra della doppia pagina. Un oggetto può stare a cavallo della piega e arrivare fino al bordo dell'abbondanza.
@@ -82,7 +82,12 @@ Ci sono tre tipi di oggetti. Posizione e misure sono in millimetri, a partire da
 
 L'ultimo oggetto messo sta sopra gli altri.
 
-L'ispettore mostra posizione e misure dell'oggetto scelto (x, y, larghezza, altezza) in millimetri con un decimale, e si possono scrivere (proposta: il mockup mostra larghezza e altezza). La doppia pagina riempie lo spazio della scrivania: nella 0.1 non c'è uno zoom (proposta).
+L'ispettore mostra posizione e misure dell'oggetto scelto (x, y, larghezza, altezza) in millimetri con un decimale, e si possono scrivere (proposta: il mockup mostra larghezza e altezza).
+
+### Vista (52)
+- La doppia pagina riempie lo spazio della scrivania. Lo zoom va da 25% a 400%, dove 100% è la misura sulla carta: pulsanti in basso, ⌘ con +, − e 0 (tutta la doppia), pizzico sul trackpad attorno al puntatore. Ingrandita si scorre, o si trascina tenendo premuta la barra spaziatrice. Ognuno ha la sua vista: gli altri non la vedono cambiare e non si salva.
+- Un testo che a schermo sarebbe più piccolo di 17 px si scrive da vicino: la vista si avvicina da sola e alla fine torna dov'era, salvo che intanto non sia stata cambiata a mano.
+- I pannelli di sinistra e di destra si chiudono e si riaprono; sotto i 1100 px di larghezza partono chiusi e se ne apre uno alla volta.
 
 ### Gesti
 Come nella prova guidata:

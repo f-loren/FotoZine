@@ -84,7 +84,8 @@ const T = (name, fn) => test(name, { skip }, fn);
 // ---- the screen ----
 T('apre la doppia, la striscia e le scritte (criterio 3)', () => withPage(async (p) => {
   const labels = await p.locator('#strip .mini-l').allInnerTexts();
-  assert.deepEqual(labels, ['Copertina e retro', '2-3', '4-5', '6-7', '8-9, centrale', '10-11', '12-13', '14-15, colophon']);
+  assert.deepEqual(labels, ['Copertina', '2-3', '4-5', '6-7', '8-9', '10-11', '12-13', '14-15']);
+  assert.deepEqual(await p.locator('#strip .mini').evaluateAll((l) => [l[0], l[4], l[7]].map((e) => e.title.split(', ').slice(0, 2).join(', '))), ['Copertina e retro', '8-9, centrale', '14-15, colophon']); // the whole name, for the pointer and for screen readers
   assert.equal(await p.locator('#bar .ttl').innerText(), 'Numero di prova');
   assert.equal(await p.locator('#spread-name').innerText(), 'Copertina e retro');
   assert.equal(await p.locator('#objects .obj').count(), 5); // cover photo, title, back text, two page numbers
@@ -93,7 +94,7 @@ T('apre la doppia, la striscia e le scritte (criterio 3)', () => withPage(async 
   assert.equal(await p.locator('a[href="/numero/1/esporta"]').count(), 2);
   assert.equal(await p.locator('#small').isVisible(), false);
   // the sheet is the largest 296:210 rectangle in the free space, and the overlay is as big as the sheet
-  const s = await p.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); return { stage: r('stage'), ov: r('ov'), fit: r('fit') }; });
+  const s = await p.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(), f = document.getElementById('fit'), c = getComputedStyle(f), n = (k) => parseFloat(c[k]); return { stage: r('stage'), ov: r('ov'), fit: { width: f.offsetWidth - n('paddingLeft') - n('paddingRight'), height: f.offsetHeight - n('paddingTop') - n('paddingBottom') } }; });
   assert.ok(Math.abs(s.stage.width / s.stage.height - 296 / 210) < 0.002);
   assert.ok(Math.abs(s.ov.width - s.stage.width) < 0.5 && Math.abs(s.ov.height - s.stage.height) < 0.5);
   assert.ok(s.stage.width <= s.fit.width + 0.5 && s.stage.height <= s.fit.height + 0.5 && (s.stage.width > s.fit.width - 1 || s.stage.height > s.fit.height - 1));
@@ -250,7 +251,7 @@ T('9: il testo ha tre misure pronte e la misura libera da 7 a 120 pt, nero o bia
   await p.keyboard.press('Enter');
   await p.keyboard.type('Seconda riga');
   assert.equal(p.gestures, before); await p.waitForTimeout(200); assert.equal(p.gestures, before);
-  await p.mouse.click(...(await (async () => { const b = await p.locator('#desk').boundingBox(); return [b.x + 8, b.y + 300]; })()));
+  await p.mouse.click(...(await (async () => { const b = await p.locator('#fit').boundingBox(); return [b.x + 8, b.y + 300]; })()));
   await saved(p);
   assert.equal(p.gestures, before + 1);
   o = (await onSpread(6))[0];
@@ -540,7 +541,7 @@ T('foto mancante: segnaposto col nome del file, ispettore, tavolo e striscia', (
 T('nomi lunghissimi e 24 pagine (numero 2)', () => withPage(async (p) => {
   const labels = await p.locator('#strip .mini-l').allInnerTexts();
   assert.equal(labels.length, 12);
-  assert.equal(labels[6], '12-13, centrale'); assert.equal(labels[11], '22-23, colophon');
+  assert.equal(labels[6], '12-13'); assert.equal(labels[11], '22-23');
   const wide = await p.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: innerWidth,
     ttl: (({ scrollWidth, clientWidth }) => [scrollWidth, clientWidth])(document.querySelector('#bar .ttl')),
     title: document.querySelector('#bar .ttl').title.length, exp: document.querySelector('#bar .grp.end .btn').getBoundingClientRect().right,
@@ -632,16 +633,160 @@ test('foto da 20 MP: l\'anteprima arriva e la foto si disegna', { skip: skip || 
   await clear(5);
 }));
 
-T('la finestra sotto 1100 × 650 mostra l\'avviso e non lascia fare gesti', () => withPage(async (p) => {
+// ---- the view: zoom and panels ----
+const pct = (p) => p.locator('#zoom-now').innerText();
+const scale = async (p) => (await geo(p)).k / (96 / 25.4);
+const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} ${a} vs ${b}`);
+
+T('lo zoom: tasti, pulsanti e pizzico; il punto sotto il puntatore resta lì; a ogni scala un trascinamento vale gli stessi millimetri', () => withPage(async (p) => {
+  await withPhoto(p);
+  const whole = await scale(p);
+  assert.equal(await p.locator('[data-z=fit]').getAttribute('aria-disabled'), 'true');
+  await p.keyboard.press('Control+-'); assert.equal(await pct(p), '50%');
+  await p.keyboard.press('Control+='); assert.equal(await p.locator('[data-z=fit]').getAttribute('aria-disabled'), 'true', 'the whole spread is one of the steps');
+  await p.keyboard.press('Control+='); await p.keyboard.press('Control+='); assert.equal(await pct(p), '100%');
+  near(await scale(p), 1, 0.001);
+  for (let i = 0; i < 6; i++) await p.click('[data-z=in]');
+  assert.equal(await pct(p), '400%');
+  for (let i = 0; i < 9; i++) await p.click('[data-z=out]');
+  assert.equal(await pct(p), '25%');
+  assert.equal(await p.locator('#ov .gd-l').first().isVisible(), false, 'no room for the names of the guides');
+  await p.keyboard.press('Control+0'); near(await scale(p), whole, 0.001);
+  // the pinch, over a corner of the photo
+  const o = (await only())[0], g = await geo(p), at = [g.l + o.x * g.k, g.t + o.y * g.k];
+  await p.mouse.move(...at); await p.keyboard.down('Control'); await p.mouse.wheel(0, -150); await p.keyboard.up('Control');
+  await p.waitForFunction((v) => document.getElementById('zoom-now').textContent !== v, Math.round(whole * 100) + '%');
+  const g2 = await geo(p);
+  assert.ok(g2.k > g.k * 1.5);
+  near(g2.l + o.x * g2.k, at[0], 1.5, 'x'); near(g2.t + o.y * g2.k, at[1], 1.5, 'y');
+  // a slow pinch from the whole spread moves too
+  await p.keyboard.press('Control+0');
+  await p.evaluate(() => { const f = document.getElementById('fit'); for (let i = 0; i < 60; i++) f.dispatchEvent(new WheelEvent('wheel', { deltaY: -1, ctrlKey: true, bubbles: true, cancelable: true, clientX: 600, clientY: 300 })); });
+  near(await scale(p), whole * Math.exp(0.3), 0.01, 'slow pinch');
+  await p.keyboard.press('Control+0'); await p.mouse.move(...at); await p.keyboard.down('Control'); await p.mouse.wheel(0, -150); await p.keyboard.up('Control');
+  await p.waitForFunction((v) => document.getElementById('zoom-now').textContent !== v, Math.round(whole * 100) + '%');
+  // the paper goes along with space and drag, and no gesture is made
+  const before = p.gestures, [cx, cy] = await center(p, '#fit');
+  await p.keyboard.down(' ');
+  await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx - 40, cy - 30, { steps: 3 }); await p.mouse.up();
+  await p.keyboard.up(' ');
+  const g3 = await geo(p);
+  near(g3.l, g2.l - 40, 1.5); near(g3.t, g2.t - 30, 1.5);
+  assert.equal(p.gestures, before); assert.equal(await p.locator('.selbox').count(), 0);
+  // at 100% 60 px are 15,9 mm
+  await p.click('#zoom-now');
+  const b = await p.locator('#objects .obj.photo').boundingBox(), f = await p.locator('#fit').boundingBox();
+  const sx = Math.max(b.x, f.x) + 40, sy = Math.max(b.y, f.y) + 40;
+  await p.mouse.move(sx, sy); await p.mouse.down(); await p.mouse.move(sx + 60, sy + 45, { steps: 6 }); await p.mouse.up(); await saved(p);
+  const o2 = (await only())[0], k = 96 / 25.4;
+  near(o2.x, o.x + 60 / k, 2.2, 'x, but for the snap'); near(o2.y, o.y + 45 / k, 2.2, 'y');
+  await clear(5);
+}));
+
+T('ingrandita, la pagina continua sotto i pannelli: una foto lasciata lì non finisce sulla pagina', () => withPage(async (p) => {
+  await clear(5); await openSpread(p, 5); await reopen(p);
+  for (let i = 0; i < 4; i++) await p.click('[data-z=in]');
+  const b = await tray(p, 'foto-1200.jpg').boundingBox(), m = await p.locator('#models').boundingBox();
+  await p.mouse.move(b.x + 20, b.y + 20); await p.mouse.down(); await p.mouse.move(m.x + 60, m.y + 30, { steps: 5 }); await p.mouse.up();
+  assert.match(await toastText(p), /Lasciala sopra la pagina/);
+  assert.equal((await only()).length, 0);
+}));
+
+T('un testo piccolo si scrive da vicino, poi la vista torna; il clic che chiude la scrittura non sposta quello che tocca', () => withPage(async (p) => {
+  await withPhoto(p);
+  await create(textObj(5, 'Una didascalia piccola', 200, 180, 60, 5, 9));
+  await reopen(p);
+  const whole = await scale(p), txt = p.locator('#objects .obj.text');
+  await txt.dblclick();
+  assert.ok((await scale(p)) * 9 * 96 / 72 >= 16.9, 'at least 17 px on screen');
+  const b = await txt.boundingBox(), f = await p.locator('#fit').boundingBox();
+  assert.ok(b.x >= f.x && b.y >= f.y && b.y + b.height <= f.y + f.height, 'the text is in sight');
+  await p.keyboard.type('Nuova'); await p.keyboard.press('Escape'); await saved(p);
+  await p.waitForFunction((w) => Math.abs(document.getElementById('stage').offsetWidth - w) < 2, whole * 296 * 96 / 25.4);
+  assert.equal((await only()).find((o) => o.kind === 'text').body, 'Nuova');
+  // the press lands on the photo: chosen, not moved, and the view goes back after the release
+  await txt.dblclick();
+  await p.evaluate(() => { const r = document.querySelector('#objects .obj.photo').getBoundingClientRect(), f = document.getElementById('fit'), q = f.getBoundingClientRect(); f.scrollLeft += r.right - q.left - 80; f.scrollTop += r.top - q.top - 40; });
+  const ph = await p.locator('#objects .obj.photo').boundingBox(), x = Math.max(ph.x, f.x) + 20, y = Math.max(ph.y, f.y) + 30, was = (await only()).find((o) => o.kind === 'photo');
+  await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(50); await p.mouse.move(x + 1, y + 1); await p.mouse.up();
+  await p.waitForFunction((w) => Math.abs(document.getElementById('stage').offsetWidth - w) < 2, whole * 296 * 96 / 25.4);
+  assert.equal(await p.locator('.selbox').count(), 1);
+  await saved(p);
+  const now = (await only()).find((o) => o.kind === 'photo');
+  assert.deepEqual([now.x, now.y], [was.x, was.y]);
+  // changed by hand while writing: the view stays as it was put
+  await txt.dblclick(); await p.keyboard.press('Control+='); const mine = await pct(p);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+  assert.equal(await pct(p), mine);
+  // «+» pressed while writing: from the view of the writing, not from the one before
+  await p.keyboard.press('Control+0'); await txt.dblclick(); const wr = await scale(p);
+  await p.click('[data-z=in]', { delay: 80 }); await p.waitForTimeout(500);
+  assert.ok(await scale(p) > wr, 'larger than while writing');
+  // magnified and scrolled: it comes back to the same place; a double click on another text passes from one to the other
+  await create(textObj(5, 'Altro testo', 200, 120, 60, 10, 30)); await reopen(p);
+  await p.click('#zoom-now'); await p.evaluate(() => { const f = document.getElementById('fit'); f.scrollLeft = 330; f.scrollTop = 150; });
+  await txt.first().dblclick(); await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+  assert.deepEqual(await p.evaluate(() => { const f = document.getElementById('fit'); return [f.scrollLeft, f.scrollTop]; }), [330, 150]);
+  await p.keyboard.press('Control+0'); await txt.first().dblclick(); await txt.nth(1).dblclick();
+  assert.equal(await txt.nth(1).getAttribute('contenteditable'), 'plaintext-only');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(100); near(await scale(p), whole, 0.001);
+  await clear(5);
+}));
+
+T('i pannelli si chiudono e si riaprono, la pagina prende il posto, il focus passa da un pulsante all\'altro', () => withPage(async (p) => {
+  const w0 = await scale(p);
+  await p.click('#lib [data-act=panel]');
+  assert.equal(await p.locator('#lib').isVisible(), false);
+  assert.equal(await p.evaluate(() => document.activeElement.matches('.reopen[data-panel=lib]')), true);
+  await p.click('#insp [data-act=panel]');
+  assert.ok(await scale(p) > w0 * 1.2, 'the page is larger');
+  await p.keyboard.press('Enter');
+  assert.equal(await p.locator('#insp').isVisible(), true);
+  assert.equal(await p.evaluate(() => !!document.activeElement.closest('#insp')), true);
+  await p.click('.reopen[data-panel=lib]');
+  near(await scale(p), w0, 0.001);
+  // with the library shut, the last object removed: the focus goes to the button that opens it
+  await withPhoto(p); await p.click('#lib [data-act=panel]');
+  await p.locator('#objects .obj.photo').focus(); await p.keyboard.press('Enter'); await p.keyboard.press('Delete'); await saved(p);
+  assert.equal(await p.evaluate(() => document.activeElement.matches('.reopen[data-panel=lib]')), true);
+}));
+
+T('la finestra di un browser ingrandito al 200% (720 × 450): la scrivania resta aperta, i pannelli uno alla volta', () => withPage(async (p) => {
+  assert.equal(await p.locator('#small').isVisible(), false);
+  const shown = () => p.evaluate(() => ['lib', 'insp'].filter((id) => !document.getElementById(id).hidden));
+  assert.deepEqual(await shown(), []);
+  const inside = () => p.evaluate(() => [...document.querySelectorAll('#bar .grp, #strip, #tools, .reopen:not([hidden]), #lib:not([hidden]), #insp:not([hidden])')].filter((e) => e.offsetParent && e.checkVisibility()).every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }));
+  assert.equal(await inside(), true);
+  await p.click('.reopen[data-panel=lib]'); assert.deepEqual(await shown(), ['lib']);
+  assert.equal(await p.evaluate(() => { const l = document.getElementById('lib'); return l.scrollHeight > l.clientHeight; }), true, 'the library scrolls');
+  assert.equal(await p.evaluate(() => { const r = document.getElementById('lib').getBoundingClientRect(); for (let x = r.left + 4; x < r.right; x += 12) for (let y = r.top + 20; y < r.bottom - 20; y += 12) if (!document.elementFromPoint(x, y).closest('#lib')) return `${x},${y}`; return true; }), true, 'nothing of the page over the library');
+  await p.click('.reopen[data-panel=insp]'); assert.deepEqual(await shown(), ['insp']); assert.equal(await inside(), true);
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.waitForFunction(() => !document.getElementById('lib').hidden && !document.getElementById('insp').hidden);
+  // so low that the whole spread is under 25%: «meno» does not enlarge it
+  await p.setViewportSize({ width: 700, height: 330 }); await p.waitForTimeout(100);
+  const low = await scale(p); assert.ok(low < 0.25); await p.click('[data-z=out]'); near(await scale(p), low, 0.001);
+}, { w: 720, h: 450 }));
+
+T('nella Home sull\'Air (1340 × 689) il pannello del testo sta tutto in vista e la doppia prende almeno un terzo della finestra', () => withPage(async (p) => {
+  await clear(5); await openSpread(p, 5); await reopen(p);
+  await p.click('[data-act=add-text]'); await p.waitForSelector('[data-field=body]');
+  assert.deepEqual(await p.evaluate(() => { const e = document.getElementById('insp'); return [e.scrollHeight <= e.clientHeight, e.scrollWidth <= e.clientWidth]; }), [true, true]);
+  const area = await p.evaluate(() => { const r = document.getElementById('stage').getBoundingClientRect(); return r.width * r.height / innerWidth / innerHeight; });
+  assert.ok(area > 0.33, area);
+  await clear(5);
+}, { w: 1340, h: 689 }));
+
+T('la finestra sotto 600 × 320 mostra l\'avviso e non lascia fare gesti', () => withPage(async (p) => {
   assert.equal(await p.locator('#small').isVisible(), true);
   assert.equal(await p.locator('#small h2').innerText(), 'Serve una finestra più grande');
-  assert.match(await p.locator('#small p').innerText(), /1100 × 650/);
+  assert.match(await p.locator('#small p').innerText(), /600 × 320/);
   const [cx, cy] = await center(p, '#objects .obj');
   await p.mouse.click(cx, cy, { force: true }).catch(() => { });
   assert.equal(await p.locator('.selbox').count(), 0);
   await p.setViewportSize({ width: 1280, height: 800 });
   assert.equal(await p.locator('#small').isVisible(), false);
-}, { w: 1000, h: 600 }));
+}, { w: 590, h: 600 }));
 
 T('numero che non c\'è: la pagina si apre e dice «Numero non trovato» (non il JSON)', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'it-IT' }), p = await ctx.newPage();
@@ -953,17 +1098,17 @@ T('con la finestra troppo piccola la scrivania è chiusa anche alla tastiera (�
   await withPhoto(p);
   await p.mouse.click(...(await center(p, '#objects .obj.photo')));
   await p.keyboard.press('Control+a');
-  await p.setViewportSize({ width: 1000, height: 600 });
+  await p.setViewportSize({ width: 1000, height: 300 });
   await p.waitForSelector('#small', { state: 'visible' });
   await p.waitForFunction(() => document.getElementById('desk').inert);
   await p.keyboard.press('Delete'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Control+a'); await p.keyboard.press('Tab');
   await p.waitForTimeout(800);
   assert.equal((await only()).length, 1, 'nothing was taken off');
   assert.equal((await only())[0].x, 30);
-  assert.equal(await p.evaluate(() => ['bar', 'lib', 'desk', 'insp', 'strip'].every((id) => document.getElementById(id).inert)), true);
-  assert.equal(await p.evaluate(() => !!document.activeElement.closest('#bar,#lib,#desk,#insp,#strip')), false, 'the focus cannot be under the card');
+  assert.equal(await p.evaluate(() => ['bar', 'lib', 'desk', 'insp', 'foot'].every((id) => document.getElementById(id).inert)), true);
+  assert.equal(await p.evaluate(() => !!document.activeElement.closest('#bar,#lib,#desk,#insp,#foot')), false, 'the focus cannot be under the card');
   await p.setViewportSize({ width: 1280, height: 800 });
-  await p.waitForFunction(() => ['bar', 'lib', 'desk', 'insp', 'strip'].every((id) => !document.getElementById(id).inert));
+  await p.waitForFunction(() => ['bar', 'lib', 'desk', 'insp', 'foot'].every((id) => !document.getElementById(id).inert));
   await clear(5);
 }));
 
@@ -1020,7 +1165,7 @@ T('i suggerimenti: «Spostala…» solo con una foto scelta; i tasti secondo la 
   await clear(5);
   await p.click('[data-act=add-text]');
   await p.waitForSelector('[data-field=body]');
-  assert.deepEqual(await p.locator('#insp [data-field]:not([data-field=body])').evaluateAll((l) => l.map((e) => e.dataset.field)), ['x', 'y', 'w', 'size']);
+  assert.deepEqual(await p.locator('#insp [data-field]:not([data-field=body])').evaluateAll((l) => l.map((e) => e.dataset.field)), ['size', 'x', 'y', 'w']);
   for (const [f, v] of [['x', 50], ['y', 60], ['w', 80]]) await setField(p, f, v);
   await saved(p);
   const o = (await only())[0];
