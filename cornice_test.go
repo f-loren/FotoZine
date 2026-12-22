@@ -62,6 +62,11 @@ func TestLoginInFrame(t *testing.T) {
 	if code, _ := b.get("/"); code != http.StatusOK {
 		t.Fatalf("logged in after the small window: %d", code)
 	}
+	for _, f := range []string{"app.js", "cornice.js"} { // «pronto»: the Home hides its «Non si vede?» line
+		if _, body := b.get("/web/" + f); !strings.Contains(body, "parent.postMessage({ frameclub: 'pronto' }, '*')") {
+			t.Errorf("%s does not tell the Home that it is ready", f)
+		}
+	}
 	for _, f := range []string{"cornice.js", "finestra.js"} {
 		if code, body := b.get("/web/" + f); code != http.StatusOK || !strings.Contains(body, "frameclub-accesso") {
 			t.Errorf("%s: %d", f, code)
