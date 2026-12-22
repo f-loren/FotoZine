@@ -12,7 +12,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const r2 = (v) => Math.round(v * 100) / 100;
 const IC = { back: '<path d="M15 18l-6-6 6-6"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
-  text: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  text: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', noimg: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 4l18 16"/>' };
 const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 
@@ -47,8 +47,8 @@ function spreadLabel(pos) {
 }
 const needsFix = (pos) => [...S.objs.values()].some((o) => o.spread === pos && isPhoto(o) && (isMissing(o) || D.level(D.ppi(o)) !== 'ok'));
 
-async function api(method, url, body) {
-  const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json', 'X-Client': S.client } : {}, body: body && JSON.stringify(body), keepalive: S.hiding,
+async function api(method, url, body, pages) { // pages: how many the issue had when the gesture was made
+  const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json', 'X-Client': S.client, ...(pages && { 'X-Pages': pages }) } : {}, body: body && JSON.stringify(body), keepalive: S.hiding,
     signal: AbortSignal.timeout(30000) }); // a request that hangs would hold back every gesture after it
   const j = await r.json().catch(() => ({}));
   if (r.status === 401) location.assign('/accesso?torna=' + encodeURIComponent(location.pathname + location.search)); // the session ended: log in again
@@ -187,14 +187,15 @@ function drawOv(hits = [], marq = null) {
 function drawBar() {
   const l = D.label(S.pos, S.pages);
   const here = others(), more = here.length - 3;
-  const html = `<div class="grp"><a class="back" href="/" aria-label="${esc(t('bar.back'))}">${ic('back')}</a><span class="ttl" title="${esc(S.name)}">${esc(S.name)}</span><span class="sub" id="spread-name">${esc(l.cover ? t('spread.cover') : t('spread.pages', l.a, l.b))}</span></div>
+  const html = `<div class="grp"><a class="back" href="/" aria-label="${esc(t('bar.back'))}">${ic('back')}</a><span class="ttl" title="${esc(S.name)}">${esc(S.name)}</span><span class="sub" id="spread-name">${esc(l.cover ? t('spread.cover') : t('spread.pages', l.a, l.b))}</span><a class="round" href="/numero/${ID}/impostazioni?da=scrivania" aria-label="${esc(t('settings.title'))}" title="${esc(t('settings.title'))}">${ic('settings')}</a></div>
 <nav class="grp mid" aria-label="${esc(t('bar.steps'))}"><ol class="steps"><li class="done"><a href="/numero/${ID}/foto"><b>${ic('check')}</b>${esc(t('bar.photos'))}</a></li><li class="sep"></li><li class="now"><a href="/numero/${ID}/scrivania" aria-current="step"><b>2</b>${esc(t('bar.layout'))}</a></li><li class="sep"></li><li><a href="/numero/${ID}/esporta"><b>3</b>${esc(t('bar.export'))}</a></li></ol></nav>
 <div class="grp end"><span class="people" id="people"><span class="av p0" title="${esc(S.me)}">${esc(D.initials(S.me))}</span>${here.slice(0, 3).map((p) => avatar(p)).join('')}${more > 0 ? `<span class="av more">+${more}</span>` : ''}</span><a class="btn" href="/numero/${ID}/esporta">${esc(t('bar.export'))}${ic('arrow')}</a></div>`;
+  document.title = `${S.name} · ${t('bar.layout')} · FotoZine`;
   if (html !== barHtml) $('#bar').innerHTML = barHtml = html; // the others' changes must not take the focus off the bar
 }
 let barHtml = '';
 function initTools() {
-  $('#tools').innerHTML = `<button class="btn" type="button" data-act="undo">${ic('undo')}${esc(t('tools.undo'))}</button><button class="sw" type="button" role="switch" aria-checked="true" data-act="guides">${esc(t('tools.guides'))}<i></i></button><button class="btn end" type="button" data-act="finish" aria-pressed="false">${ic('lock')}${esc(t('tools.finish'))}</button>`;
+  $('#tools').innerHTML = `<button class="btn" type="button" data-act="undo">${ic('undo')}${esc(t('tools.undo'))}</button><button class="sw" type="button" role="switch" aria-checked="true" data-act="guides">${esc(t('tools.guides'))}<i></i></button><button class="btn end" type="button" data-act="finish" aria-pressed="false">${ic('check')}${esc(t('tools.finish'))}</button>`;
   const slots = { margine: [[12, 10, 26, 66], [62, 10, 26, 66]], vivo: [[50, 0, 50, 100], [6, 76, 30, 4, 't']], due: [[5, 8, 40, 41], [5, 51, 40, 41], [62, 10, 26, 66]], testo: [[7, 12, 36, 6], [7, 28, 36, 30, 't'], [62, 10, 26, 66]] };
   $('#lib').innerHTML = `<button class="btn pri wide" type="button" data-act="add-text">${ic('text')}${esc(t('lib.addText'))}</button><h2 class="h3" id="tray-title"></h2><p class="note small">${esc(t('lib.trayHelp'))}</p><div class="lib-g" id="tray"></div><h2 class="h3">${esc(t('lib.models'))}</h2>
 <div class="models" id="models">${Object.entries(slots).map(([m, l]) => `<button class="tpl" type="button" data-act="model" data-model="${m}" aria-label="${esc(t('model.' + m + 'L'))}"><span class="sp2">${l.map(([x, y, w, h, c]) => `<i${c ? ` class="${c}"` : ''} style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"></i>`).join('')}</span>${esc(t('model.' + m))}</button>`).join('')}</div>`;
@@ -229,12 +230,15 @@ function drawTray() {
 }
 
 // ---- inspector ----
+const DIRS = { left: [-1, 0, 180], up: [0, -1, -90], down: [0, 1, 90], right: [1, 0, 0] };
+const panTo = (o, dir) => D.panPhoto(o, 2 * DIRS[dir][0], 2 * DIRS[dir][1]);
+const canPan = (o, dir) => { const p = panTo(o, dir), now = D.panPhoto(o, 0, 0); return Math.abs(p.fx - now.fx) + Math.abs(p.fy - now.fy) > 1e-4; }; // now: what is seen, whatever fx says
 const field = (f, label, unit = t('insp.mm')) => `<div class="fld"><label class="lbl" for="f-${f}">${esc(label)}</label><span class="unit"><input class="inp" id="f-${f}" data-field="${f}" inputmode="decimal" autocomplete="off"><em>${esc(unit)}</em></span></div>`;
 const removeBtn = (ghost) => `<button class="btn${ghost ? ' ghost' : ''}" type="button" data-act="remove">${esc(t('insp.remove'))}</button>`;
 function inspHtml(mode, o) {
   if (mode === 'many') return `<h2 class="h3" id="i-h"></h2><p class="note">${esc(t('insp.manyHelp'))}</p><div class="acts col">${removeBtn()}</div>`;
   if (mode === 'photo' || mode === 'missing') return `<h2 class="h3">${esc(t('insp.photo'))}</h2><div class="sema" id="semaforo"></div>${mode === 'missing' ? '' :
-    `<div class="dims">${field('x', t('insp.x'))}${field('y', t('insp.y'))}${field('w', t('insp.w'))}${field('h', t('insp.h'))}</div><div class="acts col"><button class="btn" type="button" data-act="bleed">${esc(t('insp.bleed'))}</button><button class="btn" type="button" data-act="whole">${esc(t('insp.whole'))}</button>${removeBtn(true)}</div>`}${mode === 'missing' ? `<div class="acts col">${removeBtn(true)}</div>` : ''}<p class="note small"><span class="fname" id="i-file"></span></p>`;
+    `<div class="dims">${field('x', t('insp.x'))}${field('y', t('insp.y'))}${field('w', t('insp.w'))}${field('h', t('insp.h'))}</div><div class="fld"><span class="lbl" id="pan-l">${esc(t('insp.pan'))}</span><div class="pair pan-b" role="group" aria-labelledby="pan-l">${Object.keys(DIRS).map((d) => `<button class="btn" type="button" data-act="pan" data-dir="${d}" aria-label="${esc(t('insp.pan.' + d))}" title="${esc(t('insp.pan.' + d))}" style="--giro:${DIRS[d][2]}deg">${ic('arrow')}</button>`).join('')}</div></div><div class="acts col"><button class="btn" type="button" data-act="bleed">${esc(t('insp.bleed'))}</button><button class="btn" type="button" data-act="whole">${esc(t('insp.whole'))}</button>${removeBtn(true)}</div>`}${mode === 'missing' ? `<div class="acts col">${removeBtn(true)}</div>` : ''}<p class="note small"><span class="fname" id="i-file"></span></p>`;
   if (mode === 'text') return `<h2 class="h3">${esc(t('insp.text'))}</h2><div class="dims three">${field('x', t('insp.x'))}${field('y', t('insp.y'))}${field('w', t('insp.w'))}</div><div class="fld"><span class="lbl">${esc(t('insp.font'))}</span><div class="pair"><button class="chip" type="button" data-act="font" data-font="serif">${esc(t('insp.fontSerif'))}</button><button class="chip" type="button" data-act="font" data-font="sans">${esc(t('insp.fontSans'))}</button></div></div>
 <div class="fld"><span class="lbl">${esc(t('insp.size'))}</span><div class="opts">${[9, 11, 30].map((n) => `<button class="chip" type="button" data-act="size" data-size="${n}"><span>${esc(t('insp.size' + n))}</span><span>${esc(t('insp.pt', n))}</span></button>`).join('')}</div></div>
 ${field('size', t('insp.sizeFree', D.MIN_PT, D.MAX_PT), t('insp.ptUnit'))}
@@ -265,7 +269,10 @@ function drawInsp() {
     const sm = $('#semaforo', box), p = ppiOf(o), lv = p ? D.level(p) : 'no';
     sm.className = 'sema ' + lv;
     sm.innerHTML = p ? semaHtml(lv, t('sema.' + lv), t('sema.' + lv + 'D', p)) : semaHtml('no', t('sema.missing'), t('sema.missingD', o.file));
-    if (mode === 'photo') ['x', 'y', 'w', 'h'].forEach((f) => set(`[data-field=${f}]`, D.fmt(o[f])));
+    if (mode === 'photo') {
+      ['x', 'y', 'w', 'h'].forEach((f) => set(`[data-field=${f}]`, D.fmt(o[f])));
+      $$('[data-act=pan]', box).forEach((b) => b.setAttribute('aria-disabled', !canPan(o, b.dataset.dir))); // not disabled: the keyboard keeps its place
+    }
     $('#i-file').textContent = t('insp.file', o.file);
   } else if (mode === 'text') {
     $$('[data-font]', box).forEach((b) => b.setAttribute('aria-pressed', b.dataset.font === o.font));
@@ -287,7 +294,7 @@ function drawStrip() {
   let h = `<span class="strip-h"><b>${esc(t('strip.title'))}</b>${esc(t('strip.sub', S.pages))}</span>`;
   for (let i = 0; i < S.pages / 2; i++) {
     const fin = !!S.fin[i], fix = needsFix(i), there = others(i);
-    h += `<button class="mini${i === S.pos ? ' on' : ''}" type="button" data-act="spread" data-spread="${i}" aria-label="${esc(spreadLabel(i) + (fin ? t('strip.done') : '') + (fix ? t('strip.fix') : '') + there.map((p) => ', ' + p.name).join(''))}"${i === S.pos ? ' aria-current="true"' : ''}><span class="pp"><span class="pg"></span><span class="pg"></span><span class="lay">${lay(i)}</span><i class="fold"></i>${there.length ? `<span class="who">${there.slice(0, 3).map((p) => avatar(p, 'sm ')).join('')}</span>` : ''}${fin || fix ? `<span class="ics">${fin ? `<span class="ic" title="${esc(t('strip.finished'))}">${ic('lock')}</span>` : ''}${fix ? `<span class="ic w" title="${esc(t('strip.warn'))}">${ic('warn')}</span>` : ''}</span>` : ''}</span><span class="mini-l">${esc(spreadLabel(i))}</span></button>`;
+    h += `<button class="mini${i === S.pos ? ' on' : ''}" type="button" data-act="spread" data-spread="${i}" aria-label="${esc(spreadLabel(i) + (fin ? t('strip.done') : '') + (fix ? t('strip.fix') : '') + there.map((p) => ', ' + p.name).join(''))}"${i === S.pos ? ' aria-current="true"' : ''}><span class="pp"><span class="pg"></span><span class="pg"></span><span class="lay">${lay(i)}</span><i class="fold"></i>${there.length ? `<span class="who">${there.slice(0, 3).map((p) => avatar(p, 'sm ')).join('')}</span>` : ''}${fin || fix ? `<span class="ics">${fin ? `<span class="ic" title="${esc(t('strip.finished'))}">${ic('check')}</span>` : ''}${fix ? `<span class="ic w" title="${esc(t('strip.warn'))}">${ic('warn')}</span>` : ''}</span>` : ''}</span><span class="mini-l">${esc(spreadLabel(i))}</span></button>`;
   }
   const strip = $('#strip'), left = strip.scrollLeft, had = strip.contains(document.activeElement) && document.activeElement.dataset.spread;
   if (h !== stripHtml) strip.innerHTML = stripHtml = h; // others' changes must not replace a button under the pointer
@@ -346,6 +353,10 @@ async function load(again) {
   const j = await api('GET', `/api/numero/${ID}`);
   if (j.rev < S.rev && !again) return load(true); // a change got here while this answer was on the road
   const first = !S.loaded, was = S.objs;
+  if (!first && j.pages !== S.pages) { // from the settings: the last spread (the colophon's) has moved, and an undo would write where a spread was
+    S.undo = [];
+    S.pos = S.pos === S.pages / 2 - 1 ? j.pages / 2 - 1 : Math.min(S.pos, j.pages / 2 - 2);
+  }
   S.name = j.name; S.pages = j.pages; S.me = j.me.name; S.tray = j.tray; S.objs = new Map(); S.fin = []; S.rev = j.rev;
   j.spreads.forEach((sp) => {
     S.fin[sp.pos] = sp.finished;
@@ -392,7 +403,7 @@ function apply(r, own) {
 function save(build, { undo = true, then, url = URL_G, done, claim } = {}) {
   const free = () => S.ahead.delete(claim);
   if (S.offline) { S.lost++; free(); done?.(); return {}; }
-  const ep = S.epoch, entry = {};
+  const ep = S.epoch, pages = S.pages, entry = {};
   if (S.toast?.entry) { S.toast = null; drawHint(); } // another gesture starts: the notice's Annulla is not about the last one any more
   S.pending++;
   S.queued++;
@@ -403,7 +414,7 @@ function save(build, { undo = true, then, url = URL_G, done, claim } = {}) {
       if (ep !== S.epoch) return;
       const body = build();
       if (!body) return;
-      const r = await api('POST', url, body);
+      const r = await api('POST', url, body, pages);
       // in its place among the others' changes (live.js)
       await new Promise((ok) => land(r.rev, (stale) => {
         free();
@@ -483,12 +494,12 @@ function removeSel() {
 }
 
 // ---- arrows: pressed within 600 ms of each other they are one gesture ----
-const arrow = { t: 0, objs: [], claim: null };
+const arrow = { t: 0, objs: [], keys: ['x', 'y'], claim: null };
 function flushArrows() {
   if (!arrow.t) return;
   clearTimeout(arrow.t);
   arrow.t = 0;
-  commit(arrow.objs, ['x', 'y']);
+  commit(arrow.objs, arrow.keys);
   S.ahead.delete(arrow.claim);
   arrow.claim = null;
   settle();
@@ -677,6 +688,12 @@ const ACT = {
   remove: removeSel,
   bleed: () => { const o = selObjs()[0]; Object.assign(o, D.bleedBox(o)); place(o); commit([o], ['x', 'y', 'w', 'h']); },
   whole: () => { const o = selObjs()[0]; Object.assign(o, D.wholeBox(o), { fx: 0.5, fy: 0.5 }); place(o); commit([o], ['x', 'y', 'w', 'h', 'fx', 'fy']); },
+  // the photo inside its frame without dragging (WCAG 2.5.7): a click is 2 mm, the arrows of the keyboard are finer
+  pan: (b) => {
+    const o = selObjs()[0], to = panTo(o, b.dataset.dir);
+    if (!canPan(o, b.dataset.dir)) return;
+    Object.assign(o, to); place(o); commit([o], ['fx', 'fy']);
+  },
   size: (b) => { const o = selObjs()[0]; o.size = +b.dataset.size; drawObjects(); commit([o], ['size']); },
   color: (b) => { const o = selObjs()[0]; o.color = b.dataset.color; drawObjects(); commit([o], ['color']); },
   font: (b) => { const o = selObjs()[0]; o.font = b.dataset.font; drawObjects(); commit([o], ['font']); },
@@ -764,25 +781,36 @@ addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey, key = e.key.toLowerCase();
   const at = (e.key === 'Enter' || e.key === ' ') && !mod && e.target.closest?.('#objects .obj'), under = at && S.objs.get(+at.dataset.id);
   if (under && heldBy(under.id)) { e.preventDefault(); return toast(fz.t('conflict.writing', { by: heldBy(under.id) })); }
-  if (under) { e.preventDefault(); S.pan = null; if (isText(under)) return startEdit(under, at); S.sel = [under.id]; return selChanged(); } // Enter: choose it, a text is then written
+  if (under) { // Enter: choose it; a text is then written, a photo already chosen moves inside its frame
+    e.preventDefault();
+    if (isText(under)) { S.pan = null; return startEdit(under, at); }
+    S.pan = isPhoto(under) && !isMissing(under) && S.pan !== under.id && S.sel.join() === String(under.id) ? under.id : null;
+    S.sel = [under.id];
+    return selChanged();
+  }
   if (mod && key === 'z' && !e.shiftKey) { e.preventDefault(); return undoLast(); }
-  if (mod && key === 'a') { e.preventDefault(); S.sel = cur().map((o) => o.id); return selChanged(); }
-  if (e.key === 'Escape') { S.sel = []; S.pan = null; return selChanged(); }
+  if (mod && key === 'a') { e.preventDefault(); S.sel = cur().map((o) => o.id); S.pan = null; return selChanged(); }
+  if (e.key === 'Escape') { if (S.pan) S.pan = null; else S.sel = []; return selChanged(); } // first out of the photo, then nothing chosen
   const sel = selObjs();
   if (!sel.length) return;
   if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); return removeSel(); }
   const d = ARROWS[e.key];
   if (!d) return;
   e.preventDefault();
-  if (arrow.objs.map((o) => o.id).join() !== S.sel.join()) flushArrows();
-  const n = (e.shiftKey ? 10 : 1), b = D.bbox(sel), c = D.clampMove(b, d[0] * n, d[1] * n); // arrows never snap
-  sel.forEach((o) => { o.x += c.dx; o.y += c.dy; place(o); });
+  const n = (e.shiftKey ? 10 : 1), inside = S.pan && sel[0].id === S.pan, keys = inside ? ['fx', 'fy'] : ['x', 'y'];
+  if (arrow.objs.map((o) => o.id).join() !== S.sel.join() || arrow.keys[0] !== keys[0]) flushArrows();
+  if (inside) { Object.assign(sel[0], D.panPhoto(sel[0], d[0] * n, d[1] * n)); place(sel[0]); }
+  else {
+    const c = D.clampMove(D.bbox(sel), d[0] * n, d[1] * n); // arrows never snap
+    sel.forEach((o) => { o.x += c.dx; o.y += c.dy; place(o); });
+  }
   arrow.objs = sel;
-  arrow.claim ||= claim(sel, ['x', 'y']);
+  arrow.keys = keys;
+  arrow.claim ||= claim(sel, keys);
   moving(sel);
   clearTimeout(arrow.t);
   arrow.t = setTimeout(flushArrows, 600);
-  S.moved = true;
+  S.moved ||= !inside;
   redrawLight();
 });
 

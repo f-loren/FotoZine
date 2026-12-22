@@ -30,6 +30,7 @@ function drawObject(o) {
   } else if (o.kind === 'photo') {
     const img = new Image();
     img.src = o.src;
+    img.alt = '';
     const c = coverPhoto(o);
     mm(img, c.x, c.y, c.w, c.h);
     el.append(img);

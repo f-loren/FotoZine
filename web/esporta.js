@@ -6,6 +6,7 @@
 // Where the other screens live.
 const ROUTES = {
   issues: '/',
+  settings: id => `/numero/${id}/impostazioni?da=esporta`,
   photos: id => `/numero/${id}/foto`,
   desk: (id, spread, object) => `/numero/${id}/scrivania?spread=${spread}` + (object ? `&object=${object}` : ''),
 };
@@ -27,6 +28,7 @@ function words() {
   for (const b of document.querySelectorAll('.lang')) b.setAttribute('aria-pressed', b.dataset.lang === fz.lang);
   for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = t(e.dataset.i18n);
   for (const e of document.querySelectorAll('[data-i18n-label]')) e.setAttribute('aria-label', t(e.dataset.i18nLabel));
+  for (const e of document.querySelectorAll('[data-i18n-title]')) e.title = t(e.dataset.i18nTitle);
 }
 
 function el(tag, cls, text) {
@@ -61,6 +63,7 @@ function render() {
   $('issue-name').textContent = issue.name;
   $('issue-name').title = issue.name;
   $('back').href = ROUTES.issues;
+  $('settings').href = ROUTES.settings(issue.id);
   $('step-photos').href = ROUTES.photos(issue.id);
   $('step-desk').href = ROUTES.desk(issue.id, 0);
   $('note-home').textContent = t('esporta.opt.home.note', { sheets: issue.pages / 4 });

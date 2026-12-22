@@ -79,6 +79,7 @@ Ciò che non serve a quel numero aspetta una versione successiva. Il taglio qui 
 | 48 | 2026-12-22 | Testo tenuto | Mentre uno scrive un testo, gli altri lo vedono cambiare ma non lo spostano, non lo ridimensionano e non lo tolgono; un modello lo lascia dov'è. | Precisa la 37. Lorenzo: «2. a». |
 | 49 | 2026-12-22 | Come arrivano le modifiche | Il server avvisa le finestre con gli eventi del server (Server-Sent Events) e le finestre rispondono con richieste normali, senza WebSocket e senza librerie. | Scelta tecnica di Claude, detta a Lorenzo nel piano: supera la «proposta» WebSocket della SPEC 10. Da provare sul server vero. |
 | 50 | 2026-12-22 | Riga libera del colophon | Si scrive dalla scrivania: si sceglie il colophon e il campo «La tua riga» è nel pannello a destra, con la pagina che cambia mentre si scrive. Una riga sola, fino a 200 caratteri (misura scelta da Claude). Il resto del colophon lo scrive FotoZine. (Lorenzo: «Nella scrivania».) |
+| 51 | 2026-12-22 | Adeguamento agli standard | Prima si correggono gli sbagli trovati dallo studio del 22/12: «Impostazioni del numero» come dice la SPEC, la foto nella cornice anche da tastiera e con i pulsanti, i contorni dei comandi, l'ordine di Esporta, la spunta al posto del lucchetto. La scrivania con la pagina più grande e lo zoom passa prima da un mockup. | Lorenzo ha scelto «Correzioni e mockup scrivania». Passo di 2 mm dei pulsanti scelto da Claude. |
 
 ## Alternative scartate
 

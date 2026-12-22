@@ -13,6 +13,7 @@
   <div class="grp lead-grp">
     <a class="back" id="back" href="/" data-i18n-label="esporta.back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
     <span class="ttl" id="issue-name"></span>
+    <a class="round" id="settings" href="#" data-i18n-label="settings.title" data-i18n-title="settings.title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></a>
   </div>
   <nav class="grp mid" aria-label="FotoZine">
     <ol class="steps">
@@ -43,13 +44,6 @@
         <p class="lead" data-i18n="esporta.lead"></p>
       </div>
 
-      <section aria-labelledby="fix-title">
-        <h2 class="h3" id="fix-title"><span data-i18n="esporta.fix.title"></span> <span class="count" id="fix-count" hidden></span></h2>
-        <div class="card list" id="fix-list" aria-live="polite">
-          <p class="li note" data-i18n="esporta.loading"></p>
-        </div>
-      </section>
-
       <fieldset class="ex-opts" id="opts" data-i18n-label="esporta.opt.label">
         <legend class="vh" data-i18n="esporta.opt.label"></legend>
         <label class="opt" id="opt-home">
@@ -70,6 +64,13 @@
       <p class="warnrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span data-i18n="esporta.warn.browser"></span></p>
 
       <div id="result" role="status" aria-live="polite"></div>
+
+      <section aria-labelledby="fix-title">
+        <h2 class="h3" id="fix-title"><span data-i18n="esporta.fix.title"></span> <span class="count" id="fix-count" hidden></span></h2>
+        <div class="card list" id="fix-list" aria-live="polite">
+          <p class="li note" data-i18n="esporta.loading"></p>
+        </div>
+      </section>
     </div>
 
     <aside class="card imp" id="imp" aria-labelledby="imp-title"></aside>

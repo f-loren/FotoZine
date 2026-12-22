@@ -272,6 +272,11 @@ func (d *deskAPI) run(w http.ResponseWriter, r *http.Request, who string, fn fun
 		fail(w, err)
 		return
 	}
+	// Spreads are named by their place: a gesture made before the pages changed would land on another one.
+	if p := r.Header.Get("X-Pages"); p != "" && p != strconv.Itoa(t.pages) {
+		fail(w, t.conflict(0, "", "conflict.pages"))
+		return
+	}
 	for pos := 0; pos < t.pages/2; pos++ {
 		if _, err := tx.Exec(`INSERT OR IGNORE INTO spread (issue_id, pos) VALUES (?, ?)`, id, pos); err != nil {
 			fail(w, err)
@@ -649,6 +654,15 @@ func (t *deskTx) create(o *objIn, restore bool) error {
 			return invalid("Una foto ha bisogno del file e del punto al centro.")
 		}
 		n.File, n.FX, n.FY = *o.File, o.FX, o.FY
+		if album, _, ok := strings.Cut(n.File, "/"); ok && restore { // the album may have been taken off meanwhile (settings.go)
+			var has bool
+			if err := t.tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM issue_album WHERE issue_id = ? AND album = ?)`, t.id, album).Scan(&has); err != nil {
+				return err
+			}
+			if !has {
+				return t.conflict(0, "", "conflict.album")
+			}
+		}
 	case "text":
 		if o.Body == nil || o.Font == nil || o.Size == nil {
 			return invalid("Un testo ha bisogno di testo, carattere e misura.")

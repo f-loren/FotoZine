@@ -34,9 +34,10 @@ var icons = map[string]string{
 	"back": `<path d="M15 18l-6-6 6-6"/>`, "plus": `<path d="M12 5v14M5 12h14"/>`,
 	"lock":  `<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>`,
 	"check": `<path d="M5 12.5l4.5 4.5L19 7.5"/>`, "arrow": `<path d="M5 12h14M13 6l6 6-6 6"/>`,
-	"group": `<circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14a5 5 0 0 1 5 5"/>`,
-	"warn":  `<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>`,
-	"img":   `<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/>`,
+	"group":    `<circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14a5 5 0 0 1 5 5"/>`,
+	"warn":     `<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>`,
+	"settings": `<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>`,
+	"img":      `<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/>`,
 }
 
 // pageCounts: multiples of 4, because every A4 sheet carries four pages (SPEC 3).
@@ -88,9 +89,12 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /nuovo", s.member(s.createIssue))
 	mux.HandleFunc("GET /numero/{id}/elimina", s.member(s.deleteIssue))
 	mux.HandleFunc("POST /numero/{id}/elimina", s.member(s.deleteIssue))
+	mux.HandleFunc("GET /numero/{id}/impostazioni", s.member(s.settings))
+	mux.HandleFunc("POST /numero/{id}/impostazioni", s.member(s.settings))
 	mux.HandleFunc("GET /numero/{id}/foto", s.member(s.choose))
 	mux.HandleFunc("POST /numero/{id}/tavolo", s.member(s.toggleTray))
 	mux.HandleFunc("POST /numero/{id}/autore", s.member(s.setAuthor))
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) { s.fail(w, r, http.StatusNotFound, "err.page_not_found") })
 	(&deskAPI{db: s.db, albums: s.albums, live: s.live, who: func(r *http.Request) (string, string, bool) {
 		p, ok := s.who(r)
 		return p.Sub, p.Name, ok
@@ -282,6 +286,17 @@ type pageChoice struct {
 	On        bool
 }
 
+func (s *server) cardOf(lg string, a album, now time.Time) albumCard {
+	c := albumCard{Name: a.Name, Title: a.Title, Count: len(a.Photos), Note: trn(lg, "photo_n", len(a.Photos))}
+	if !a.Date.IsZero() {
+		c.Note = tr(lg, "new.album_note", "photos", c.Note, "date", dateIn(lg, a.Date, now))
+	}
+	for _, p := range a.Photos[:min(3, len(a.Photos))] {
+		c.Thumbs = append(c.Thumbs, thumbURL(p.Path))
+	}
+	return c
+}
+
 func (s *server) newIssueForm(w http.ResponseWriter, r *http.Request, me person) {
 	als, err := s.albums.list()
 	if err != nil {
@@ -301,11 +316,8 @@ func (s *server) newIssueForm(w http.ResponseWriter, r *http.Request, me person)
 	}
 	now, lg := time.Now(), pickLang(r)
 	for i, a := range als {
-		c := albumCard{Name: a.Name, Title: a.Title, Count: len(a.Photos), On: i == 0, // the newest album is taken from the start
-			Note: tr(lg, "new.album_note", "photos", trn(lg, "photo_n", len(a.Photos)), "date", dateIn(lg, a.Date, now))}
-		for _, p := range a.Photos[:min(3, len(a.Photos))] {
-			c.Thumbs = append(c.Thumbs, thumbURL(p.Path))
-		}
+		c := s.cardOf(lg, a, now)
+		c.On = i == 0 // the newest album is taken from the start
 		data.Albums = append(data.Albums, c)
 	}
 	s.page(w, r, http.StatusOK, "new", data)

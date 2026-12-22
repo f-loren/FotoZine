@@ -9,7 +9,7 @@
 :root {
   /* colours */
   --tela: #eeece7; --puntini: #d9d5cc; --superficie: #fbfaf7; --carta: #ffffff; --velo: #f1efea; --tasto: #e8e5de;
-  --linea: #e2ded5; --linea-forte: #cfcac0; --inchiostro: #1c1b19; --grigio-caldo: #5d5952;
+  --linea: #e2ded5; --linea-forte: #cfcac0; --contorno-comando: #857f74; --inchiostro: #1c1b19; --grigio-caldo: #5d5952;
   --giallo: #ffd60a; --giallo-sopra: #ffdf3d; --guida: #5856d6; --guida-testo: #4644b8;
   --avviso: #9a5b00; --avviso-velo: #f5ead3; --avviso-testo: #6d4800; --errore: #b3261e;
   --semaforo-ok: #2f9e44; --semaforo-limite: #e09b00; --semaforo-no: #d92d20;
@@ -68,9 +68,9 @@
 /* three columns: the middle one (the steps) keeps its width, the sides share the rest and the name on the left gives way with dots */
 .bar { position: absolute; left: 0; right: 0; top: 0; height: var(--barra-altezza); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--spazio-medio); padding: 0 var(--spazio-grande); z-index: 3; }
 .grp { display: flex; align-items: center; gap: 10px; height: var(--pillola-altezza); padding: 0 6px; border-radius: var(--pillola-angolo); }
-.grp:first-child { padding: 0 16px 0 6px; width: max-content; max-width: min(100%, 400px); min-width: 0; justify-self: start; } /* max-content: the name's own width must not push the column */
+.grp:first-child { padding: 0 6px; width: max-content; max-width: min(100%, 400px); min-width: 0; justify-self: start; } /* max-content: the name's own width must not push the column */
 .grp.end { justify-self: end; gap: var(--spazio-piccolo); }
-.back { width: var(--tondo-altezza); height: var(--tondo-altezza); display: grid; place-items: center; border-radius: 50%; background: var(--tasto); flex: none; }
+.back, .round { width: var(--tondo-altezza); height: var(--tondo-altezza); display: grid; place-items: center; border-radius: 50%; background: var(--tasto); flex: none; }
 .ttl { font-weight: 500; font-size: var(--titolo-corpo); line-height: 1.2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub { flex: none; color: var(--grigio-caldo); font-size: var(--secondario-corpo); white-space: nowrap; }
 .steps { display: flex; align-items: center; gap: 6px; font-size: var(--secondario-corpo); color: var(--grigio-caldo); }
@@ -104,7 +104,7 @@
 .btn[aria-pressed=true] { background: var(--inchiostro); color: var(--superficie); }
 .sw { display: inline-flex; align-items: center; gap: 10px; height: var(--pulsante-altezza); padding: 0 6px 0 var(--pulsante-spazio); border-radius: var(--pulsante-angolo);
   background: var(--tasto); font: 500 var(--pulsante-corpo)/1 var(--carattere); white-space: nowrap; flex: none; }
-.sw i { width: 34px; height: 20px; border-radius: 999px; background: var(--linea-forte); position: relative; flex: none; }
+.sw i { width: 34px; height: 20px; border-radius: 999px; background: var(--contorno-comando); position: relative; flex: none; }
 .sw i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--carta); box-shadow: 0 1px 2px rgb(var(--ombra) / .3); transition: left var(--pressione) var(--curva); }
 .sw[aria-checked=true] i { background: var(--inchiostro); }
 .sw[aria-checked=true] i::after { left: 16px; }
@@ -120,7 +120,7 @@
 .fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .acts { display: flex; gap: var(--spazio-piccolo); }
 .acts.col { flex-direction: column; align-items: stretch; }
-.inp, .insp textarea { width: 100%; border-radius: var(--campo-angolo); background: var(--velo); border: 0; padding: 0 var(--campo-spazio); font: 400 var(--testo-corpo)/1.4 var(--carattere); }
+.inp, .insp textarea { width: 100%; border-radius: var(--campo-angolo); background: var(--velo); box-shadow: inset 0 0 0 1px var(--contorno-comando); border: 0; padding: 0 var(--campo-spazio); font: 400 var(--testo-corpo)/1.4 var(--carattere); }
 .inp { height: var(--campo-altezza); }
 .insp textarea { padding: 8px var(--campo-spazio); min-height: 96px; resize: vertical; }
 .unit { position: relative; display: block; }
@@ -156,6 +156,8 @@
 /* ---- inspector (right) ---- */
 .insp { right: var(--griglia-bordo); width: var(--ispettore-larghezza); padding: 20px; display: flex; flex-direction: column; gap: var(--pannello-spazio); overflow-y: auto; scrollbar-width: thin; }
 .insp > * { flex: none; }
+/* A short window: tighter, and the arrows keep only their own names, so «Togli dalla pagina» stays in sight. */
+@media (max-height: 760px) { .insp { padding: 16px 20px; gap: var(--spazio-medio); } .insp .fld { gap: 4px; } .insp .dims { row-gap: 6px; } #pan-l { position: absolute; clip-path: inset(50%); } }
 .sema { display: flex; gap: 10px; align-items: flex-start; padding: var(--spazio-medio); border-radius: var(--campo-angolo); background: var(--avviso-velo); color: var(--avviso-testo); font-size: var(--secondario-corpo); }
 .sema.ok { background: var(--velo); color: var(--inchiostro); }
 .sema.no b { color: var(--errore); }
@@ -169,6 +171,8 @@
 .opts .chip { justify-content: space-between; width: 100%; }
 .pair { display: flex; gap: 6px; }
 .pair .chip { flex: 1; min-width: 0; }
+.pan-b .btn { flex: 1; padding: 0; }
+.pan-b svg { transform: rotate(var(--giro)); }
 .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size: var(--piccolo-corpo); color: var(--grigio-caldo); }
 .keys dt { font-weight: 500; color: var(--inchiostro); }
 .fname { overflow-wrap: anywhere; }

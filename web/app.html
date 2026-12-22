@@ -54,8 +54,35 @@
 <footer class="foot"><a class="btn ghost" href="/">{{t "common.cancel"}}</a><span class="note" id="riepilogo" aria-live="polite"></span><button class="btn pri big" type="submit">{{t "new.create"}}{{icon "arrow"}}</button></footer>
 </form></body></html>{{end}}
 
+{{define "settings"}}{{template "top" (t "settings.page_title" "name" .Issue)}}
+<header class="bar"><div class="grp first"><a class="back" href="{{.Back}}" aria-label="{{t "common.back"}}">{{icon "back"}}</a><span class="ttl">{{.Issue}}</span></div></header>
+<form method="post" action="/numero/{{.ID}}/impostazioni" id="impostazioni"><input type="hidden" name="da" value="{{.From}}"><input type="hidden" name="was_name" value="{{.Was.Name}}"><input type="hidden" name="was_pages" value="{{.Was.Pages}}">{{range .Was.Albums}}<input type="hidden" name="was_album" value="{{.}}">{{end}}
+<main class="body">
+<div class="guide"><h1 class="h1">{{t "settings.title"}}</h1><p class="lead">{{t "settings.lead"}}</p></div>
+{{range .Errors}}<p class="msg" role="alert">{{.}}</p>{{end}}
+<div class="setup"><div>
+<div class="fld"><label class="lbl" for="nome">{{t "new.name"}}</label><input class="big-in" id="nome" name="name" type="text" value="{{.Name}}" maxlength="120" required autocomplete="off" aria-describedby="nome-n"><span class="note" id="nome-n">{{t "settings.name_note"}}</span></div>
+<fieldset class="fld"><legend class="lbl">{{t "new.pages"}}</legend><div class="pages">
+{{range .Pages}}<label><input class="vh" type="radio" name="pages" value="{{.N}}"{{if .On}} checked{{end}}>{{.N}}<span>{{t "new.sheets" "n" (print .Sheets)}}</span></label>{{end}}
+</div><span class="note">{{t "settings.pages_note"}}</span></fieldset>
+{{if .Mine}}<fieldset class="fld"><legend class="lbl">{{t "new.who"}}</legend><div class="choice">
+<label class="opt"><input class="vh" type="radio" name="who" value="me"{{if not .ToGroup}} checked{{end}}><span class="opt-i">{{icon "lock"}}</span><span><b>{{t "new.me"}}</b><span class="note">{{t "new.me_note"}}</span></span><span class="tick">{{icon "check"}}</span></label>
+<label class="opt"><input class="vh" type="radio" name="who" value="group"{{if .ToGroup}} checked{{end}}><span class="opt-i">{{icon "group"}}</span><span><b>{{t "settings.to_group"}}</b><span class="note">{{t "settings.to_group_note"}}</span></span><span class="tick">{{icon "check"}}</span></label>
+</div></fieldset>{{else}}<div class="fld"><span class="lbl">{{t "new.who"}}</span><span>{{t "new.group"}}</span></div>{{end}}
+</div><div role="group" aria-labelledby="album-l">
+<span class="lbl block" id="album-l">{{t "new.albums"}}</span>
+{{if .Albums}}<div class="al-list">
+{{range .Albums}}{{if .Used}}<input type="hidden" name="album" value="{{.Name}}">{{end}}<label class="album"><input class="vh" type="checkbox" name="album" value="{{.Name}}"{{if .On}} checked{{end}}{{if .Used}} disabled{{end}}>
+<span class="mosaic">{{range .Thumbs}}<img src="{{.}}" alt="" loading="lazy">{{end}}</span>
+<span class="al-t"><b>{{.Title}}</b><span class="note">{{.Note}}</span><br><span class="al-state">{{if .Used}}{{.Used}}{{else}}<span class="s-on">{{t "new.album_on"}}</span><span class="s-off">{{t "new.album_off"}}</span>{{end}}</span></span><span class="tick">{{icon "check"}}</span></label>{{end}}
+</div><p class="note under">{{t "settings.albums_note"}}</p>{{else}}<p class="empty">{{t "new.no_albums"}}</p>{{end}}
+</div></div>
+</main>
+<footer class="foot"><a class="btn ghost" href="{{.Back}}">{{t "common.cancel"}}</a><button class="btn pri big" type="submit">{{t "common.save"}}</button></footer>
+</form></body></html>{{end}}
+
 {{define "choose"}}{{template "top" .Name}}
-<header class="bar"><div class="grp first"><a class="back" href="/" aria-label="{{t "common.back"}}">{{icon "back"}}</a><span class="ttl">{{.Name}}</span></div>
+<header class="bar"><div class="grp first"><a class="back" href="/" aria-label="{{t "common.back"}}">{{icon "back"}}</a><span class="ttl">{{.Name}}</span><a class="round" href="/numero/{{.ID}}/impostazioni?da=foto" aria-label="{{t "settings.title"}}" title="{{t "settings.title"}}">{{icon "settings"}}</a></div>
 <div class="grp mid"><ol class="steps"><li class="now"><b>1</b>{{t "choose.step1"}}</li><li class="sep"></li><li><a href="/numero/{{.ID}}/scrivania"><b>2</b>{{t "choose.step2"}}</a></li><li class="sep"></li><li><a href="/numero/{{.ID}}/esporta"><b>3</b>{{t "choose.step3"}}</a></li></ol></div>
 <div class="grp end"><span class="tray-n" id="tavolo" data-n="{{.Tray}}">{{tn "choose.tray" .Tray}}</span><a class="btn pri" href="/numero/{{.ID}}/scrivania">{{t "choose.step2"}}{{icon "arrow"}}</a>{{template "person" .Me}}</div></header>
 <main class="body" data-issue="{{.ID}}">
@@ -94,7 +121,7 @@
 <form method="post" action="/numero/{{.ID}}/elimina" class="acts" data-once><input type="hidden" name="confirm" value="1">
 <a class="btn ghost" href="/">{{t "common.cancel"}}</a><button class="btn pri" type="submit">{{t "delete.confirm"}}</button></form></div></main></body></html>{{end}}
 
-{{define "fail"}}{{template "top" "FotoZine"}}
+{{define "fail"}}{{template "top" .}}
 <main class="center"><div class="empty"><h1 class="h2">{{.}}</h1><div class="acts"><a class="btn pri" href="/">{{t "common.home"}}</a></div></div></main></body></html>{{end}}
 
 {{define "frame"}}<!doctype html>

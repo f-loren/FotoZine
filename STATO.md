@@ -1,5 +1,17 @@
 # Stato
 
+## Consegna 2026-12-22 (thread «Studiare l'adeguamento agli standard») · PR IN ATTESA DELL'«UNISCI»
+- Stato: correzioni dello studio (decisione 51) sul ramo `claude/project-thread-7bj2e5`.
+- Checklist:
+  - [x] «Impostazioni del numero» (`settings.go`, `settings_test.go`): nome, pagine, passaggio al gruppo, album; tutto o niente
+  - [x] Foto dentro la cornice da tastiera (Invio, frecce, Esc) e con quattro pulsanti da 2 mm (`web/desk.js`)
+  - [x] Contorni dei comandi a 3:1, spunta per «Finita», titoli delle finestre, pagina «non c'è», Esporta con la scelta in alto, schermate basse e strette
+  - [x] Prove Go, prove della scrivania in Chromium, `deskmath`; controllo in contesto pulito: 7 rilievi corretti e coperti da prove dove il danno era vero (una schermata vecchia toglieva album e foto di un altro); le correzioni non hanno avuto un secondo giro
+  - [ ] Mockup della scrivania con la pagina più grande e lo zoom: codice solo dopo l'ok di Lorenzo
+- Non corretto qui: ingrandendo il browser la scrivania chiede ancora una finestra più grande; dipende dal mockup.
+- Non provati: Safari, telefono vero, lettore di schermo, cornice vera della Home.
+- Al deploy: nessuna impostazione nuova, il database non cambia.
+
 ## Consegna 2026-12-22 (thread «Chiudere le piccole cose aperte») · UNITA
 - Stato: PR 38 unita il 22/12 su «unisci» di Lorenzo (commit dfcd841). Le quattro cose rimaste aperte sono fatte. `go test ./...` verde con Chromium, `node --test test/deskmath.test.mjs` verde (18 su 18). Riallineato a `main` dopo la PR 36.
 - Checklist:

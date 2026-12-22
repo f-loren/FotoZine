@@ -801,3 +801,35 @@ func TestDeskColophon(t *testing.T) {
 		t.Fatal("the free line was not emptied")
 	}
 }
+
+// The settings change under an open desk: a gesture for the old number of pages and a photo of an album taken off are refused.
+func TestDeskAfterSettings(t *testing.T) {
+	e := newDesk(t, "")
+	send := func(pages string) int {
+		req, _ := http.NewRequest("POST", e.srv.URL+"/api/numero/1/gesto", strings.NewReader(`{"ops":[{"op":"finished","spread":5,"value":true}]}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Pages", pages)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if a, b := send("12"), send("16"); a != 409 || b != 200 {
+		t.Errorf("12 pages: %d, 16 pages: %d", a, b)
+	}
+	os.Mkdir(filepath.Join(e.album, "Uscita"), 0o755)
+	if err := os.Rename(filepath.Join(e.album, "verticale.jpg"), filepath.Join(e.album, "Uscita", "verticale.jpg")); err != nil {
+		t.Fatal(err)
+	}
+	e.sql(`INSERT INTO issue_album (issue_id, album) VALUES (1, 'Uscita')`)
+	gone := after(e.ok("Tu", put(photo("Uscita/verticale.jpg", 2, 10, 10, 50, 70))), 0)
+	e.ok("Tu", J{"op": "del", "id": gone["id"]})
+	e.sql(`DELETE FROM issue_album`)
+	if code, _ := e.gesto("Tu", put(gone, J{"restore": true})); code != 409 {
+		t.Error("a photo of an album taken off came back:", code)
+	}
+	e.sql(`INSERT INTO issue_album (issue_id, album) VALUES (1, 'Uscita')`)
+	e.ok("Tu", put(gone, J{"restore": true}))
+}
