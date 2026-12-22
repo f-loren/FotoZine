@@ -785,4 +785,19 @@ func TestDeskColophon(t *testing.T) {
 	if code, _ := e.gesto("Tu", J{"op": "del", "id": col["id"]}); code != 400 {
 		t.Fatal("colophon deleted:", code)
 	}
+
+	// The free line is written from the desk: one line, at most 200 characters; the rest stays FotoZine's.
+	res := e.ok("Tu", put(J{"id": col["id"], "free": "  Stampato\n a   casa ", "body": "altro"}))
+	after := res["changes"].([]any)[0].(J)["after"].(J)
+	if b, _ := after["body"].(string); after["free"] != "Stampato a casa" || !strings.Contains(b, "Anna Rossi") || !strings.HasSuffix(b, "\nStampato a casa") {
+		t.Fatalf("after writing the free line: %v", after)
+	}
+	if code, _ := e.gesto("Tu", put(J{"id": col["id"], "free": strings.Repeat("è", 201)})); code != 400 {
+		t.Fatal("too long a free line:", code)
+	}
+	e.ok("Tu", put(J{"id": col["id"], "free": strings.Repeat("è", 200)}))
+	e.ok("Tu", put(J{"id": col["id"], "free": ""}))
+	if e.n(`SELECT count(*) FROM object WHERE kind = 'colophon' AND body = ''`) != 1 {
+		t.Fatal("the free line was not emptied")
+	}
 }

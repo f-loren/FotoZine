@@ -73,6 +73,7 @@ if (main) {
         if (confirmDialog.returnValue !== 'si') return;
         res = await post(f, { confirm: '1' });
       }
+      if (res.status === 401) return location.reload(); // the session ended: the page sends to the login and back
       if (!res.ok) throw new Error(res.status);
       apply(f, (await res.json()).tray);
     } catch {

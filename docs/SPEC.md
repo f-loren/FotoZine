@@ -128,7 +128,7 @@ Un modello sostituisce ciò che c'è sulla doppia, tranne i testi messi da FotoZ
 - **Misure.** Tre misure pronte, Didascalia 9 pt, Testo 11 pt e Titolo 30 pt (prova guidata, 33), e un campo per scrivere qualsiasi misura da 7 a 120 pt: sotto i 7 punti stampati non si leggono (45).
 - **Dove.** Ovunque sulla pagina; si aggancia come le foto (27). Si scrive con un doppio clic, direttamente sulla pagina.
 - **Testi messi da FotoZine.** Alla creazione: il nome del numero come titolo in copertina, il colophon sulla pagina n−1. Si spostano e si cambiano come gli altri.
-- **Colophon.** «Foto di» e gli autori delle foto usate nelle pagine, ognuno una volta, in ordine alfabetico; gli album con mese e anno; una riga libera. Si aggiorna da solo quando cambiano le foto. È scritto nella lingua di chi ha creato il numero (proposta).
+- **Colophon.** «Foto di» e gli autori delle foto usate nelle pagine, ognuno una volta, in ordine alfabetico; gli album con mese e anno; una riga libera, che si scrive dalla scrivania scegliendo il colophon, fino a 200 caratteri (47). Si aggiorna da solo quando cambiano le foto. È scritto nella lingua di chi ha creato il numero (proposta).
 
 ## 7. Lavorare insieme dal vivo
 

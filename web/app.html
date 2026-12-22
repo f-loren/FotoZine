@@ -100,7 +100,7 @@
 {{define "frame"}}<!doctype html>
 <html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoZine</title>
 <link rel="stylesheet" href="/web/app.css"><script src="/web/cornice.js" defer></script></head><body>
-<main class="center"><div class="empty"><div class="acts"><button class="btn pri" id="entra" type="button">{{t "frame.enter"}}</button></div></div></main></body></html>{{end}}
+<main class="center"><div class="empty"><div class="acts"><button class="btn pri" id="entra" type="button" data-torna="{{.}}">{{t "frame.enter"}}</button></div></div></main></body></html>{{end}}
 
 {{define "done"}}<!doctype html>
 <html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoZine</title>

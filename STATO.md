@@ -1,5 +1,17 @@
 # Stato
 
+## Consegna 2026-12-22 (thread «Chiudere le piccole cose aperte») · RAMO `claude/project-thread-6dz202`, PR da unire
+- Stato: le quattro cose rimaste aperte sono fatte. `go test ./...` verde con Chromium, `node --test test/deskmath.test.mjs` verde (18 su 18).
+- Checklist:
+  - [x] Telefono: la barra in alto e il piede di «Nuovo numero» vanno a capo (`web/app.css`); visti a 360 e 390 in italiano e inglese
+  - [x] La prova `inverse` conosce il colore del testo (era vecchia la prova, non l'app)
+  - [x] Dopo il login si torna alla pagina chiesta (`?torna=`, solo pagine di FotoZine: `backPage` in `login.go`), anche nella cornice della Home; prima «Scegli le foto» e «Nuovo numero» davano un errore invece del login
+  - [x] Riga libera del colophon (decisione 47): campo `free` dell'oggetto colophon (`desk.go`), textarea nel pannello (`web/desk.js`), `withFree` in `web/deskmath.js`
+  - [x] Controllo in contesto pulito: un rilievo (nella cornice si tornava all'elenco), corretto
+- Per il lavoro dal vivo: chi sposta il colophon rimanda anche la riga che ha a schermo (vince l'ultimo gesto, come per i testi).
+- Non provato su un telefono vero né nella cornice con la Home.
+- Al deploy: FrameClub porta FotoZine in `server/club/compose.yaml` al commit di unione. Il database non cambia.
+
 ## Consegna 2026-12-20 (thread «Cornice FrameClub») · RAMO `claude/cornice-frameclub`, senza PR
 - Stato: FotoZine si può aprire nella cornice della Home. `go test ./...` verde (prove nuove in `cornice_test.go`).
 - Impostazione nuova di `fotozine serve`: `FOTOZINE_CORNICE` (facoltativa): origine https senza percorso della Home, es. `https://home.frameclubfirenze.org`. Vuota = come prima (`frame-ancestors 'none'`); piena = `frame-ancestors 'self' <origine>` nelle pagine e in Esporta. Un valore sbagliato ferma l'avvio.

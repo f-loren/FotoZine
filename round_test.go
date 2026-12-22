@@ -43,7 +43,7 @@ func TestWholeRound(t *testing.T) {
 	// Without the login the pages send to it, and the API says 401.
 	out := a.browser(t)
 	for _, p := range []string{"/numero/" + id + "/scrivania", "/numero/" + id + "/esporta"} {
-		if code, _, h := out.do("GET", p, nil, nil); code != http.StatusSeeOther || h.Get("Location") != "/accesso" {
+		if code, _, h := out.do("GET", p, nil, nil); code != http.StatusSeeOther || h.Get("Location") != "/accesso?torna="+url.QueryEscape(p) {
 			t.Errorf("%s without login: %d %s", p, code, h.Get("Location"))
 		}
 	}
