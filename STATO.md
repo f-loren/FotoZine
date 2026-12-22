@@ -1,5 +1,19 @@
 # Stato
 
+## Consegna 2026-12-22 (thread «Chiudere le piccole cose aperte») · UNITA
+- Stato: PR 38 unita il 22/12 su «unisci» di Lorenzo (commit dfcd841). Le quattro cose rimaste aperte sono fatte. `go test ./...` verde con Chromium, `node --test test/deskmath.test.mjs` verde (18 su 18). Riallineato a `main` dopo la PR 36.
+- Checklist:
+  - [x] Telefono: la barra in alto e il piede di «Nuovo numero» vanno a capo (`web/app.css`); visti a 360 e 390 in italiano e inglese
+  - [x] La prova `inverse` conosce il colore del testo (era vecchia la prova, non l'app)
+  - [x] Dopo il login si torna alla pagina chiesta (`?torna=`, solo pagine di FotoZine: `backPage` in `login.go`), anche nella cornice della Home; prima «Scegli le foto» e «Nuovo numero» davano un errore invece del login
+  - [x] Riga libera del colophon (decisione 50): campo `free` dell'oggetto colophon (`desk.go`), textarea nel pannello (`web/desk.js`), `withFree` in `web/deskmath.js`
+  - [x] Controllo in contesto pulito: un rilievo (nella cornice si tornava all'elenco), corretto
+- Riallineato con il lavoro dal vivo (PR 36): la riga si vede scrivere nelle altre finestre, mentre uno la scrive il colophon è tenuto come un testo (48), spostarlo non rimanda la riga.
+- L'adattamento al lavoro dal vivo è venuto dopo il controllo: non rivisto, coperto da una prova a due finestre in `test/desk.e2e.mjs`.
+- Non provato su un telefono vero né nella cornice con la Home.
+- Al deploy: FrameClub porta FotoZine in `server/club/compose.yaml` al commit di unione (vale anche per la PR 36). Il database non cambia.
+- Prossimo passo: messaggio per FrameClub tecnico (compose.yaml da 48d64c6 a dfcd841, PR 36, 38 e 39) dato a Lorenzo il 22/12; dopo l'installazione, prova in due dal Mac mini e dal MacBook Air.
+
 ## Consegna 2026-12-22 (thread «Aggiungere il lavoro dal vivo insieme») · UNITA
 - Stato: passo 4 su `main`: PR 36 unita il 22/12 su «unisci» di Lorenzo (commit 965639f). `go test ./...` verde con Chromium (`FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`), `go vet` pulito.
 - Nasce da: Lorenzo, 22/12, «Ok procediamo con quello che ci manca»; scelte nel thread: «1. a» (la foto si vede muovere mentre la si trascina), «2. a» (un testo in scrittura non si sposta né si toglie).

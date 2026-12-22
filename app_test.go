@@ -276,6 +276,31 @@ func (b *browser) login(who string) {
 	}
 }
 
+// After the login one is back on the page asked for, and only ever on one of ours.
+func TestLoginReturnsToPage(t *testing.T) {
+	a := newTestApp(t)
+	for torna, want := range map[string]string{
+		"/numero/3/scrivania?spread=2&object=7":  "/numero/3/scrivania?spread=2&object=7",
+		"/numero/3/foto?album=2026-01-11+Uscita": "/numero/3/foto?album=2026-01-11+Uscita",
+		"/nuovo":                                 "/nuovo",
+		"":                                       "/",
+		"https://evil.example/":                  "/",
+		"//evil.example":                         "/",
+		"/\\evil.example":                        "/",
+		"/nuovo?x=\\\r\nSet-Cookie":              "/",
+		"/numero/3/foto/../../x":                 "/",
+	} {
+		b := a.browser(t)
+		_, _, h := b.do("GET", "/accesso?torna="+url.QueryEscape(torna), nil, nil)
+		loc, _ := url.Parse(h.Get("Location"))
+		a.club.challenge["code-anna"] = loc.Query().Get("code_challenge")
+		code, _, h := b.do("GET", "/accesso/ritorno?code=code-anna&state="+url.QueryEscape(loc.Query().Get("state")), nil, nil)
+		if code != http.StatusSeeOther || h.Get("Location") != want {
+			t.Errorf("torna=%q: %d %q, want %q", torna, code, h.Get("Location"), want)
+		}
+	}
+}
+
 func mustCode(t testing.TB, got, want int, what string) {
 	t.Helper()
 	if got != want {
@@ -302,10 +327,14 @@ func TestLoginGate(t *testing.T) {
 	if h.Get("Location") != "/accesso" {
 		t.Fatalf("home sends to %q", h.Get("Location"))
 	}
-	for _, p := range []string{"/nuovo", "/numero/1/foto", "/anteprima?n=400&f=x/y.jpg"} {
-		if code, body := b.get(p); code != http.StatusUnauthorized || strings.Contains(body, "Nuovo numero") {
-			t.Errorf("%s without login: %d", p, code)
+	for _, p := range []string{"/nuovo", "/numero/1/foto"} {
+		code, body, h := b.do("GET", p, nil, nil)
+		if code != http.StatusSeeOther || h.Get("Location") != "/accesso?torna="+url.QueryEscape(p) || strings.Contains(body, "Nuovo numero") {
+			t.Errorf("%s without login: %d %s", p, code, h.Get("Location"))
 		}
+	}
+	if code, _ := b.get("/anteprima?n=400&f=x/y.jpg"); code != http.StatusUnauthorized {
+		t.Errorf("preview without login: %d", code)
 	}
 	if code, _, _ := b.post("/nuovo", url.Values{"name": {"x"}, "pages": {"8"}}); code != http.StatusUnauthorized {
 		t.Errorf("POST /nuovo without login: %d", code)

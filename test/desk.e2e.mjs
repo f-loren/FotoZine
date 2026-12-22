@@ -1206,6 +1206,30 @@ T('i gesti in coda persi in un\'interruzione breve sono contati', async () => {
   await clear(5);
 });
 
+T('50: la riga del colophon si scrive a destra: l\'altra finestra la vede, non la tocca intanto, e resta salvata', async () => {
+  const col = '#objects .obj[data-kind=colophon]';
+  const text = (p) => p.locator(col).textContent();
+  await two(async (a, b) => {
+    await a.locator(col).click();
+    await a.locator('#f-free').pressSequentially('Stampato a casa');
+    await soon(b, (sel) => document.querySelector(sel).textContent.endsWith('Stampato a casa'), col); // not saved yet
+    await soon(b, () => /Anna sta scrivendo/.test(document.getElementById('app').textContent));
+    assert.equal(a.gestures, 0);
+    await a.locator('#f-free').blur();
+    await saved(a);
+    const saved_ = (await onSpread(7, 5))[0];
+    assert.equal(saved_.free, 'Stampato a casa');
+    assert.ok(saved_.h > 3, 'the box is as tall as the words: ' + saved_.h);
+    await soon(b, () => !/Anna sta scrivendo/.test(document.getElementById('app').textContent));
+    assert.equal(await text(b), await text(a));
+    // the other one moves it: the line is not sent back with the move
+    await b.locator(col).click();
+    assert.equal(await b.locator('#f-free').inputValue(), 'Stampato a casa');
+    await b.keyboard.press('ArrowDown'); await b.waitForTimeout(700); await saved(b);
+    assert.equal((await onSpread(7, 5))[0].free, 'Stampato a casa');
+  }, { issue: 5, pos: 7 });
+});
+
 // Last on purpose: the circle stays on the sheet, so that the Go test finds it in the PDF.
 T('6: allargando solo la larghezza un cerchio resta un cerchio (schermo; il PDF lo confronta il test Go)', () => withPage(async (p) => {
   await clear(5);

@@ -126,8 +126,8 @@ func (s *server) member(h func(http.ResponseWriter, *http.Request, person)) http
 	return func(w http.ResponseWriter, r *http.Request) {
 		p, ok := s.who(r)
 		if !ok {
-			if r.Method == http.MethodGet && r.URL.Path == "/" {
-				http.Redirect(w, r, "/accesso", http.StatusSeeOther)
+			if r.Method == http.MethodGet && r.URL.Path != "/anteprima" {
+				toLogin(w, r)
 			} else {
 				s.fail(w, r, http.StatusUnauthorized, "err.login_needed")
 			}

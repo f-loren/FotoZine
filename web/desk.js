@@ -51,7 +51,7 @@ async function api(method, url, body) {
   const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json', 'X-Client': S.client } : {}, body: body && JSON.stringify(body), keepalive: S.hiding,
     signal: AbortSignal.timeout(30000) }); // a request that hangs would hold back every gesture after it
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401) location.assign('/accesso'); // the session ended: log in again
+  if (r.status === 401) location.assign('/accesso?torna=' + encodeURIComponent(location.pathname + location.search)); // the session ended: log in again
   if (!r.ok) throw Object.assign(new Error(j.message || r.status), { status: r.status, body: j });
   return j;
 }
@@ -240,7 +240,7 @@ function inspHtml(mode, o) {
 ${field('size', t('insp.sizeFree', D.MIN_PT, D.MAX_PT), t('insp.ptUnit'))}
 <div class="fld"><span class="lbl">${esc(t('insp.color'))}</span><div class="pair"><button class="chip" type="button" data-act="color" data-color="black">${esc(t('insp.colorBlack'))}</button><button class="chip" type="button" data-act="color" data-color="white">${esc(t('insp.colorWhite'))}</button></div></div>
 <div class="fld"><label class="lbl" for="f-body">${esc(t('insp.body'))}</label><textarea id="f-body" data-field="body" rows="4" maxlength="5000"></textarea></div><div class="acts col">${removeBtn(true)}</div>`;
-  if (mode === 'other') return `<h2 class="h3">${esc(t('insp.colophon'))}</h2><p class="note">${esc(t('insp.colophonHelp'))}</p>`;
+  if (mode === 'other') return `<h2 class="h3">${esc(t('insp.colophon'))}</h2><p class="note">${esc(t('insp.colophonHelp'))}</p><div class="fld"><label class="lbl" for="f-free">${esc(t('insp.free'))}</label><textarea id="f-free" data-field="free" rows="3" maxlength="200"></textarea></div>`;
   const keys = ['click', 'drag', 'arrows', 'undo', 'del'].map((n) => `<dt>${esc(t('keys.' + n, MOD, UNDO))}</dt><dd>${esc(t('keys.' + n + 'D', MOD, UNDO))}</dd>`).join('');
   return `<h2 class="h3" id="i-h"></h2><p class="note" id="i-note"></p><div class="sema" id="semaforo" hidden></div><dl class="keys">${keys}</dl>`;
 }
@@ -274,7 +274,7 @@ function drawInsp() {
     ['x', 'y', 'w'].forEach((f) => set(`[data-field=${f}]`, D.fmt(o[f])));
     set('#f-size', String(Math.round(o.size * 10) / 10).replace('.', ','));
     set('#f-body', o.body);
-  }
+  } else set('#f-free', o.free);
 }
 
 // ---- strip of all spreads ----
@@ -311,7 +311,7 @@ function hintText() {
   if (S.edit) return t('hint.editing');
   if (S.pan && sel.some((o) => o.id === S.pan)) return t('hint.pan');
   if (sel.length > 1) return t('hint.many');
-  if (sel.length) return isPhoto(sel[0]) ? t(S.moved ? 'hint.arrows' : 'hint.move') : t('hint.textSel');
+  if (sel.length) return isPhoto(sel[0]) ? t(S.moved ? 'hint.arrows' : 'hint.move') : t(isText(sel[0]) ? 'hint.textSel' : 'hint.colophon');
   const here = others(S.pos).map((p) => p.name);
   if (here.length > 2) return t('hint.hereN', here.length);
   if (here.length) return here.length === 2 ? t('hint.here2', ...here) : t('hint.here1', ...here);
@@ -338,7 +338,7 @@ const claim = (objs, keys) => { const c = { ids: objs.map((o) => o.id), keys }; 
 function merge(o, from) {
   const f = { ...from };
   for (const c of S.ahead) if (c.ids.includes(o.id)) c.keys.forEach((k) => delete f[k]);
-  if (o.id === S.holding) delete f.body;
+  if (o.id === S.holding) { delete f.body; delete f.free; }
   return Object.assign(o, f);
 }
 // Objects already here are changed in place, not replaced: a drag under way keeps hold of them.
@@ -706,7 +706,7 @@ app.addEventListener('click', (e) => {
 $('#insp').addEventListener('change', (e) => {
   const f = e.target.dataset.field, o = selObjs()[0];
   if (!f || !o) return;
-  if (f === 'body') { if (e.target.dataset.dirty) { delete e.target.dataset.dirty; commit([o], ['body']); } return; }
+  if (f === 'body' || f === 'free') { if (e.target.dataset.dirty) { delete e.target.dataset.dirty; commit([o], f === 'free' ? ['free', 'h'] : ['body']); } return; }
   const v = D.parse(e.target.value), pt = f === 'size', box = { x: o.x, y: o.y, w: o.w, h: o.h, [f]: v };
   const bad = Number.isNaN(v) ? 'num' : pt ? (v < D.MIN_PT || v > D.MAX_PT ? 'pt' : '') : D.checkBox(isText(o) ? { ...box, h: 10 } : box, o.kind); // a text's height is measured again by place()
   clearErr(e.target);
@@ -727,9 +727,10 @@ $('#insp').addEventListener('change', (e) => {
   place(o);
   commit([o], isText(o) ? ['x', 'y', 'w'] : ['x', 'y', 'w', 'h']);
 });
-// The text written in the inspector is held like the one written on the page.
-$('#insp').addEventListener('focusin', (e) => { const o = selObjs()[0]; if (e.target.id === 'f-body' && o) hold(o.id); });
-$('#insp').addEventListener('focusout', (e) => { if (e.target.id === 'f-body') release(); });
+// The text written in the inspector (the colophon's free line too) is held like the one written on the page.
+const writing = (el) => el.id === 'f-body' || el.id === 'f-free';
+$('#insp').addEventListener('focusin', (e) => { const o = selObjs()[0]; if (writing(e.target) && o) hold(o.id); });
+$('#insp').addEventListener('focusout', (e) => { if (writing(e.target)) release(); });
 function clearErr(inp) { // a field that is written again, or shown again from the page, is not wrong any more
   inp.removeAttribute('aria-invalid');
   inp.removeAttribute('aria-describedby');
@@ -737,9 +738,15 @@ function clearErr(inp) { // a field that is written again, or shown again from t
 }
 $('#insp').addEventListener('input', (e) => {
   const o = selObjs()[0];
-  if (e.target.dataset.field && e.target.dataset.field !== 'body') clearErr(e.target);
-  if (e.target.dataset.field !== 'body' || !o) return;
-  o.body = e.target.value;
+  const f = e.target.dataset.field;
+  if (f && f !== 'body' && f !== 'free') clearErr(e.target);
+  if ((f !== 'body' && f !== 'free') || !o) return;
+  if (f === 'body') o.body = e.target.value;
+  else {
+    const line = e.target.value.replace(/\s+/g, ' ').trim(); // one line, as the server keeps it
+    o.body = D.withFree(o.body, o.free, line);
+    o.free = line;
+  }
   e.target.dataset.dirty = 1;
   say({ objs: [{ id: o.id, body: o.body }] });
   drawObjects(); drawOv(); drawStrip();
@@ -798,7 +805,7 @@ function leaving() {
 // On the page or in the inspector: what was written is saved (or counted as lost) and the text is given back.
 function stopWriting() {
   if (S.edit) elOf(S.edit)?.blur();
-  if (document.activeElement?.id === 'f-body') document.activeElement.blur();
+  if (document.activeElement && writing(document.activeElement)) document.activeElement.blur();
 }
 addEventListener('pagehide', leaving);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leaving(); else S.hiding = false; });

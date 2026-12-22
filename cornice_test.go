@@ -42,7 +42,14 @@ func TestCorniceOrigin(t *testing.T) {
 func TestLoginInFrame(t *testing.T) {
 	a := newTestApp(t)
 	b := a.browser(t)
-	code, body, _ := b.do("GET", "/accesso", nil, http.Header{"Sec-Fetch-Dest": {"iframe"}})
+	framed := http.Header{"Sec-Fetch-Dest": {"iframe"}}
+	// The frame remembers the page asked for, and only one of ours.
+	for torna, want := range map[string]string{"/numero/3/foto": "/numero/3/foto", "javascript:alert(1)": "/"} {
+		if _, body, _ := b.do("GET", "/accesso?torna="+url.QueryEscape(torna), nil, framed); !strings.Contains(body, `data-torna="`+want+`"`) {
+			t.Errorf("frame for %q: %s", torna, body)
+		}
+	}
+	code, body, _ := b.do("GET", "/accesso", nil, framed)
 	if code != http.StatusOK || !strings.Contains(body, "Entra con FrameClub") || !strings.Contains(body, "/web/cornice.js") {
 		t.Fatalf("in a frame: %d %.200s", code, body)
 	}

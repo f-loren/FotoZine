@@ -163,7 +163,7 @@ function paintGhost(id) {
   if (!o || !el || o.spread !== S.pos || S.edit === id || (app.classList.contains('is-dragging') && S.sel.includes(id))) return;
   const { client, ...g } = S.ghost.get(id) || {};
   const v = client ? { ...o, ...g } : o;
-  if (isText(v)) el.textContent = v.body;
+  if (!isPhoto(v)) el.textContent = v.body; // a text, or the colophon while its free line is written
   place(v);
 }
 const heldBy = (id) => S.peers.find((p) => p.edit === id && p.client !== S.client)?.name;
