@@ -1115,6 +1115,97 @@ T('13: senza rete compare «Mi ricollego…»; intanto l\'altro sposta, e al rit
   await clear(5);
 });
 
+// ---- what the review of step 4 found: nothing in the hand or waiting is taken back by what arrives ----
+const reload = (p) => p.evaluate(() => load()); // what a «reload», a reconnection or a missed change do
+
+T('una ricarica non si porta via frecce in attesa, gesti in coda e la foto che si ha in mano', async () => {
+  await clear(5);
+  await create(photoObj(5, 'orizzontale.png', 30, 20, 60, 40), photoObj(5, 'orizzontale.png', 150, 100, 60, 40));
+  await two(async (a) => {
+    const two_ = () => only().then((l) => l.map((o) => o.x));
+    await a.mouse.click(...(await center(a, '#objects .obj.photo')));
+    for (let i = 0; i < 5; i++) await a.keyboard.press('ArrowRight');
+    await reload(a); await a.waitForTimeout(700); await saved(a);
+    assert.deepEqual(await two_(), [35, 150], 'arrows');
+
+    await a.route('**/gesto', async (r) => { await new Promise((ok) => setTimeout(ok, 800)); r.continue(); });
+    await a.keyboard.press('Shift+ArrowRight');
+    await a.mouse.click(...(await center(a, '#objects .obj.photo >> nth=1'))); // sends the arrows of the first
+    await a.keyboard.press('Shift+ArrowRight'); await a.waitForTimeout(650); // the second one waits its turn
+    await reload(a); await saved(a);
+    assert.deepEqual(await two_(), [45, 160], 'queued');
+    await a.unroute('**/gesto');
+
+    const [cx, cy] = await center(a, '#objects .obj.photo');
+    await a.mouse.move(cx, cy); await a.mouse.down(); await a.mouse.move(cx + 100, cy, { steps: 5 });
+    const first = () => a.locator('#objects .obj.photo').first().evaluate((e) => e.style.left);
+    const held = await first();
+    await reload(a);
+    assert.equal(await first(), held, 'still in the hand');
+    await a.mouse.up(); await saved(a);
+    assert.ok((await only())[0].x > 60, 'where it was let go');
+  });
+  await clear(5);
+});
+
+T('chi sposta un testo non si porta via il colore che un altro gli ha cambiato intanto', async () => {
+  await clear(5);
+  await create(textObj(5, 'Insieme', 20, 40, 100));
+  await two(async (a) => {
+    await a.mouse.click(...(await center(a, '#objects .obj.text')));
+    await a.keyboard.press('Shift+ArrowRight');
+    const id = (await only())[0].id;
+    await gesto([{ op: 'put', obj: { id, color: 'white' } }], 1, 'Bruno'); // while the arrows wait
+    await a.waitForTimeout(700); await saved(a);
+    const o = (await only())[0];
+    assert.deepEqual([o.x, o.color], [30, 'white']);
+  });
+  await clear(5);
+});
+
+T('il testo scritto nell\'ispettore quando cade la rete è contato, e non resta tenuto; così se la scheda si nasconde', async () => {
+  await clear(5);
+  await create(textObj(5, 'Prima', 20, 40, 100));
+  await two(async (a, b) => {
+    const write = async (words) => {
+      await a.mouse.click(...(await center(a, '#objects .obj.text')));
+      await a.locator('[data-field=body]').click(); await a.keyboard.press('Control+a');
+      await a.keyboard.type(words); // typed, not filled: nothing is saved until the field is left
+      await soon(b, () => !!document.querySelector('#ov .held'));
+    };
+    await write('Persa');
+    await a.evaluate(() => dispatchEvent(new Event('offline')));
+    await a.waitForSelector('#live[hidden]', { state: 'attached', timeout: 10000 });
+    assert.match(await toastText(a), /Un gesto non è stato confermato/);
+    await soon(b, () => !document.querySelector('#ov .held'));
+
+    await a.keyboard.press('Escape');
+    await write('Lasciata qui');
+    await a.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await soon(b, () => !document.querySelector('#ov .held'));
+    assert.equal((await only())[0].body, 'Lasciata qui');
+  });
+  await clear(5);
+});
+
+T('i gesti in coda persi in un\'interruzione breve sono contati', async () => {
+  await clear(5);
+  await create(photoObj(5, 'orizzontale.png', 30, 20, 60, 40), photoObj(5, 'orizzontale.png', 150, 100, 60, 40));
+  await two(async (a) => {
+    await a.route('**/gesto', async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); r.continue(); });
+    await a.mouse.click(...(await center(a, '#objects .obj.photo')));
+    await a.keyboard.press('Shift+ArrowRight');
+    await a.mouse.click(...(await center(a, '#objects .obj.photo >> nth=1')));
+    await a.keyboard.press('Shift+ArrowRight'); await a.waitForTimeout(650);
+    await a.evaluate(() => dispatchEvent(new Event('offline')));
+    await a.waitForSelector('#live[hidden]', { state: 'attached', timeout: 10000 });
+    assert.match(await toastText(a), /Un gesto non è stato confermato/);
+    await saved(a);
+    assert.deepEqual((await only()).map((o) => o.x), [40, 150]);
+  }, { ignore: /ERR_|Failed to load/ });
+  await clear(5);
+});
+
 // Last on purpose: the circle stays on the sheet, so that the Go test finds it in the PDF.
 T('6: allargando solo la larghezza un cerchio resta un cerchio (schermo; il PDF lo confronta il test Go)', () => withPage(async (p) => {
   await clear(5);

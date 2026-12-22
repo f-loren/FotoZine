@@ -133,9 +133,9 @@ Un modello sostituisce ciò che c'è sulla doppia, tranne i testi messi da FotoZ
 ## 7. Lavorare insieme dal vivo
 
 - **Chi c'è.** In alto le iniziali di chi ha aperto il numero; nella striscia, la doppia su cui sta ognuno. Nell'elenco dei numeri, quante persone ci sono ora (21).
-- **Cursori.** Sulla stessa doppia si vedono i cursori degli altri, con l'iniziale.
+- **Cursori.** Sulla stessa doppia si vedono i cursori degli altri, con l'iniziale. Ciò che un altro sta spostando, allargando o ritagliando si vede muovere prima che lo lasci (47).
 - **Modifiche.** Ogni gesto arriva agli altri entro un secondo. Se due cambiano lo stesso oggetto, vale l'ultimo gesto arrivato al server (proposta della lettura critica).
-- **Due persone sullo stesso testo.** Chi scrive un testo lo tiene finché non esce: gli altri lo vedono cambiare e leggono chi sta scrivendo, ma non ci scrivono nello stesso momento (37). Se chi scrive chiude la finestra o perde il collegamento, il testo si libera (proposta).
+- **Due persone sullo stesso testo.** Chi scrive un testo lo tiene finché non esce: gli altri lo vedono cambiare e leggono chi sta scrivendo, ma non ci scrivono nello stesso momento (37). Finché lo tiene, gli altri non lo spostano, non lo ridimensionano e non lo tolgono, e un modello lo lascia dov'è (48). Se chi scrive chiude la finestra o perde il collegamento, il testo si libera, al più tardi dopo 35 secondi.
 - **Collegamento perso.** Il server conferma ogni gesto. Se il browser dice che la rete è caduta, o se per 30 secondi non arriva niente dal server, la scrivania mostra «Mi ricollego…» e non accetta gesti finché il collegamento non torna; poi ricarica il numero dal server. I gesti mai confermati non si rifanno da soli: FotoZine dice quanti sono, così nessun gesto va perso senza che lo si sappia (proposta).
 - Un numero personale ha la stessa scrivania, senza presenze.
 
@@ -168,7 +168,7 @@ Un modello sostituisce ciò che c'è sulla doppia, tranne i testi messi da FotoZ
 ```
 
 - Il server tiene il numero ed è l'unico che decide (21; proposta della lettura critica). Il numero sta in un database SQLite; il server è scritto in Go (19).
-- Ogni gesto è un messaggio piccolo («sposta l'oggetto 12 a x, y»), mandato su una connessione sempre aperta (WebSocket). Il server controlla le regole (pagine a multipli di 4, foto mai deformate, copertina al suo posto), salva, dà all'oggetto una versione nuova e rigira il gesto alle altre finestre aperte sullo stesso numero.
+- Ogni gesto è un messaggio piccolo («sposta l'oggetto 12 a x, y»), mandato con una richiesta normale; le altre finestre lo ricevono su una connessione che il server tiene aperta (Server-Sent Events, 49). Il server controlla le regole (pagine a multipli di 4, foto mai deformate, copertina al suo posto), salva, dà all'oggetto una versione nuova e rigira il gesto alle altre finestre aperte sullo stesso numero.
 - La versione di ogni oggetto serve all'Annulla per sapere se dopo il proprio gesto ne è arrivato uno di un altro.
 - Cursori e presenze passano dal server ma non si salvano; ogni finestra manda il cursore al massimo 10 volte al secondo.
 - Il server manda un segnale ogni 10 secondi. Tiene viva la connessione, perché il collegamento al server di FrameClub chiude quelle silenziose dopo 100 secondi, e fa accorgere il browser entro 30 secondi se la connessione è caduta.

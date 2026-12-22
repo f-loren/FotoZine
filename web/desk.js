@@ -22,7 +22,8 @@ const URL_G = `/api/numero/${ID}/gesto`;
 const app = $('#app');
 const S = { name: '', pages: 16, me: '', objs: new Map(), fin: [], tray: [], pos: 0, sel: [], guides: true, edit: null, pan: null,
   undo: [], moved: false, toast: null, epoch: 0, pending: 0, q: Promise.resolve(), k: 1, inspKey: '', offline: false, loaded: false, hiding: false,
-  rev: 0, client: '', you: '', peers: [], ghost: new Map(), holding: 0, lost: 0 }; // live.js
+  rev: 0, client: '', you: '', peers: [], ghost: new Map(), holding: 0, lost: 0, queued: 0, // live.js
+  ahead: new Set() }; // {ids, keys} changed here and not saved yet: what arrives must not take them back
 const EDIT = 'input,textarea,[contenteditable]:not([contenteditable=false])';
 const small = () => $('#small').offsetParent !== null; // the window is too small: the desk is shut, for the keyboard too
 
@@ -170,7 +171,8 @@ function drawOv(hits = [], marq = null) {
   } else sel.forEach((o) => { h += `<span class="selbox multi" data-id="${o.id}" style="${css(px(o))}"></span>`; });
   for (const p of S.peers) {
     const o = p.edit && p.client !== S.client && S.objs.get(p.edit);
-    if (o && o.spread === S.pos) h += `<span class="held p${p.color}" style="${css(px(o))}"><b><span>${esc(t('live.writing', p.name))}</span></b></span>`;
+    const n = [...p.name], who = n.length > 22 ? n.slice(0, 20).join('').trim() + '…' : p.name; // a long name must not push the verb out of the tag
+    if (o && o.spread === S.pos) h += `<span class="held p${p.color}" style="${css(px(o))}"><b><span>${esc(t('live.writing', who))}</span></b></span>`;
   }
   const b = sel.length ? px(D.bbox(sel)) : null;
   for (const s of hits) {
@@ -331,6 +333,14 @@ const redrawLight = () => { drawOv(); drawInsp(); drawHint(); };
 const selChanged = () => { drawObjects(); redrawLight(); }; // the pan mode lives on the objects
 
 // ---- state in, state out ----
+const claim = (objs, keys) => { const c = { ids: objs.map((o) => o.id), keys }; S.ahead.add(c); return c; };
+// What arrives from the server goes into an object, except what is in my hand, waiting to be sent, or being written.
+function merge(o, from) {
+  const f = { ...from };
+  for (const c of S.ahead) if (c.ids.includes(o.id)) c.keys.forEach((k) => delete f[k]);
+  if (o.id === S.holding) delete f.body;
+  return Object.assign(o, f);
+}
 // Objects already here are changed in place, not replaced: a drag under way keeps hold of them.
 async function load(again) {
   const j = await api('GET', `/api/numero/${ID}`);
@@ -341,8 +351,7 @@ async function load(again) {
     S.fin[sp.pos] = sp.finished;
     sp.objects.forEach((o) => {
       const c = was.get(o.id);
-      if (c?.id === S.holding) delete o.body; // being written here: the words on screen are newer
-      S.objs.set(o.id, c?.kind === o.kind ? Object.assign(c, o) : o);
+      S.objs.set(o.id, c?.kind === o.kind ? merge(c, o) : o);
     });
   });
   if (first) {
@@ -361,17 +370,13 @@ async function load(again) {
   drain();
 }
 
-// One place where a change from the server lands (our own answer, or somebody else's change).
-// own = the answer to our gesture: if more of our gestures are still waiting, their drawing is ahead of this
-// answer, so only the version is taken from it.
+// One place where a change from the server lands: our own answer (own) or somebody else's change.
 function apply(r, own) {
-  const ahead = own && S.pending > 1;
   for (const { before, after } of r.changes) {
     const c = S.objs.get((after || before).id);
     if (!own) S.ghost.delete((after || before).id); // what was being moved is saved now
     if (!after) S.objs.delete(before.id);
-    else if (c && ahead) Object.assign(c, { version: after.version, by: after.by });
-    else if (c) Object.assign(c, after);
+    else if (c) merge(c, after);
     else S.objs.set(after.id, { ...after });
   }
   for (const f of r.finished || []) S.fin[f.spread] = f.value;
@@ -384,26 +389,37 @@ function apply(r, own) {
 // the earlier answers brought (and the stack of Annulla holds the earlier gestures). Any failure reloads the
 // state and drops what was still waiting; if the server cannot be reached either, goOffline() says so.
 // Returns the gesture's entry for the stack of Annulla, filled when the answer comes. done() runs at the end, whatever happened.
-function save(build, { undo = true, then, url = URL_G, done } = {}) {
-  if (S.offline) { S.lost++; done?.(); return {}; }
+function save(build, { undo = true, then, url = URL_G, done, claim } = {}) {
+  const free = () => S.ahead.delete(claim);
+  if (S.offline) { S.lost++; free(); done?.(); return {}; }
   const ep = S.epoch, entry = {};
   if (S.toast?.entry) { S.toast = null; drawHint(); } // another gesture starts: the notice's Annulla is not about the last one any more
   S.pending++;
+  S.queued++;
   app.dataset.busy = 1;
   S.q = S.q.then(async () => {
     try {
-      if (ep !== S.epoch) { if (S.offline) S.lost++; return; }
+      S.queued--;
+      if (ep !== S.epoch) return;
       const body = build();
       if (!body) return;
       const r = await api('POST', url, body);
       // in its place among the others' changes (live.js)
-      await new Promise((ok) => land(r.rev, (stale) => { if (!stale) apply(r, true); ok(); }));
+      await new Promise((ok) => land(r.rev, (stale) => {
+        free();
+        if (stale) load().catch(() => { }); else apply(r, true); // stale: a state loaded meanwhile may have kept mine over a newer one
+        ok();
+      }));
       if (undo && r.changes.length) { entry.changes = r.changes; S.undo.push(entry); S.undo = S.undo.slice(-50); }
       if (ep === S.epoch) then?.(r, entry);
     } catch (e) {
-      if (!e.status && S.offline) return void S.lost++;
+      if (ep !== S.epoch) { // sent before the connection was cut, or before another gesture failed
+        if (!e.status && S.offline) S.lost++; else if (!e.status) toast(t('toast.lost1'));
+        return;
+      }
       if (!e.status) S.lost++; // never confirmed: said when the connection is back
       S.epoch++;
+      S.ahead.clear(); // what was waiting is dropped with it: the server's state is the truth again
       try {
         await load();
         // a conflict says who, in the language of the page; the page is the server's again
@@ -411,6 +427,7 @@ function save(build, { undo = true, then, url = URL_G, done } = {}) {
         toast(e.status === 409 ? e.body.message : t('toast.saveFail'));
       } catch { goOffline(); }
     } finally {
+      free();
       done?.();
       if (!--S.pending) { delete app.dataset.busy; }
       drawTools();
@@ -419,14 +436,16 @@ function save(build, { undo = true, then, url = URL_G, done } = {}) {
   return entry;
 }
 // A gesture is sent without ifVersion: the last one to reach the server wins (SPEC 7). Only Annulla checks the version.
-const put = (o) => ({ op: 'put', obj: D.fields(o) });
-// The objects were already changed on screen; send them as one gesture. A text taller than the server takes
+// Only what the gesture changes is sent, so that it does not take back what somebody else changed meanwhile.
+const put = (o, keys) => ({ op: 'put', obj: { id: o.id, ...Object.fromEntries(keys.map((k) => [k, o[k]])), ...(isText(o) && { h: o.h }) } });
+// The objects were already changed on screen; send them, as they are now, as one gesture. A text taller than the server takes
 // is not sent: it stays as written, on the page and in its field, and the notice says why.
-function commit(objs) {
+function commit(objs, keys) {
   flushArrows();
   objs.forEach((o) => ['x', 'y', 'w', 'h'].forEach((f) => (o[f] = r2(o[f]))));
   if (objs.some((o) => isText(o) && o.h > D.MAX_TEXT_H)) { redraw(); return toast(t('toast.textTooTall')); }
-  save(() => { const ops = objs.filter((o) => S.objs.get(o.id) === o).map(put); return ops.length && { ops }; });
+  const ops = objs.map((o) => put(o, keys));
+  save(() => { const left = ops.filter((p) => S.objs.has(p.obj.id)); return left.length && { ops: left }; }, { claim: claim(objs, keys) });
   redraw();
 }
 // Creating waits for the server (it gives the id); the new object is chosen when it arrives.
@@ -464,12 +483,14 @@ function removeSel() {
 }
 
 // ---- arrows: pressed within 600 ms of each other they are one gesture ----
-const arrow = { t: 0, objs: [] };
+const arrow = { t: 0, objs: [], claim: null };
 function flushArrows() {
   if (!arrow.t) return;
   clearTimeout(arrow.t);
   arrow.t = 0;
-  commit(arrow.objs);
+  commit(arrow.objs, ['x', 'y']);
+  S.ahead.delete(arrow.claim);
+  arrow.claim = null;
   settle();
 }
 
@@ -494,10 +515,11 @@ const far = (a, b, n) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY
 function startMove(e, o) {
   e.preventDefault();
   const s = pt(e), sel = selObjs(), o0 = sel.map((i) => [i.x, i.y]), b0 = D.bbox(sel), ls = D.snapLines(cur().filter((i) => !S.sel.includes(i.id)));
-  let moved = false;
+  let moved = false, hand;
   track((ev) => {
     if (!moved && !far(ev, e, 3)) return;
     moved = true;
+    hand ||= claim(sel, ['x', 'y']);
     const p = pt(ev);
     let dx = p.x - s.x, dy = p.y - s.y;
     const sn = D.snapBox({ ...b0, x: b0.x + dx, y: b0.y + dy }, ls, S.k);
@@ -505,28 +527,35 @@ function startMove(e, o) {
     sel.forEach((i, n) => { i.x = o0[n][0] + dx; i.y = o0[n][1] + dy; place(i); });
     drawOv(sn.hits); drawInsp(); moving(sel);
   }, (_, cancelled) => {
-    if (cancelled) { sel.forEach((i, n) => { i.x = o0[n][0]; i.y = o0[n][1]; place(i); }); drawOv(); drawInsp(); } else if (moved) { S.moved = true; commit(sel); } else if (S.sel.length > 1 && !(e.shiftKey || e.metaKey || e.ctrlKey)) { S.sel = [o.id]; selChanged(); } else drawOv();
-    if (moved) settle();
+    if (cancelled) { sel.forEach((i, n) => { i.x = o0[n][0]; i.y = o0[n][1]; place(i); }); drawOv(); drawInsp(); } else if (moved) { S.moved = true; commit(sel, ['x', 'y']); } else if (S.sel.length > 1 && !(e.shiftKey || e.metaKey || e.ctrlKey)) { S.sel = [o.id]; selChanged(); } else drawOv();
+    if (moved) letGo(hand, cancelled);
   });
+}
+// The drag is over. Cancelled: what arrived while the object was in the hand is fetched.
+function letGo(hand, cancelled) {
+  S.ahead.delete(hand);
+  if (cancelled) load().catch(goOffline);
+  settle();
 }
 function startResize(e, handle) {
   e.preventDefault();
   const o = selObjs()[0], o0 = { x: o.x, y: o.y, w: o.w, h: o.h }, ls = D.snapLines(cur().filter((i) => i !== o));
-  let moved = false;
+  let moved = false, hand;
   track((ev) => {
     moved = true;
+    hand ||= claim([o], ['x', 'y', 'w', 'h']);
     const r = D.resizeBox(o0, handle, pt(ev), ls, S.k, o.kind);
     Object.assign(o, r.box);
     place(o);
     drawOv(r.hits); drawInsp(); moving([o]);
-  }, (_, cancelled) => { if (cancelled) { Object.assign(o, o0); place(o); drawOv(); drawInsp(); } else if (moved) { S.moved = true; commit([o]); } else drawOv(); if (moved) settle(); });
+  }, (_, cancelled) => { if (cancelled) { Object.assign(o, o0); place(o); drawOv(); drawInsp(); } else if (moved) { S.moved = true; commit([o], ['x', 'y', 'w', 'h']); } else drawOv(); if (moved) letGo(hand, cancelled); });
 }
 function startPan(e, o) {
   e.preventDefault();
   const s = pt(e), o0 = { ...o };
-  let moved = false;
-  track((ev) => { const p = pt(ev); moved = true; Object.assign(o, D.panPhoto(o0, p.x - s.x, p.y - s.y)); place(o); moving([o]); },
-    (_, cancelled) => { if (cancelled) { Object.assign(o, { fx: o0.fx, fy: o0.fy }); place(o); } else if (moved) commit([o]); if (moved) settle(); });
+  let moved = false, hand;
+  track((ev) => { const p = pt(ev); moved = true; hand ||= claim([o], ['fx', 'fy']); Object.assign(o, D.panPhoto(o0, p.x - s.x, p.y - s.y)); place(o); moving([o]); },
+    (_, cancelled) => { if (cancelled) { Object.assign(o, { fx: o0.fx, fy: o0.fy }); place(o); } else if (moved) commit([o], ['fx', 'fy']); if (moved) letGo(hand, cancelled); });
 }
 function startMarq(e) {
   e.preventDefault();
@@ -621,7 +650,7 @@ function startEdit(o, el) {
     el.contentEditable = 'false';
     const changed = body !== o.body;
     o.body = body;
-    if (changed) { drawObjects(); commit([o]); } else { fit(o, el); redrawLight(); }
+    if (changed) { drawObjects(); commit([o], ['body']); } else { fit(o, el); redrawLight(); }
     release();
   }, { once: true });
 }
@@ -646,11 +675,11 @@ const ACT = {
     create(o, 'text');
   },
   remove: removeSel,
-  bleed: () => { const o = selObjs()[0]; Object.assign(o, D.bleedBox(o)); place(o); commit([o]); },
-  whole: () => { const o = selObjs()[0]; Object.assign(o, D.wholeBox(o), { fx: 0.5, fy: 0.5 }); place(o); commit([o]); },
-  size: (b) => { const o = selObjs()[0]; o.size = +b.dataset.size; drawObjects(); commit([o]); },
-  color: (b) => { const o = selObjs()[0]; o.color = b.dataset.color; drawObjects(); commit([o]); },
-  font: (b) => { const o = selObjs()[0]; o.font = b.dataset.font; drawObjects(); commit([o]); },
+  bleed: () => { const o = selObjs()[0]; Object.assign(o, D.bleedBox(o)); place(o); commit([o], ['x', 'y', 'w', 'h']); },
+  whole: () => { const o = selObjs()[0]; Object.assign(o, D.wholeBox(o), { fx: 0.5, fy: 0.5 }); place(o); commit([o], ['x', 'y', 'w', 'h', 'fx', 'fy']); },
+  size: (b) => { const o = selObjs()[0]; o.size = +b.dataset.size; drawObjects(); commit([o], ['size']); },
+  color: (b) => { const o = selObjs()[0]; o.color = b.dataset.color; drawObjects(); commit([o], ['color']); },
+  font: (b) => { const o = selObjs()[0]; o.font = b.dataset.font; drawObjects(); commit([o], ['font']); },
   model: (b) => { const spread = S.pos; S.sel = []; save(() => ({ spread, model: b.dataset.model, lang: LANG }), { url: `/api/numero/${ID}/modello`, then: (_, e) => toast(t('toast.model'), S.pending > 1 ? null : e) }); },
   spread: (b) => openSpread(+b.dataset.spread),
 };
@@ -677,7 +706,7 @@ app.addEventListener('click', (e) => {
 $('#insp').addEventListener('change', (e) => {
   const f = e.target.dataset.field, o = selObjs()[0];
   if (!f || !o) return;
-  if (f === 'body') { if (e.target.dataset.dirty) { delete e.target.dataset.dirty; commit([o]); } return; }
+  if (f === 'body') { if (e.target.dataset.dirty) { delete e.target.dataset.dirty; commit([o], ['body']); } return; }
   const v = D.parse(e.target.value), pt = f === 'size', box = { x: o.x, y: o.y, w: o.w, h: o.h, [f]: v };
   const bad = Number.isNaN(v) ? 'num' : pt ? (v < D.MIN_PT || v > D.MAX_PT ? 'pt' : '') : D.checkBox(isText(o) ? { ...box, h: 10 } : box, o.kind); // a text's height is measured again by place()
   clearErr(e.target);
@@ -692,11 +721,11 @@ $('#insp').addEventListener('change', (e) => {
     return;
   }
   if (v === o[f]) return drawInsp();
-  if (pt) { o.size = Math.round(v * 10) / 10; drawObjects(); return commit([o]); }
+  if (pt) { o.size = Math.round(v * 10) / 10; drawObjects(); return commit([o], ['size']); }
   Object.assign(o, box);
   S.moved = true;
   place(o);
-  commit([o]);
+  commit([o], isText(o) ? ['x', 'y', 'w'] : ['x', 'y', 'w', 'h']);
 });
 // The text written in the inspector is held like the one written on the page.
 $('#insp').addEventListener('focusin', (e) => { const o = selObjs()[0]; if (e.target.id === 'f-body' && o) hold(o.id); });
@@ -742,6 +771,7 @@ addEventListener('keydown', (e) => {
   const n = (e.shiftKey ? 10 : 1), b = D.bbox(sel), c = D.clampMove(b, d[0] * n, d[1] * n); // arrows never snap
   sel.forEach((o) => { o.x += c.dx; o.y += c.dy; place(o); });
   arrow.objs = sel;
+  arrow.claim ||= claim(sel, ['x', 'y']);
   moving(sel);
   clearTimeout(arrow.t);
   arrow.t = setTimeout(flushArrows, 600);
@@ -763,7 +793,12 @@ const syncInert = () => ['bar', 'lib', 'desk', 'insp', 'strip'].forEach((id) => 
 function leaving() {
   S.hiding = true;
   flushArrows();
+  stopWriting();
+}
+// On the page or in the inspector: what was written is saved (or counted as lost) and the text is given back.
+function stopWriting() {
   if (S.edit) elOf(S.edit)?.blur();
+  if (document.activeElement?.id === 'f-body') document.activeElement.blur();
 }
 addEventListener('pagehide', leaving);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leaving(); else S.hiding = false; });

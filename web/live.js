@@ -40,6 +40,7 @@ function hangup() {
   es?.close();
   es = null;
   S.client = '';
+  S.peers = []; // with no name of mine I would take my own window for somebody else's
   clearTimeout(gapTimer);
   const left = [...waiting.values()].flat();
   waiting.clear();
@@ -53,12 +54,13 @@ function goOffline() {
   if (!S.offline) {
     S.offline = true;
     S.epoch++;
+    S.lost += S.queued; // waiting their turn: they will not leave
     flushArrows(); // not sent: counted as lost by save()
-    if (S.edit) elOf(S.edit)?.blur();
+    stopWriting();
+    S.ahead.clear();
     S.holding = 0;
     Object.assign(mine, { x: null, y: null, edit: 0 });
     delete mine.objs;
-    S.peers = [];
     forget();
     drawPeople();
     app.classList.add('offline');
