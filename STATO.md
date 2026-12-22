@@ -1,14 +1,15 @@
 # Stato
 
-## Consegna 2026-12-22 (thread «Studiare l'adeguamento agli standard», seconda parte) · IN PR
-- Stato: la scrivania del mockup approvato (decisione 52) è nel codice, sul ramo `claude/project-thread-7bj2e5`; la PR aspetta l'«unisci» di Lorenzo.
+## Consegna 2026-12-22 (thread «Studiare l'adeguamento agli standard», seconda parte) · UNITA
+- Stato: la scrivania del mockup approvato (decisione 52) è su `main`: PR 44 unita il 22/12 su «unisci» di Lorenzo (commit 0a65065).
 - Checklist:
   - [x] Zoom, spostamento della vista e testo scritto da vicino (`web/desk.js`, «layout of the stage» e «the view»); pannelli che si chiudono; riga unica in basso (`#foot`)
   - [x] Pannello del testo corto, scelte col contorno, scrivania aperta anche con il browser ingrandito (`web/desk.css`)
   - [x] Prove della scrivania in Chromium con i casi nuovi (zoom, pannelli, 720 × 450, 1340 × 689), prove Go, `deskmath`
   - [x] SPEC 5 «Vista», DESIGN.md, decisione 52, mockup archiviato in `docs/mockup/scrivania-2026-12-22/`, contratto `test/desk-states.html`
   - [x] Controllo in contesto pulito: 8 rilievi (nessuno perdeva dati) corretti e coperti da prove; le correzioni non hanno avuto un secondo giro
-  - [ ] «unisci» di Lorenzo, poi messaggio per FrameClub tecnico
+  - [x] Messaggio per FrameClub tecnico affidato al coordinatore
+- Prossimo passo, in un thread nuovo: i gesti che mancano secondo lo studio (ripeti, duplica, sostituisci foto, sopra e sotto), dopo l'ok di Lorenzo.
 - Non provati: Safari (il pizzico lì usa eventi suoi), telefono vero, lettore di schermo, cornice vera della Home.
 - Al deploy: nessuna impostazione nuova, il database non cambia.
 
