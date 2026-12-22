@@ -1,4 +1,6 @@
 // FotoZine pages: Nuovo numero (summary line), Scegli le foto (tray, author, confirm).
+// In the Home's frame: tell the Home that the page is here (as cornice.js does for the login).
+if (parent !== window) parent.postMessage({ frameclub: 'pronto' }, '*');
 const one = (sel, root = document) => root.querySelector(sel);
 const all = (sel, root = document) => [...root.querySelectorAll(sel)];
 

@@ -15,3 +15,5 @@ document.getElementById('entra').addEventListener('click', () => {
     } catch (e) { /* offline for a moment: next turn */ }
   }, 2000);
 });
+// Tell the Home that the page is here; without it the Home asks «Non si vede?» after 4 s.
+if (parent !== window) parent.postMessage({ frameclub: 'pronto' }, '*');
