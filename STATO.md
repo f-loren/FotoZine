@@ -1,7 +1,7 @@
 # Stato
 
-## Consegna 2026-12-22 (thread «Studiare l'adeguamento agli standard») · PR IN ATTESA DELL'«UNISCI»
-- Stato: correzioni dello studio (decisione 51) sul ramo `claude/project-thread-7bj2e5`.
+## Consegna 2026-12-22 (thread «Studiare l'adeguamento agli standard») · UNITA
+- Stato: PR 42 unita il 22/12 su «unisci» di Lorenzo (commit 0b047d9): correzioni dello studio (decisione 51). Il mockup della scrivania (https://claude.ai/artifact/F3Qtb8awNGX6hmayioHSvb) aspetta il suo parere.
 - Checklist:
   - [x] «Impostazioni del numero» (`settings.go`, `settings_test.go`): nome, pagine, passaggio al gruppo, album; tutto o niente
   - [x] Foto dentro la cornice da tastiera (Invio, frecce, Esc) e con quattro pulsanti da 2 mm (`web/desk.js`)
