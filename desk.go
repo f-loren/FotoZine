@@ -1047,7 +1047,7 @@ func deskMain(args []string) error {
 	}
 	fmt.Printf("http://%s/numero/%d/scrivania\n", net.JoinHostPort(host, port), first)
 	mux := http.NewServeMux()
-	mux.Handle("GET /web/", http.FileServerFS(webFiles))
+	mux.Handle("GET /web/", webHandler())
 	al := newAlbums(*album, filepath.Join(*data, "anteprime"))
 	(&deskAPI{db: db, albums: al, who: func(*http.Request) (string, string, bool) { return "dev", "Tu", true }}).register(mux)
 	return (&http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}).Serve(ln)

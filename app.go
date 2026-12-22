@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/sha256"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -61,9 +62,22 @@ func newServer(db *sql.DB, al *albums, o *oidc, secure bool) (*server, error) {
 	return s, nil
 }
 
+// webHandler serves the files of the pages. Browsers and proxies must ask again every time (304 if nothing changed):
+// a new page with an old script does not start.
+func webHandler() http.Handler {
+	files := http.FileServerFS(webFiles)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if b, err := webFiles.ReadFile(strings.TrimPrefix(r.URL.Path, "/")); err == nil {
+			w.Header().Set("Cache-Control", "no-cache")
+			w.Header().Set("ETag", fmt.Sprintf(`"%x"`, sha256.Sum256(b)))
+		}
+		files.ServeHTTP(w, r)
+	})
+}
+
 func (s *server) routes() http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle("GET /web/", http.FileServerFS(webFiles))
+	mux.Handle("GET /web/", webHandler())
 	mux.HandleFunc("GET /accesso", s.login)
 	mux.HandleFunc("GET /accesso/ritorno", s.loginReturn)
 	mux.HandleFunc("GET /uscito", func(w http.ResponseWriter, r *http.Request) { s.page(w, r, http.StatusOK, "out", nil) })
