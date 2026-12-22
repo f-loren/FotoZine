@@ -999,3 +999,18 @@ func TestDeleteIssue(t *testing.T) {
 		t.Errorf("the deleted issue after a new one: %d", code)
 	}
 }
+
+// After an update the browser must not keep the old scripts: every file is asked again, and 304 when it is the same.
+func TestWebFilesAskedAgain(t *testing.T) {
+	b := newTestApp(t).browser(t)
+	code, _, h := b.do("GET", "/web/desk.js", nil, nil)
+	if code != http.StatusOK || h.Get("Cache-Control") != "no-cache" || h.Get("ETag") == "" {
+		t.Fatalf("%d %v", code, h)
+	}
+	if code, _, _ = b.do("GET", "/web/desk.js", nil, http.Header{"If-None-Match": {h.Get("ETag")}}); code != http.StatusNotModified {
+		t.Fatalf("same file: %d", code)
+	}
+	if code, _, _ = b.do("GET", "/web/desk.js", nil, http.Header{"If-None-Match": {`"old"`}}); code != http.StatusOK {
+		t.Fatalf("changed file: %d", code)
+	}
+}
