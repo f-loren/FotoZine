@@ -13,7 +13,9 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const r2 = (v) => Math.round(v * 100) / 100;
 const IC = { back: '<path d="M15 18l-6-6 6-6"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
   text: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-  warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', noimg: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 4l18 16"/>' };
+  warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', noimg: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 4l18 16"/>',
+  minus: '<path d="M6 12h12"/>', plus: '<path d="M6 12h12M12 6v12"/>', guides: '<path d="M8 3v18M16 3v18M3 8h18M3 16h18" stroke-dasharray="2.5 2.5"/>', photos: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 16l5-5 5 5 3-3 5 5"/>',
+  shutL: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M16 10l-2 2 2 2"/>', shutR: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16M8 10l2 2-2 2"/>' };
 const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 
 const ID = +(location.pathname.match(/\/numero\/(\d+)/) || [])[1];
@@ -22,6 +24,7 @@ const URL_G = `/api/numero/${ID}/gesto`;
 const app = $('#app');
 const S = { name: '', pages: 16, me: '', objs: new Map(), fin: [], tray: [], pos: 0, sel: [], guides: true, edit: null, pan: null,
   undo: [], moved: false, toast: null, epoch: 0, pending: 0, q: Promise.resolve(), k: 1, inspKey: '', offline: false, loaded: false, hiding: false,
+  z: 0, fit: 1, shut: {}, // the view: z = 0 the whole spread (then the scale is fit), otherwise the scale, 1 = as large as on paper; shut = the panels put away
   rev: 0, client: '', you: '', peers: [], ghost: new Map(), holding: 0, lost: 0, queued: 0, // live.js
   ahead: new Set() }; // {ids, keys} changed here and not saved yet: what arrives must not take them back
 const EDIT = 'input,textarea,[contenteditable]:not([contenteditable=false])';
@@ -146,13 +149,94 @@ function place(o) {
 }
 
 // ---- layout of the stage ----
+const fitEl = $('#fit');
 function layout() {
-  const f = $('#fit'), { sw, sh, s } = D.fitStage(f.clientWidth, f.clientHeight), st = $('#stage');
+  const c = getComputedStyle(fitEl), pad = (a, b) => parseFloat(c[a]) + parseFloat(c[b]); // offset sizes: scroll bars must not change the scale
+  S.fit = D.fitStage(fitEl.offsetWidth - pad('paddingLeft', 'paddingRight'), fitEl.offsetHeight - pad('paddingTop', 'paddingBottom')).s;
+  const st = $('#stage'), s = S.z || S.fit, sw = s * D.SPREAD_W * D.MM_PX;
   st.style.setProperty('--sw', sw.toFixed(2) + 'px');
-  st.style.setProperty('--sh', sh.toFixed(2) + 'px');
+  st.style.setProperty('--sh', ((sw * D.PAGE_H) / D.SPREAD_W).toFixed(2) + 'px');
   st.style.setProperty('--s', s.toFixed(5));
   S.k = sw / D.SPREAD_W || 1;
+  fitEl.classList.toggle('scrolls', !!S.z);
+  st.classList.toggle('far', s < 0.3); // no room for the names of the guides
+  $('#zoom-now').textContent = Math.round(s * 100) + '%';
+  $('[data-act=zoom][data-z=fit]').setAttribute('aria-disabled', !S.z);
 }
+const relayout = () => { layout(); drawOv(); drawCursors(); };
+
+// ---- the view: zoom, moving, panels ----
+const STEPS = [0.5, 0.75, 1, 1.5, 2, 3], Z_MIN = 0.25, Z_MAX = 4;
+// v = 0: the whole spread. What is under (cx, cy), or in the middle, stays there. snap = false in a pinch: its steps are so small that they would never leave the whole spread.
+function zoom(v, cx, cy, snap = true) {
+  if (app.classList.contains('is-dragging')) return; // what is in the hand would jump
+  const st = $('#stage'), r = st.getBoundingClientRect(), f = fitEl.getBoundingClientRect();
+  cx ??= f.left + f.width / 2;
+  cy ??= f.top + f.height / 2;
+  const fx = (cx - r.left) / r.width, fy = (cy - r.top) / r.height;
+  S.z = v && D.clamp(v, Math.min(Z_MIN, S.fit), Z_MAX); // in a low window the whole spread is smaller than Z_MIN
+  if (snap && Math.abs(S.z - S.fit) < 0.01) S.z = 0;
+  relayout();
+  const n = st.getBoundingClientRect();
+  fitEl.scrollLeft += n.left + fx * n.width - cx;
+  fitEl.scrollTop += n.top + fy * n.height - cy;
+}
+function zoomTo(step) {
+  const s = S.z || S.fit, all = [Z_MIN, ...STEPS, Z_MAX, S.fit].sort((a, b) => a - b);
+  if (step === 'in') zoom(all.find((p) => p > s * 1.02) ?? s);
+  else if (step === 'out') zoom(all.reverse().find((p) => p < s * 0.98) ?? s);
+  else zoom(step === 'full' ? 1 : 0);
+}
+// A text too small to be read on screen: the view comes close while it is written, then goes back where it was.
+let from = null, goBack, pressed = false; // from = the view before; mine = the scale given here: changed by hand meanwhile, it stays
+addEventListener('pointerdown', () => { pressed = true; }, true);
+for (const up of ['pointerup', 'pointercancel']) addEventListener(up, () => { pressed = false; }, true);
+function back() {
+  if (S.edit) return;
+  // a press ended the writing: first what it does (a drag, a button, a double click on another text), then the view
+  if (pressed) return addEventListener('pointerup', () => { clearTimeout(goBack); goBack = setTimeout(back, 400); }, { once: true });
+  if (from && S.z === from.mine) { S.z = from.z; relayout(); fitEl.scrollLeft = from.left; fitEl.scrollTop = from.top; }
+  from = null;
+}
+function closeUp(o, el) {
+  const need = 17 / ((o.size * 96) / 72);
+  clearTimeout(goBack);
+  if (from && S.z !== from.mine) from = null;
+  if ((S.z || S.fit) < need) {
+    from ??= { z: S.z, left: fitEl.scrollLeft, top: fitEl.scrollTop };
+    zoom(need);
+    from.mine = S.z;
+    const r = el.getBoundingClientRect(), f = fitEl.getBoundingClientRect();
+    fitEl.scrollLeft += Math.min(r.left + r.width / 2 - f.left - f.width / 2, r.left - f.left - 20);
+    fitEl.scrollTop += Math.min(r.top + r.height / 2 - f.top - f.height / 2, r.top - f.top - 40);
+  }
+  if (from) el.addEventListener('blur', () => { goBack = setTimeout(back); }, { once: true });
+}
+function startView(e) { // space and drag
+  e.preventDefault();
+  const { scrollLeft, scrollTop } = fitEl;
+  track((ev) => { fitEl.scrollLeft = scrollLeft - ev.clientX + e.clientX; fitEl.scrollTop = scrollTop - ev.clientY + e.clientY; }, () => { });
+}
+fitEl.addEventListener('wheel', (e) => { // a pinch on the trackpad arrives as a wheel with Ctrl
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  zoom((S.z || S.fit) * Math.exp(-e.deltaY / 200), e.clientX, e.clientY, false);
+}, { passive: false });
+let pinch = 1; // Safari has its own events for it
+fitEl.addEventListener('gesturestart', (e) => { e.preventDefault(); pinch = S.z || S.fit; });
+fitEl.addEventListener('gesturechange', (e) => { e.preventDefault(); zoom(pinch * e.scale, e.clientX, e.clientY, false); });
+
+const narrow = matchMedia('(max-width: 1099px)'); // little room: the panels start shut, and one at a time
+function setPanels(shut) {
+  Object.assign(S.shut, shut);
+  for (const id of ['lib', 'insp']) {
+    $('#' + id).hidden = !!S.shut[id];
+    $(`.reopen[data-panel=${id}]`).hidden = !S.shut[id];
+    app.classList.toggle('no-' + id, !!S.shut[id]);
+  }
+  relayout();
+}
+const shutBtn = (id) => `<button class="round" type="button" data-act="panel" data-panel="${id}" aria-label="${esc(t(`panel.${id}Shut`))}" title="${esc(t(`panel.${id}Shut`))}">${ic(id === 'lib' ? 'shutL' : 'shutR')}</button>`;
 
 // ---- overlay: pixels, never scaled ----
 const GUIDES = () => `<i class="gd gd-bleed"></i><i class="gd gd-safe l"></i><i class="gd gd-safe r"></i><i class="gd gd-fold"></i><span class="gd gd-l b">${esc(t('guide.bleed'))}</span><span class="gd gd-l f">${esc(t('guide.fold'))}</span><span class="gd gd-l s">${esc(t('guide.safe'))}</span>`;
@@ -195,9 +279,14 @@ function drawBar() {
 }
 let barHtml = '';
 function initTools() {
-  $('#tools').innerHTML = `<button class="btn" type="button" data-act="undo">${ic('undo')}${esc(t('tools.undo'))}</button><button class="sw" type="button" role="switch" aria-checked="true" data-act="guides">${esc(t('tools.guides'))}<i></i></button><button class="btn end" type="button" data-act="finish" aria-pressed="false">${ic('check')}${esc(t('tools.finish'))}</button>`;
+  const named = (s, key) => `aria-label="${esc(s)}" title="${esc(s)}${key ? ` (${key})` : ''}"`, mod = MOD === '⌘' ? '⌘' : 'Ctrl+';
+  $('#tools').innerHTML = `<button class="btn sq" type="button" data-act="undo" ${named(t('tools.undo'), UNDO)}>${ic('undo')}</button><button class="btn sq" type="button" role="switch" aria-checked="true" data-act="guides" ${named(t('tools.guides'))}>${ic('guides')}</button>
+<div class="zoom" role="group" aria-label="${esc(t('zoom.label'))}"><button type="button" data-act="zoom" data-z="out" ${named(t('zoom.out'), mod + '−')}>${ic('minus')}</button><button type="button" id="zoom-now" data-act="zoom" data-z="full" title="${esc(t('zoom.full'))}"></button><button type="button" data-act="zoom" data-z="in" ${named(t('zoom.in'), mod + '+')}>${ic('plus')}</button><button type="button" data-act="zoom" data-z="fit" title="${esc(t('zoom.fitHelp'))} (${mod}0)">${esc(t('zoom.fit'))}</button></div>
+<button class="btn" type="button" data-act="finish" aria-pressed="false" title="${esc(t('tools.finish'))}">${ic('check')}<span class="tx">${esc(t('tools.finish'))}</span></button>`;
+  $('#strip').setAttribute('aria-label', t('strip.title'));
+  $('#desk').insertAdjacentHTML('beforeend', `<button class="reopen" type="button" data-act="panel" data-panel="lib" hidden>${ic('photos')}${esc(t('panel.lib'))}</button><button class="reopen" type="button" data-act="panel" data-panel="insp" hidden>${esc(t('panel.insp'))}${ic('settings')}</button>`);
   const slots = { margine: [[12, 10, 26, 66], [62, 10, 26, 66]], vivo: [[50, 0, 50, 100], [6, 76, 30, 4, 't']], due: [[5, 8, 40, 41], [5, 51, 40, 41], [62, 10, 26, 66]], testo: [[7, 12, 36, 6], [7, 28, 36, 30, 't'], [62, 10, 26, 66]] };
-  $('#lib').innerHTML = `<button class="btn pri wide" type="button" data-act="add-text">${ic('text')}${esc(t('lib.addText'))}</button><h2 class="h3" id="tray-title"></h2><p class="note small">${esc(t('lib.trayHelp'))}</p><div class="lib-g" id="tray"></div><h2 class="h3">${esc(t('lib.models'))}</h2>
+  $('#lib').innerHTML = `<div class="head"><button class="btn pri" type="button" data-act="add-text">${ic('text')}${esc(t('lib.addText'))}</button>${shutBtn('lib')}</div><h2 class="h3" id="tray-title"></h2><p class="note small">${esc(t('lib.trayHelp'))}</p><div class="lib-g" id="tray"></div><h2 class="h3">${esc(t('lib.models'))}</h2>
 <div class="models" id="models">${Object.entries(slots).map(([m, l]) => `<button class="tpl" type="button" data-act="model" data-model="${m}" aria-label="${esc(t('model.' + m + 'L'))}"><span class="sp2">${l.map(([x, y, w, h, c]) => `<i${c ? ` class="${c}"` : ''} style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"></i>`).join('')}</span>${esc(t('model.' + m))}</button>`).join('')}</div>`;
   $('#lib').setAttribute('aria-label', t('lib.label'));
   $('#small h2').textContent = t('small.title');
@@ -233,20 +322,21 @@ function drawTray() {
 const DIRS = { left: [-1, 0, 180], up: [0, -1, -90], down: [0, 1, 90], right: [1, 0, 0] };
 const panTo = (o, dir) => D.panPhoto(o, 2 * DIRS[dir][0], 2 * DIRS[dir][1]);
 const canPan = (o, dir) => { const p = panTo(o, dir), now = D.panPhoto(o, 0, 0); return Math.abs(p.fx - now.fx) + Math.abs(p.fy - now.fy) > 1e-4; }; // now: what is seen, whatever fx says
-const field = (f, label, unit = t('insp.mm')) => `<div class="fld"><label class="lbl" for="f-${f}">${esc(label)}</label><span class="unit"><input class="inp" id="f-${f}" data-field="${f}" inputmode="decimal" autocomplete="off"><em>${esc(unit)}</em></span></div>`;
+const field = (f, label) => `<div class="fld"><label class="lbl" for="f-${f}">${esc(label)}</label><span class="unit"><input class="inp" id="f-${f}" data-field="${f}" inputmode="decimal" autocomplete="off"><em>${esc(t('insp.mm'))}</em></span></div>`;
 const removeBtn = (ghost) => `<button class="btn${ghost ? ' ghost' : ''}" type="button" data-act="remove">${esc(t('insp.remove'))}</button>`;
+const head = (attrs, title = '') => `<div class="head"><h2 class="h3"${attrs}>${esc(title)}</h2>${shutBtn('insp')}</div>`;
 function inspHtml(mode, o) {
-  if (mode === 'many') return `<h2 class="h3" id="i-h"></h2><p class="note">${esc(t('insp.manyHelp'))}</p><div class="acts col">${removeBtn()}</div>`;
-  if (mode === 'photo' || mode === 'missing') return `<h2 class="h3">${esc(t('insp.photo'))}</h2><div class="sema" id="semaforo"></div>${mode === 'missing' ? '' :
+  if (mode === 'many') return `${head(' id="i-h"')}<p class="note">${esc(t('insp.manyHelp'))}</p><div class="acts col">${removeBtn()}</div>`;
+  if (mode === 'photo' || mode === 'missing') return `${head('', t('insp.photo'))}<div class="sema" id="semaforo"></div>${mode === 'missing' ? '' :
     `<div class="dims">${field('x', t('insp.x'))}${field('y', t('insp.y'))}${field('w', t('insp.w'))}${field('h', t('insp.h'))}</div><div class="fld"><span class="lbl" id="pan-l">${esc(t('insp.pan'))}</span><div class="pair pan-b" role="group" aria-labelledby="pan-l">${Object.keys(DIRS).map((d) => `<button class="btn" type="button" data-act="pan" data-dir="${d}" aria-label="${esc(t('insp.pan.' + d))}" title="${esc(t('insp.pan.' + d))}" style="--giro:${DIRS[d][2]}deg">${ic('arrow')}</button>`).join('')}</div></div><div class="acts col"><button class="btn" type="button" data-act="bleed">${esc(t('insp.bleed'))}</button><button class="btn" type="button" data-act="whole">${esc(t('insp.whole'))}</button>${removeBtn(true)}</div>`}${mode === 'missing' ? `<div class="acts col">${removeBtn(true)}</div>` : ''}<p class="note small"><span class="fname" id="i-file"></span></p>`;
-  if (mode === 'text') return `<h2 class="h3">${esc(t('insp.text'))}</h2><div class="dims three">${field('x', t('insp.x'))}${field('y', t('insp.y'))}${field('w', t('insp.w'))}</div><div class="fld"><span class="lbl">${esc(t('insp.font'))}</span><div class="pair"><button class="chip" type="button" data-act="font" data-font="serif">${esc(t('insp.fontSerif'))}</button><button class="chip" type="button" data-act="font" data-font="sans">${esc(t('insp.fontSans'))}</button></div></div>
-<div class="fld"><span class="lbl">${esc(t('insp.size'))}</span><div class="opts">${[9, 11, 30].map((n) => `<button class="chip" type="button" data-act="size" data-size="${n}"><span>${esc(t('insp.size' + n))}</span><span>${esc(t('insp.pt', n))}</span></button>`).join('')}</div></div>
-${field('size', t('insp.sizeFree', D.MIN_PT, D.MAX_PT), t('insp.ptUnit'))}
-<div class="fld"><span class="lbl">${esc(t('insp.color'))}</span><div class="pair"><button class="chip" type="button" data-act="color" data-color="black">${esc(t('insp.colorBlack'))}</button><button class="chip" type="button" data-act="color" data-color="white">${esc(t('insp.colorWhite'))}</button></div></div>
-<div class="fld"><label class="lbl" for="f-body">${esc(t('insp.body'))}</label><textarea id="f-body" data-field="body" rows="4" maxlength="5000"></textarea></div><div class="acts col">${removeBtn(true)}</div>`;
-  if (mode === 'other') return `<h2 class="h3">${esc(t('insp.colophon'))}</h2><p class="note">${esc(t('insp.colophonHelp'))}</p><div class="fld"><label class="lbl" for="f-free">${esc(t('insp.free'))}</label><textarea id="f-free" data-field="free" rows="3" maxlength="200"></textarea></div>`;
+  if (mode === 'text') return `${head('', t('insp.text'))}<div class="fld"><label class="lbl" for="f-body">${esc(t('insp.body'))}</label><textarea id="f-body" data-field="body" rows="2" maxlength="5000"></textarea></div>
+<div class="fld"><span class="lbl" id="l-font">${esc(t('insp.font'))}</span><div class="pair" role="group" aria-labelledby="l-font"><button class="chip serif" type="button" data-act="font" data-font="serif">${esc(t('insp.fontSerif'))}</button><button class="chip sans" type="button" data-act="font" data-font="sans">${esc(t('insp.fontSans'))}</button></div></div>
+<div class="fld"><div class="row"><label class="lbl" for="f-size" id="l-size">${esc(t('insp.size'))}</label><span class="unit" title="${esc(t('insp.sizeFree', D.MIN_PT, D.MAX_PT))}"><input class="inp" id="f-size" data-field="size" inputmode="decimal" autocomplete="off"><em>${esc(t('insp.ptUnit'))}</em></span></div><div class="pair" role="group" aria-labelledby="l-size">${[9, 11, 30].map((n) => `<button class="chip" type="button" data-act="size" data-size="${n}" title="${esc(t('insp.pt', n))}">${esc(t('insp.size' + n))}</button>`).join('')}</div></div>
+<div class="row"><span class="lbl" id="l-color">${esc(t('insp.color'))}</span><div class="pair" role="group" aria-labelledby="l-color"><button class="chip" type="button" data-act="color" data-color="black">${esc(t('insp.colorBlack'))}</button><button class="chip" type="button" data-act="color" data-color="white">${esc(t('insp.colorWhite'))}</button></div></div>
+<div class="dims three">${field('x', t('insp.x'))}${field('y', t('insp.y'))}${field('w', t('insp.w'))}</div><div class="acts col">${removeBtn(true)}</div>`;
+  if (mode === 'other') return `${head('', t('insp.colophon'))}<p class="note">${esc(t('insp.colophonHelp'))}</p><div class="fld"><label class="lbl" for="f-free">${esc(t('insp.free'))}</label><textarea id="f-free" data-field="free" rows="3" maxlength="200"></textarea></div>`;
   const keys = ['click', 'drag', 'arrows', 'undo', 'del'].map((n) => `<dt>${esc(t('keys.' + n, MOD, UNDO))}</dt><dd>${esc(t('keys.' + n + 'D', MOD, UNDO))}</dd>`).join('');
-  return `<h2 class="h3" id="i-h"></h2><p class="note" id="i-note"></p><div class="sema" id="semaforo" hidden></div><dl class="keys">${keys}</dl>`;
+  return `${head(' id="i-h"')}<p class="note" id="i-note"></p><div class="sema" id="semaforo" hidden></div><dl class="keys">${keys}</dl>`;
 }
 const semaHtml = (lv, b, d) => `<i class="dot ${lv}"></i><span><b>${esc(b)}</b> ${esc(d)}</span>`;
 function drawInsp() {
@@ -291,10 +381,11 @@ function drawStrip() {
     const pos2 = `left:${(o.x / 2.96).toFixed(2)}%;top:${(o.y / 2.1).toFixed(2)}%;width:${(o.w / 2.96).toFixed(2)}%;height:${(o.h / 2.1).toFixed(2)}%`;
     return isPhoto(o) ? `<span class="mp" style="${pos2}${isMissing(o) ? '' : `;background:url('${src(o.file, 400)}') ${(o.fx * 100).toFixed(0)}% ${(o.fy * 100).toFixed(0)}%/cover`}"></span>` : `<span class="mt" style="${pos2}"></span>`;
   }).join('');
-  let h = `<span class="strip-h"><b>${esc(t('strip.title'))}</b>${esc(t('strip.sub', S.pages))}</span>`;
+  let h = '';
   for (let i = 0; i < S.pages / 2; i++) {
-    const fin = !!S.fin[i], fix = needsFix(i), there = others(i);
-    h += `<button class="mini${i === S.pos ? ' on' : ''}" type="button" data-act="spread" data-spread="${i}" aria-label="${esc(spreadLabel(i) + (fin ? t('strip.done') : '') + (fix ? t('strip.fix') : '') + there.map((p) => ', ' + p.name).join(''))}"${i === S.pos ? ' aria-current="true"' : ''}><span class="pp"><span class="pg"></span><span class="pg"></span><span class="lay">${lay(i)}</span><i class="fold"></i>${there.length ? `<span class="who">${there.slice(0, 3).map((p) => avatar(p, 'sm ')).join('')}</span>` : ''}${fin || fix ? `<span class="ics">${fin ? `<span class="ic" title="${esc(t('strip.finished'))}">${ic('check')}</span>` : ''}${fix ? `<span class="ic w" title="${esc(t('strip.warn'))}">${ic('warn')}</span>` : ''}</span>` : ''}</span><span class="mini-l">${esc(spreadLabel(i))}</span></button>`;
+    const fin = !!S.fin[i], fix = needsFix(i), there = others(i), l = D.label(i, S.pages);
+    const name = esc(spreadLabel(i) + (fin ? t('strip.done') : '') + (fix ? t('strip.fix') : '') + there.map((p) => ', ' + p.name).join(''));
+    h += `<button class="mini${i === S.pos ? ' on' : ''}" type="button" data-act="spread" data-spread="${i}" aria-label="${name}" title="${name}"${i === S.pos ? ' aria-current="true"' : ''}><span class="pp"><span class="pg"></span><span class="pg"></span><span class="lay">${lay(i)}</span><i class="fold"></i>${there.length ? `<span class="who">${there.slice(0, 3).map((p) => avatar(p, 'sm ')).join('')}</span>` : ''}${fin || fix ? `<span class="ics">${fin ? `<span class="ic" title="${esc(t('strip.finished'))}">${ic('check')}</span>` : ''}${fix ? `<span class="ic w" title="${esc(t('strip.warn'))}">${ic('warn')}</span>` : ''}</span>` : ''}</span><span class="mini-l">${esc(l.cover ? t('strip.cover') : t('strip.pages', l.a, l.b))}</span></button>`;
   }
   const strip = $('#strip'), left = strip.scrollLeft, had = strip.contains(document.activeElement) && document.activeElement.dataset.spread;
   if (h !== stripHtml) strip.innerHTML = stripHtml = h; // others' changes must not replace a button under the pointer
@@ -305,7 +396,7 @@ function drawStrip() {
 }
 
 // ---- hint and short notices ----
-let toastTimer, hintHtml = '';
+let toastTimer, hintTimer, hintHtml = '';
 // entry = the gesture the notice talks about: its Annulla undoes that one, and goes away when another gesture starts.
 function toast(msg, entry) {
   S.toast = { msg, entry };
@@ -327,9 +418,13 @@ function hintText() {
 }
 function drawHint() {
   const h = $('#hint'), m = S.toast;
-  h.className = m ? 'hint toast' : 'hint';
+  h.classList.toggle('toast', !!m);
   const html = `${ic('info')}<span>${esc(m ? m.msg : hintText())}</span>${m && m.entry ? `<button class="btn" type="button" data-act="toast-undo">${esc(t('toast.undo'))}</button>` : ''}`;
-  if (html !== hintHtml) h.innerHTML = hintHtml = html;
+  if (html === hintHtml) return;
+  h.innerHTML = hintHtml = html;
+  h.classList.remove('gone'); // read, it leaves the page free
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => h.classList.add('gone'), 7000);
 }
 
 function redraw() {
@@ -489,7 +584,7 @@ function removeSel() {
   S.pan = null;
   const entry = save(() => ({ ops: objs.map((o) => ({ op: 'del', id: o.id })) }));
   redraw();
-  if (held) (cur().length ? elOf(cur().at(-1).id) : $('[data-act=add-text]')).focus(); // the focus was on what has gone
+  if (held) (cur().length ? elOf(cur().at(-1).id) : $(S.shut.lib ? '.reopen[data-panel=lib]' : '[data-act=add-text]')).focus(); // the focus was on what has gone
   toast(objs.length > 1 ? t('toast.removedN') : t(isPhoto(objs[0]) ? 'toast.removedPhoto' : 'toast.removedText'), entry);
 }
 
@@ -599,8 +694,8 @@ function startTray(e, tt) {
     justDragged = true;
     setTimeout(() => (justDragged = false));
     if (cancelled) return;
-    const r = $('#stage').getBoundingClientRect();
-    if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return toast(t('toast.dropHere'));
+    const r = $('#stage').getBoundingClientRect(); // magnified, it goes on under the panels: those are not the page
+    if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom || !document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#desk')) return toast(t('toast.dropHere'));
     const p = pt(ev);
     addPhoto(f, p.x, p.y, f.pw >= f.ph ? 70 : 50);
   });
@@ -614,9 +709,12 @@ function addPhoto(f, cx, cy, w) {
 }
 
 app.addEventListener('pointerdown', (e) => {
-  if (e.button || small() || S.offline) return;
+  if (e.button || small()) return;
+  const g = e.target, f = fitEl.getBoundingClientRect();
+  if (g === fitEl && (e.clientX - f.left >= fitEl.clientWidth || e.clientY - f.top >= fitEl.clientHeight)) return; // its scroll bars
+  if (fitEl.classList.contains('hand') && fitEl.contains(g)) return startView(e);
+  if (S.offline) return;
   flushArrows();
-  const g = e.target;
   if (!g.closest(EDIT) && document.activeElement !== document.body) document.activeElement.blur();
   if (g.closest('.tt')) return startTray(e, g.closest('.tt'));
   if (g.closest('.selbox i')) return startResize(e, g.closest('.selbox i').dataset.h);
@@ -644,6 +742,7 @@ app.addEventListener('dblclick', (e) => {
 });
 function startEdit(o, el) {
   S.edit = o.id; S.sel = [o.id]; S.pan = null;
+  closeUp(o, el);
   try { el.contentEditable = 'plaintext-only'; } catch { el.contentEditable = 'true'; } // shortcut: older Firefox types <div>s and Enter counts double; fine from Firefox 136
   el.spellcheck = false;
   el.style.height = 'auto';
@@ -699,6 +798,12 @@ const ACT = {
   font: (b) => { const o = selObjs()[0]; o.font = b.dataset.font; drawObjects(); commit([o], ['font']); },
   model: (b) => { const spread = S.pos; S.sel = []; save(() => ({ spread, model: b.dataset.model, lang: LANG }), { url: `/api/numero/${ID}/modello`, then: (_, e) => toast(t('toast.model'), S.pending > 1 ? null : e) }); },
   spread: (b) => openSpread(+b.dataset.spread),
+  zoom: (b) => zoomTo(b.dataset.z),
+  panel: (b) => { // in the panel: put it away; the floating button: bring it back. The focus goes to the other of the two
+    const id = b.dataset.panel, shut = !S.shut[id];
+    setPanels({ [id]: shut, ...(!shut && narrow.matches && { [id === 'lib' ? 'insp' : 'lib']: true }) });
+    $(shut ? `.reopen[data-panel=${id}]` : `#${id} [data-act=panel]`).focus();
+  },
 };
 function openSpread(pos) {
   flushArrows();
@@ -709,8 +814,8 @@ function openSpread(pos) {
   say({ x: null, y: null });
 }
 app.addEventListener('click', (e) => {
-  if (S.offline) return;
   const b = e.target.closest('[data-act]');
+  if (S.offline && !['zoom', 'panel'].includes(b?.dataset.act)) return; // looking is always possible
   if (b && !b.disabled) { flushArrows(); return ACT[b.dataset.act]?.(b); }
   const tt = e.target.closest('.tt');
   if (!tt || justDragged) return;
@@ -771,8 +876,21 @@ $('#insp').addEventListener('input', (e) => {
 
 // ---- keyboard ----
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+const ZOOM_KEYS = { '+': 'in', '=': 'in', '-': 'out', 0: 'fit' };
+let tabbed = false; // the focus is where Tab put it, not where the mouse clicked
+addEventListener('pointerdown', () => { tabbed = false; }, true);
+addEventListener('keydown', (e) => { if (e.key === 'Tab') tabbed = true; }, true);
+addEventListener('keyup', (e) => { if (e.key === ' ') fitEl.classList.remove('hand'); });
+addEventListener('blur', () => fitEl.classList.remove('hand'));
 addEventListener('keydown', (e) => {
-  if (small() || S.offline) return;
+  if (small()) return;
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && ZOOM_KEYS[e.key]) { e.preventDefault(); return zoomTo(ZOOM_KEYS[e.key]); }
+  if (e.key === ' ' && !e.target.closest(EDIT) && !(tabbed && e.target.closest('button,a,.obj'))) { // on a button reached with Tab the space bar presses it
+    e.preventDefault();
+    document.activeElement.blur(); // a button just clicked would be pressed again
+    return fitEl.classList.add('hand');
+  }
+  if (S.offline) return;
   if (e.target.closest(EDIT)) {
     if (e.key === 'Escape' && e.target.isContentEditable) { const id = +e.target.dataset.id; e.target.blur(); elOf(id)?.focus({ preventScroll: true }); } // done writing: the focus stays on the text
     return;
@@ -823,7 +941,7 @@ function showGone() {
 }
 function showSmall(title, text) { $('#small h2').textContent = title; $('#small p').textContent = text; $('#small').classList.add('show'); syncInert(); }
 // Under the "window too small" card nothing behind it can be reached, with the mouse or the keyboard.
-const syncInert = () => ['bar', 'lib', 'desk', 'insp', 'strip'].forEach((id) => ($('#' + id).inert = small()));
+const syncInert = () => ['bar', 'lib', 'desk', 'insp', 'foot'].forEach((id) => ($('#' + id).inert = small()));
 // Leaving (tab closed or hidden): what waits for its 600 ms or is being written goes now, by a request that survives the page.
 function leaving() {
   S.hiding = true;
@@ -840,10 +958,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 fz.ready.then(() => { // the words first: everything below writes them
   $('#desk').setAttribute('aria-label', t('spread.label'));
   initTools();
-  layout();
+  const room = () => setPanels({ lib: narrow.matches, insp: narrow.matches });
+  room();
+  narrow.addEventListener('change', room);
   syncInert();
   addEventListener('resize', syncInert);
-  new ResizeObserver(() => { layout(); drawOv(); drawCursors(); syncInert(); }).observe($('#fit'));
+  new ResizeObserver(() => { relayout(); syncInert(); }).observe(fitEl);
   document.fonts.addEventListener('loadingdone', () => { cur().filter((o) => !isPhoto(o)).forEach((o) => { const el = elOf(o.id); el && fit(o, el); }); drawOv(); });
   return load().then(startLive);
 }).catch((e) => (e.status === 404 ? showGone() : (startLive(), goOffline())));
