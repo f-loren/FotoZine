@@ -1,16 +1,34 @@
 # Stato
 
 ## Consegna 2026-12-22 (thread «Chiudere le piccole cose aperte») · RAMO `claude/project-thread-6dz202`, PR da unire
-- Stato: le quattro cose rimaste aperte sono fatte. `go test ./...` verde con Chromium, `node --test test/deskmath.test.mjs` verde (18 su 18).
+- Stato: le quattro cose rimaste aperte sono fatte. `go test ./...` verde con Chromium, `node --test test/deskmath.test.mjs` verde (18 su 18). Riallineato a `main` dopo la PR 36.
 - Checklist:
   - [x] Telefono: la barra in alto e il piede di «Nuovo numero» vanno a capo (`web/app.css`); visti a 360 e 390 in italiano e inglese
   - [x] La prova `inverse` conosce il colore del testo (era vecchia la prova, non l'app)
   - [x] Dopo il login si torna alla pagina chiesta (`?torna=`, solo pagine di FotoZine: `backPage` in `login.go`), anche nella cornice della Home; prima «Scegli le foto» e «Nuovo numero» davano un errore invece del login
-  - [x] Riga libera del colophon (decisione 47): campo `free` dell'oggetto colophon (`desk.go`), textarea nel pannello (`web/desk.js`), `withFree` in `web/deskmath.js`
+  - [x] Riga libera del colophon (decisione 50): campo `free` dell'oggetto colophon (`desk.go`), textarea nel pannello (`web/desk.js`), `withFree` in `web/deskmath.js`
   - [x] Controllo in contesto pulito: un rilievo (nella cornice si tornava all'elenco), corretto
-- Per il lavoro dal vivo: chi sposta il colophon rimanda anche la riga che ha a schermo (vince l'ultimo gesto, come per i testi).
+- Riallineato con il lavoro dal vivo (PR 36): la riga si vede scrivere nelle altre finestre, mentre uno la scrive il colophon è tenuto come un testo (48), spostarlo non rimanda la riga.
+- L'adattamento al lavoro dal vivo è venuto dopo il controllo: non rivisto, coperto da una prova a due finestre in `test/desk.e2e.mjs`.
 - Non provato su un telefono vero né nella cornice con la Home.
-- Al deploy: FrameClub porta FotoZine in `server/club/compose.yaml` al commit di unione. Il database non cambia.
+- Al deploy: FrameClub porta FotoZine in `server/club/compose.yaml` al commit di unione (vale anche per la PR 36). Il database non cambia.
+- Prossimo passo: «unisci» di Lorenzo sulla PR 38, poi il messaggio per FrameClub tecnico con il commit di unione.
+
+## Consegna 2026-12-22 (thread «Aggiungere il lavoro dal vivo insieme») · UNITA
+- Stato: passo 4 su `main`: PR 36 unita il 22/12 su «unisci» di Lorenzo (commit 965639f). `go test ./...` verde con Chromium (`FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`), `go vet` pulito.
+- Nasce da: Lorenzo, 22/12, «Ok procediamo con quello che ci manca»; scelte nel thread: «1. a» (la foto si vede muovere mentre la si trascina), «2. a» (un testo in scrittura non si sposta né si toglie).
+- Checklist:
+  - [x] `live.go`: chi è aperto su quale numero, colori, testo tenuto; rotte GET e POST `/api/numero/{id}/dal-vivo` (Server-Sent Events e richieste normali, decisione 49)
+  - [x] `desk.go`: ogni gesto salvato arriva alle altre finestre; 409 se l'oggetto è tenuto da un'altra; `app.go`: quante persone nell'elenco dei numeri, avviso di numero eliminato o cambiato
+  - [x] `web/live.js` e `web/desk.js`: presenze, cursori, trascinamento dal vivo, testo tenuto, ricollegamento con il conto dei gesti persi
+  - [x] Prove: `live_test.go`, prove a due finestre in `test/desk.e2e.mjs` (criteri 11 e 13, decisioni 37, 47, 48)
+  - [x] Revisione in contesto pulito: 4 casi in cui un gesto si perdeva in silenzio, corretti e coperti da prove (le correzioni non hanno avuto un secondo giro: «non rivisto»)
+  - [x] Decisioni 47-49, SPEC 7 e 10
+- Scorciatoie: tre colori per le persone, dal quarto si ripetono; la presenza sta in memoria del server (un riavvio la rifà da sola); il nome nel cartellino «sta scrivendo» si accorcia a 20 lettere.
+- Già verificato: `node --test test/deskmath.test.mjs` ha 1 prova che fallisce (`color: undefined`) anche su `main`: non è di questa PR.
+- Da verificare sul server vero: che il tunnel non trattenga gli eventi (i cursori devono muoversi subito), e Safari con due computer. Non provati Firefox e Safari.
+- Al deploy: FrameClub porta FotoZine in `server/club/compose.yaml` da 48d64c6 a 965639f o dopo (nessuna impostazione nuova, nessuna migrazione).
+- Prossimo passo: messaggio per FrameClub tecnico dato a Lorenzo il 22/12; dopo l'installazione, prova in due dal Mac mini e dal MacBook Air.
 
 ## Consegna 2026-12-20 (thread «Cornice FrameClub») · RAMO `claude/cornice-frameclub`, senza PR
 - Stato: FotoZine si può aprire nella cornice della Home. `go test ./...` verde (prove nuove in `cornice_test.go`).

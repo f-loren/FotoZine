@@ -23,6 +23,7 @@ type server struct {
 	oidc   *oidc
 	secure bool                          // https: cookies only over TLS
 	tmpl   map[string]*template.Template // by language
+	live   *hub
 
 	fanzine, chrome string // where Esporta writes the PDFs, and the Chromium that makes them
 	cornice         string // origin of the club's Home that may frame the app, "" = nobody (FOTOZINE_CORNICE)
@@ -44,7 +45,7 @@ var pageCounts = []int{8, 12, 16, 20, 24}
 func thumbURL(p string) string { return "/anteprima?n=400&f=" + url.QueryEscape(p) }
 
 func newServer(db *sql.DB, al *albums, o *oidc, secure bool) (*server, error) {
-	s := &server{db: db, albums: al, oidc: o, secure: secure, tmpl: map[string]*template.Template{}}
+	s := &server{db: db, albums: al, oidc: o, secure: secure, tmpl: map[string]*template.Template{}, live: newHub()}
 	for _, lang := range supportedLangs { // one set of pages per language: its words are in its functions
 		funcs := langFuncs(lang)
 		funcs["icon"] = func(name string) template.HTML {
@@ -76,7 +77,7 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /numero/{id}/foto", s.member(s.choose))
 	mux.HandleFunc("POST /numero/{id}/tavolo", s.member(s.toggleTray))
 	mux.HandleFunc("POST /numero/{id}/autore", s.member(s.setAuthor))
-	(&deskAPI{db: s.db, albums: s.albums, who: func(r *http.Request) (string, string, bool) {
+	(&deskAPI{db: s.db, albums: s.albums, live: s.live, who: func(r *http.Request) (string, string, bool) {
 		p, ok := s.who(r)
 		return p.Sub, p.Name, ok
 	}}).register(mux)
@@ -184,6 +185,9 @@ func (s *server) issues(w http.ResponseWriter, r *http.Request, me person) {
 		if cover.Valid && s.albums.valid(cover.String) {
 			c.Cover = thumbURL(cover.String)
 		}
+		if n := s.live.count(c.ID, me.Sub); n > 0 && !c.Mine {
+			c.Note = tr(lg, "issues.here", "note", c.Note, "here", trn(lg, "here_n", n))
+		}
 		if c.Mine {
 			data.Mine = append(data.Mine, c)
 		} else {
@@ -248,6 +252,7 @@ func (s *server) deleteIssue(w http.ResponseWriter, r *http.Request, me person) 
 		s.error(w, r, err)
 		return
 	}
+	s.live.send(id, "", "gone", struct{}{})
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
@@ -672,6 +677,7 @@ func (s *server) toggleTray(w http.ResponseWriter, r *http.Request, me person) {
 		s.error(w, r, err)
 		return
 	}
+	s.live.send(id, "", "reload", struct{}{}) // the tray and maybe the pages changed under the open desks
 	if wantsJSON(r) {
 		w.Header().Set("Content-Type", "application/json")
 		fmt.Fprintf(w, `{"tray":%d}`, count)
@@ -705,5 +711,6 @@ func (s *server) setAuthor(w http.ResponseWriter, r *http.Request, me person) {
 		s.fail(w, r, http.StatusBadRequest, key)
 		return
 	}
+	s.live.send(id, "", "reload", struct{}{}) // the colophon names the author
 	http.Redirect(w, r, chooseURL(id, r.FormValue("album")), http.StatusSeeOther)
 }

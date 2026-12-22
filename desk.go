@@ -63,6 +63,7 @@ type deskAPI struct {
 	db     *sql.DB
 	albums *albums // the album folder (read only), the size of its photos, the folder of the previews
 	who    func(*http.Request) (sub, name string, ok bool)
+	live   *hub // who is on each issue, and how changes reach them
 
 	mu  sync.Mutex // one desk transaction at a time: SQLite has one writer
 	gen sync.Map   // preview key -> *sync.Mutex
@@ -176,6 +177,11 @@ func (d *deskAPI) register(mux *http.ServeMux) {
 			}
 		}
 	}
+	if d.live == nil {
+		d.live = newHub()
+	}
+	mux.HandleFunc("GET /api/numero/{id}/dal-vivo", g(d.stream))
+	mux.HandleFunc("POST /api/numero/{id}/dal-vivo", g(d.here))
 	mux.HandleFunc("GET /numero/{id}/scrivania", g(d.page))
 	mux.HandleFunc("GET /api/numero/{id}", g(d.state))
 	mux.HandleFunc("POST /api/numero/{id}/gesto", g(d.gesture))
@@ -233,6 +239,8 @@ type deskTx struct {
 	pages    int
 	who      string
 	lang     string // of the request: the words of a conflict
+	client   string // the window that makes the gesture, "" outside the desk
+	newRev   int    // set by a gesture: what the other windows are told
 	changes  []deskChange
 	finished []deskFin
 }
@@ -253,7 +261,7 @@ func (d *deskAPI) run(w http.ResponseWriter, r *http.Request, who string, fn fun
 		return
 	}
 	defer tx.Rollback()
-	t := &deskTx{d: d, tx: tx, id: id, who: who, lang: pickLang(r), changes: []deskChange{}, finished: []deskFin{}}
+	t := &deskTx{d: d, tx: tx, id: id, who: who, lang: pickLang(r), client: r.Header.Get("X-Client"), changes: []deskChange{}, finished: []deskFin{}}
 	sub, _, _ := d.who(r)
 	// A personal issue is seen only by whoever made it (criterion 2): for anybody else it does not exist.
 	err = tx.QueryRow(`SELECT name, pages FROM issue WHERE id = ? AND (owner IS NULL OR owner = ?)`, id, sub).Scan(&t.name, &t.pages)
@@ -277,6 +285,9 @@ func (d *deskAPI) run(w http.ResponseWriter, r *http.Request, who string, fn fun
 	if err != nil {
 		fail(w, err)
 		return
+	}
+	if t.newRev > 0 { // still under d.mu: the changes leave in the order they were made
+		d.live.send(id, t.client, "change", map[string]any{"rev": t.newRev, "changes": t.changes, "finished": t.finished})
 	}
 	reply(w, 200, out)
 }
@@ -302,6 +313,7 @@ func (t *deskTx) bump() (rev int, err error) {
 
 func (t *deskTx) result() (any, error) {
 	rev, err := t.bump()
+	t.newRev = rev
 	return map[string]any{"rev": rev, "changes": t.changes, "finished": t.finished}, err
 }
 
@@ -533,6 +545,11 @@ func (t *deskTx) find(id int64, ifV *int) (*deskObj, error) {
 	}
 	if o != nil && o.issue != t.id {
 		return nil, errNotFound
+	}
+	if o != nil {
+		if name, held := t.d.live.holder(t.id, o.ID, t.client); held {
+			return nil, t.conflict(o.ID, name, "conflict.writing")
+		}
 	}
 	if o != nil && ifV != nil && *ifV != o.Version {
 		return nil, t.conflict(o.ID, o.By, "conflict.changed")
@@ -860,6 +877,9 @@ func (d *deskAPI) model(w http.ResponseWriter, r *http.Request, who string) {
 			return nil, err
 		}
 		for _, o := range old {
+			if _, held := t.d.live.holder(t.id, o.ID, t.client); held {
+				continue // somebody is writing in it: the model leaves it, like FotoZine's own texts
+			}
 			if _, err := t.tx.Exec(`DELETE FROM object WHERE id = ?`, o.ID); err != nil {
 				return nil, err
 			}

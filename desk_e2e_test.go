@@ -70,6 +70,10 @@ func deskFixture(t *testing.T) *deskEnv {
 	for i := 1; i <= 20; i++ {
 		e.sql(`INSERT INTO tray (issue_id, file, added) VALUES (4, ?, ?)`, fmt.Sprintf("f%02d.jpg", i), i)
 	}
+	e.sql(`INSERT INTO issue (id, name, pages) VALUES (5, 'Colofone', 16)`) // for the colophon's free line
+	e.do("GET", "/api/numero/5", "Setup", nil)                              // makes the spreads
+	e.sql(`INSERT INTO object (spread_id, kind, x, y, w, h, body, font, size, auto)
+		VALUES ((SELECT id FROM spread WHERE issue_id = 5 AND pos = 7), 'colophon', 158, 20, 128, 10, '', 'serif', 9, 1)`)
 	return e
 }
 

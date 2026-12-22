@@ -25,6 +25,7 @@ colors:
   semaforo-no: "#d92d20"
   persona-1: "#c2410c"
   persona-2: "#6d28d9"
+  persona-3: "#0f766e"
   buio: "#161617"
   puntini-buio: "#2c2c2e"
 typography:
@@ -195,7 +196,7 @@ Neutri caldi a basso contrasto, un giallo, un viola per le guide; il colore vivo
 - **Avviso** (#9a5b00) su **Avviso velo** (#f5ead3) con **Avviso testo** (#6d4800): una cosa da sistemare che non blocca (foto al limite, pagine da riempire).
 - **Errore** (#b3261e): un campo sbagliato.
 - **Semaforo della risoluzione**: punti `semaforo-ok` (#2f9e44), `semaforo-limite` (#e09b00), `semaforo-no` (#d92d20), sempre con una parola o un numero accanto («180 ppi», «Al limite»): il colore da solo non dice niente.
-- **Persone** (`persona-1` #c2410c, `persona-2` #6d28d9, altre da aggiungere con lo stesso peso): cursore e iniziale di chi lavora dal vivo nello stesso numero (decisione 21). Chi usa l'app è sempre `inchiostro` («Tu»).
+- **Persone** (`persona-1` #c2410c, `persona-2` #6d28d9, `persona-3` #0f766e, altre da aggiungere con lo stesso peso): cursore e iniziale di chi lavora dal vivo nello stesso numero (decisione 21). Chi usa l'app è sempre `inchiostro` («Tu»).
 
 **The One Yellow Rule.** In una schermata c'è al massimo un comando giallo. Gli altri sono `tasto` o trasparenti.
 
