@@ -10,6 +10,7 @@ colors:
   tasto: "#e8e5de"
   linea: "#e2ded5"
   linea-forte: "#cfcac0"
+  contorno-comando: "#857f74"
   inchiostro: "#1c1b19"
   grigio-caldo: "#5d5952"
   giallo: "#ffd60a"
@@ -188,7 +189,7 @@ Neutri caldi a basso contrasto, un giallo, un viola per le guide; il colore vivo
 - **Carta** (#ffffff): solo le pagine della fanzine e i fogli A4 dell'esportazione.
 - **Velo** (#f1efea): campi e scelte dentro un pannello o una scheda.
 - **Tasto** (#e8e5de): comando secondario, scelta non attiva, icone dentro le opzioni.
-- **Linea** (#e2ded5): separatori fra le righe, filo dei campi sulla tela. **Linea forte** (#cfcac0): contorni tratteggiati («Nuovo numero»), cerchi delle spunte vuote, interruttore spento.
+- **Linea** (#e2ded5): separatori fra le righe. **Linea forte** (#cfcac0): contorni tratteggiati («Nuovo numero»). **Contorno di un comando** (#857f74, almeno 3:1 sulle superfici): filo dei campi, cerchi delle spunte vuote, scelta delle pagine, interruttore spento. Senza, il comando non si distingue dal fondo (WCAG 2.2, 1.4.11).
 - **Inchiostro** (#1c1b19): testo, contorno della cosa scelta, scelta attiva (14,6:1 sulla tela).
 - **Grigio caldo** (#5d5952): testo secondario (5,9:1 sulla tela, 5,5:1 sul tasto).
 
@@ -265,7 +266,7 @@ Da regolare (vedi in cima). Nel codice: `--<classe>-<misura>`.
 - **Cosa scelta sulla pagina**: contorno `inchiostro` da 1,5 px e otto maniglie bianche da 9 px. La calamita mostra la linea `guida` e un'etichetta piena («allineata», «agganciato al margine»).
 - **Semaforo**: sulla foto una pillola bianca con il punto e i ppi; nell'ispettore una riga su `avviso-velo` che dice che cosa fare.
 - **Cursore di un'altra persona**: freccia e iniziale nel colore della persona; la sua iniziale anche sulla doppia pagina nella striscia.
-- **Striscia delle pagine**: tutte le doppie pagine come nel libretto, a due a due; la doppia aperta contornata in `inchiostro`; in un tondo in alto a destra il lucchetto di «Finita» o l'avviso.
+- **Striscia delle pagine**: tutte le doppie pagine come nel libretto, a due a due; la doppia aperta contornata in `inchiostro`; in un tondo in alto a destra la spunta di «Finita» (niente lucchetto: non blocca niente, decisione 35) o l'avviso.
 - **Avviso breve**: pillola in basso al centro, con «Annulla» quando l'azione si può disfare.
 
 ## Do's and Don'ts
@@ -289,4 +290,5 @@ Da regolare (vedi in cima). Nel codice: `--<classe>-<misura>`.
 Curva `cubic-bezier(.23,1,.32,1)`; foglio dal basso `cubic-bezier(.32,.72,0,1)` in 400 ms. Schermata nuova: dissolvenza con scala da 0,985 in 300 ms. Pressione 160 ms. Sulla scrivania nessuna animazione mentre si trascina: la foto segue il puntatore, la calamita scatta senza transizione. Con «movimento ridotto» restano solo le dissolvenze.
 
 ## Differenze volute dal mockup
-- Nessuna: il mockup `docs/mockup/aspetto-scelto-2026-12-14/` è la fonte.
+Per il resto la fonte è il mockup `docs/mockup/aspetto-scelto-2026-12-14/`.
+- Dal 22/12 (decisione 51): contorno dei comandi più scuro, spunta al posto del lucchetto, in Esporta la scelta di dove si stampa prima dell'elenco delle cose da sistemare.

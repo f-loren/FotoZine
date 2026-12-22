@@ -31,8 +31,9 @@ La barra in alto porta da un passo all'altro (Scegli le foto · Impagina · Espo
 - Pagina 1 è la copertina, pagina n il retro. La prima doppia della striscia è «Copertina e retro», come sul foglio esterno: retro a sinistra, copertina a destra. Poi vengono 2-3, 4-5 e così via fino a (n−2)-(n−1). La doppia centrale è quella con le pagine n/2 e n/2+1.
 - Intorno a ogni pagina 3 mm di abbondanza; dentro il taglio 10 mm di margine sicuro (mockup, 33).
 
-### Impostazioni dopo (proposta)
-- Il nome si cambia sempre.
+### Impostazioni dopo
+Una schermata sola, «Impostazioni del numero», come «Nuovo numero» (30, 51). Si apre dal pulsante accanto al nome nella barra di Scegli le foto, Impagina ed Esporta, e salvando si torna lì. Si salva tutto o niente, e solo ciò che la persona ha cambiato: una schermata rimasta aperta non riporta indietro quello che un altro ha salvato nel frattempo.
+- Il nome si cambia sempre. Il titolo in copertina resta com'è, perché è un testo della pagina.
 - **Pagine.** Per ogni 4 pagine in più, due doppie vuote entrano prima della doppia del colophon. Per ogni 4 in meno escono le due doppie prima di quella del colophon, solo se sono vuote; se non lo sono, FotoZine dice quali svuotare. Le foto restano sul tavolo.
 - **Chi ci lavora.** Da «Solo io» si passa a «Il gruppo» (come «Passa al gruppo», qui sotto); da «Il gruppo» non si torna indietro.
 - **Album.** Se ne aggiungono quando si vuole. Un album con foto già nelle pagine non si toglie: FotoZine dice in quali pagine stanno. Le sue foto solo sul tavolo escono con lui.
@@ -75,7 +76,7 @@ La disposizione è quella della prova guidata (33), con le misure di `DESIGN.md`
 ### Oggetti sulla pagina
 Ci sono tre tipi di oggetti. Posizione e misure sono in millimetri, a partire dall'angolo in alto a sinistra della doppia pagina. Un oggetto può stare a cavallo della piega e arrivare fino al bordo dell'abbondanza.
 
-- **Foto.** Una cornice (x, y, larghezza, altezza) e il punto della foto che sta al centro della cornice. La foto riempie sempre la cornice alla misura più piccola che la copre tutta: non si deforma mai e, se la cornice ha proporzioni diverse, si ritaglia (29, Fuori perimetro). Con un doppio clic si sposta la foto dentro la cornice. «Porta al vivo» allarga la cornice fino all'abbondanza della sua pagina; «Rimetti la foto intera» riporta la cornice alle proporzioni della foto.
+- **Foto.** Una cornice (x, y, larghezza, altezza) e il punto della foto che sta al centro della cornice. La foto riempie sempre la cornice alla misura più piccola che la copre tutta: non si deforma mai e, se la cornice ha proporzioni diverse, si ritaglia (29, Fuori perimetro). Con un doppio clic, o con Invio sulla foto già scelta, si sposta la foto dentro la cornice, trascinandola o con le frecce; nell'ispettore quattro pulsanti la spostano di 2 mm per volta (51). Esc finisce. «Porta al vivo» allarga la cornice fino all'abbondanza della sua pagina; «Rimetti la foto intera» riporta la cornice alle proporzioni della foto.
 - **Testo.** x, y, larghezza (l'altezza segue il testo), carattere, misura, colore e il testo stesso (sezione 6).
 - **Colophon.** Un testo che FotoZine scrive da sola (sezione 6).
 
@@ -141,7 +142,8 @@ Un modello sostituisce ciò che c'è sulla doppia, tranne i testi messi da FotoZ
 
 ## 8. Esporta
 
-- **Prima, ciò che non va.** Foto gialle e rosse con i loro ppi, pagine vuote, testi che escono dal margine sicuro, foto mancanti, foto senza autore. Una pagina è vuota se non ha nessun oggetto; il retro e la pagina 2, l'interno della copertina, possono restare vuoti senza avviso (proposta). Quando non c'è niente da sistemare, una riga lo dice. Ogni riga ha «Vai alla pagina», che apre la doppia con l'oggetto scelto. L'elenco non blocca: chiunque esporta comunque (28).
+- **In alto la scelta.** «A casa» o «In copisteria», poi ciò che non va: così il comando non sta dopo un elenco lungo (51).
+- **Ciò che non va.** Foto gialle e rosse con i loro ppi, pagine vuote, testi che escono dal margine sicuro, foto mancanti, foto senza autore. Una pagina è vuota se non ha nessun oggetto; il retro e la pagina 2, l'interno della copertina, possono restare vuoti senza avviso (proposta). Quando non c'è niente da sistemare, una riga lo dice. Ogni riga ha «Vai alla pagina», che apre la doppia con l'oggetto scelto. L'elenco non blocca: chiunque esporta comunque (28).
 - **A casa.** Il libretto su n/4 fogli A4 orizzontali, due pagine A5 per facciata, nell'ordine per piegare e spillare; si stampa fronte-retro voltando sul lato corto. Le pagine sono già al formato finale, senza abbondanza. Con 16 pagine: foglio 1 davanti 16 | 1, dietro 2 | 15; foglio 4 davanti 10 | 7, dietro 8 | 9 (mockup di Esporta).
 - **In copisteria.** Le n pagine A5 in ordine, ognuna con 3 mm di abbondanza per lato e i segni di taglio. Dal lato della piega l'abbondanza è bianca, tranne dove un oggetto passa sopra la piega e continua sull'altra pagina (proposta; si controlla con la copisteria alla prima prova di stampa).
 - **Dove va.** Nella cartella «Fanzine» (18), e si scarica anche dal browser. Il nome dice numero, tipo, data e ora, per esempio «Numero 1 · Di notte – a casa – 2026-12-14 18.05.pdf»: un'esportazione nuova non cancella le precedenti (proposta).

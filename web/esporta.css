@@ -7,7 +7,7 @@
 
 :root {
   --tela: #eeece7; --puntini: #d9d5cc; --superficie: #fbfaf7; --carta: #ffffff; --velo: #f1efea; --tasto: #e8e5de;
-  --linea: #e2ded5; --linea-forte: #cfcac0; --inchiostro: #1c1b19; --grigio-caldo: #5d5952;
+  --linea: #e2ded5; --linea-forte: #cfcac0; --contorno-comando: #857f74; --inchiostro: #1c1b19; --grigio-caldo: #5d5952;
   --giallo: #ffd60a; --giallo-sopra: #ffdf3d;
   --bordo-carta: rgba(40,30,20,.16); --piega-carta: rgba(40,30,20,.3);
   --avviso-velo: #f5ead3; --avviso-testo: #6d4800; --errore: #b3261e;
@@ -51,9 +51,9 @@ svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; s
   display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 6px; min-width: 0; border-radius: 23px;
   background: var(--pannello); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--galleggiante);
 }
-.lead-grp { justify-self: start; max-width: 100%; padding-left: 5px; padding-right: 18px; }
+.lead-grp { justify-self: start; max-width: 100%; padding-inline: 5px; }
 .end { justify-self: end; }
-.back { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--tasto); flex: none; }
+.back, .round { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--tasto); flex: none; }
 .ttl { font-weight: 500; font-size: 19px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
 .steps { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--grigio-caldo); }
@@ -115,13 +115,13 @@ svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; s
 .author { display: flex; gap: 8px; }
 .author input {
   width: 190px; height: var(--campo-altezza); padding: 0 12px; border: 0; border-radius: var(--campo-angolo);
-  background: var(--velo); color: var(--inchiostro); font: 400 15px var(--f); box-shadow: inset 0 0 0 1px var(--linea);
+  background: var(--velo); color: var(--inchiostro); font: 400 15px var(--f); box-shadow: inset 0 0 0 1px var(--contorno-comando);
 }
 .author input::placeholder { color: var(--grigio-caldo); }
 .err { color: var(--errore); font-size: 14px; }
 
 /* the choice */
-.ex-opts { min-inline-size: 0; margin-top: 26px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.ex-opts { min-inline-size: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .opt { position: relative; display: flex; gap: 16px; align-items: flex-start; padding: var(--scheda-spazio); padding-right: 48px; border-radius: var(--scheda-angolo); background: var(--superficie); box-shadow: var(--appoggiato); cursor: pointer; }
 .opt:has(input:checked) { box-shadow: inset 0 0 0 2px var(--inchiostro), var(--appoggiato); }
 .opt:has(input:focus-visible) { outline: 2px solid var(--inchiostro); outline-offset: 3px; }
@@ -129,7 +129,7 @@ svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; s
 .opt-i svg { width: 22px; height: 22px; }
 .opt-t { min-width: 0; }
 .opt b { display: block; font-weight: 500; font-size: 18px; margin-bottom: 4px; line-height: 1.2; }
-.tick { position: absolute; right: 14px; top: 14px; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--linea-forte); display: grid; place-items: center; background: var(--superficie); }
+.tick { position: absolute; right: 14px; top: 14px; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--contorno-comando); display: grid; place-items: center; background: var(--superficie); }
 .tick svg { width: 14px; height: 14px; opacity: 0; }
 .opt:has(input:checked) .tick { background: var(--inchiostro); border-color: var(--inchiostro); color: var(--superficie); }
 .opt:has(input:checked) .tick svg { opacity: 1; }
@@ -138,6 +138,7 @@ svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; s
 
 /* the answer after an export */
 #result:not(:empty) { margin-top: 20px; }
+.left section { margin-top: 26px; }
 .res { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px var(--scheda-spazio); }
 .res .what { flex-basis: 260px; }
 .res.fail { color: var(--errore); }

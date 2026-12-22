@@ -291,7 +291,7 @@ T('14: «Finita» su 4-5: l\'altra persona lo vede nella striscia e lo toglie', 
   assert.equal(await a.locator('[data-act=finish]').getAttribute('aria-pressed'), 'true');
   assert.equal(await a.locator('[data-spread="2"] .ic:not(.w)').count(), 1);
   await withPage(async (b) => {
-    assert.equal(await b.locator('[data-spread="2"] .ic:not(.w)').count(), 1, 'the other person sees the padlock');
+    assert.equal(await b.locator('[data-spread="2"] .ic:not(.w)').count(), 1, 'the other person sees the mark');
     assert.match(await b.locator('[data-spread="2"]').getAttribute('aria-label'), /finita/);
     await openSpread(b, 2);
     assert.equal(await b.locator('[data-act=finish]').getAttribute('aria-pressed'), 'true');
@@ -419,6 +419,35 @@ T('doppio clic su una foto: si sposta dentro la cornice, la cornice non si muove
   assert.equal(o.fy, 0.5); // the photo has no room to move up or down in this frame
   await p.mouse.click(cx + 200, cy + 150); // a click outside ends it
   assert.equal(await p.locator('#objects .obj.pan').count(), 0);
+  await clear(5);
+}));
+
+T('la foto nella cornice senza trascinare: Invio due volte e frecce, oppure i pulsanti', () => withPage(async (p) => {
+  await clear(5);
+  await create(photoObj(5, 'orizzontale.png', 30, 20, 60, 60));
+  await openSpread(p, 5); await reopen(p);
+  await p.locator('#objects .obj.photo').focus();
+  await p.keyboard.press('Enter');
+  assert.equal(await p.locator('#objects .obj.pan').count(), 0, 'the first Enter chooses it');
+  await p.keyboard.press('Enter');
+  assert.equal(await p.locator('#objects .obj.pan').count(), 1);
+  const n = p.gestures;
+  await p.keyboard.press('ArrowRight'); await p.keyboard.press('Shift+ArrowRight'); await p.waitForTimeout(700); await saved(p);
+  assert.equal(p.gestures - n, 1, 'one gesture');
+  let o = (await onSpread(5))[0];
+  assert.deepEqual([o.x, o.y, o.w, o.h, o.fy], [30, 20, 60, 60, 0.5]);
+  assert.ok(o.fx < 0.5, `fx ${o.fx}`);
+  await p.keyboard.press('Escape'); // out of the photo, which stays chosen: now the arrows move the frame
+  assert.equal(await p.locator('#objects .obj.pan').count(), 0);
+  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(700); await saved(p);
+  const fx = (o = (await onSpread(5))[0]).fx;
+  assert.equal(o.x, 31);
+  const b = (d) => p.locator(`[data-act=pan][data-dir=${d}]`);
+  assert.equal(await b('up').getAttribute('aria-disabled'), 'true', 'no room up or down in this frame');
+  await b('left').click(); await saved(p);
+  assert.ok((await onSpread(5))[0].fx > fx, 'the button moves the photo');
+  await p.keyboard.press('Control+z'); await saved(p);
+  assert.equal((await onSpread(5))[0].fx, fx);
   await clear(5);
 }));
 
