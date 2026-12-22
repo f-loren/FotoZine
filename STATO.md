@@ -1,7 +1,7 @@
 # Stato
 
-## Consegna 2026-12-22 (thread «Aggiungere il lavoro dal vivo insieme») · PR aperta, aspetta l'«unisci»
-- Stato: passo 4 fatto sul ramo `claude/project-thread-ud7xdz`. `go test ./...` verde con Chromium (`FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`), `go vet` pulito.
+## Consegna 2026-12-22 (thread «Aggiungere il lavoro dal vivo insieme») · UNITA
+- Stato: passo 4 su `main`: PR 36 unita il 22/12 su «unisci» di Lorenzo (commit 965639f). `go test ./...` verde con Chromium (`FOTOZINE_CHROME=… FOTOZINE_REQUIRE_BROWSER=1`), `go vet` pulito.
 - Nasce da: Lorenzo, 22/12, «Ok procediamo con quello che ci manca»; scelte nel thread: «1. a» (la foto si vede muovere mentre la si trascina), «2. a» (un testo in scrittura non si sposta né si toglie).
 - Checklist:
   - [x] `live.go`: chi è aperto su quale numero, colori, testo tenuto; rotte GET e POST `/api/numero/{id}/dal-vivo` (Server-Sent Events e richieste normali, decisione 49)
@@ -13,8 +13,8 @@
 - Scorciatoie: tre colori per le persone, dal quarto si ripetono; la presenza sta in memoria del server (un riavvio la rifà da sola); il nome nel cartellino «sta scrivendo» si accorcia a 20 lettere.
 - Già verificato: `node --test test/deskmath.test.mjs` ha 1 prova che fallisce (`color: undefined`) anche su `main`: non è di questa PR.
 - Da verificare sul server vero: che il tunnel non trattenga gli eventi (i cursori devono muoversi subito), e Safari con due computer. Non provati Firefox e Safari.
-- Al deploy: FrameClub porta FotoZine in `server/club/compose.yaml` al commit dell'unione (nessuna impostazione nuova, nessuna migrazione).
-- Prossimo passo: dopo l'«unisci», messaggio per FrameClub tecnico, poi prova in due dal Mac mini e dal MacBook Air.
+- Al deploy: FrameClub porta FotoZine in `server/club/compose.yaml` da 48d64c6 a 965639f o dopo (nessuna impostazione nuova, nessuna migrazione).
+- Prossimo passo: messaggio per FrameClub tecnico dato a Lorenzo il 22/12; dopo l'installazione, prova in due dal Mac mini e dal MacBook Air.
 
 ## Consegna 2026-12-20 (thread «Cornice FrameClub») · RAMO `claude/cornice-frameclub`, senza PR
 - Stato: FotoZine si può aprire nella cornice della Home. `go test ./...` verde (prove nuove in `cornice_test.go`).
