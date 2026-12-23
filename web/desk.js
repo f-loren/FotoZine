@@ -6,12 +6,15 @@ const D = DeskMath;
 const LANG = fz.lang; // the server writes it in <html lang>
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'; // the key that adds to a choice
 const UNDO = MOD === '⌘' ? '⌘Z' : 'Ctrl+Z';
+const KEYS = (k) => (MOD === '⌘' ? '⌘' : 'Ctrl+') + k; // how a shortcut is written
 const t = (key, ...args) => fz.t(key, args); // {0}, {1}… are the arguments
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const r2 = (v) => Math.round(v * 100) / 100;
 const IC = { back: '<path d="M15 18l-6-6 6-6"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>', dup: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H7a2 2 0 0 0-2 2v8"/>',
+  raise: '<path d="M12 3l8 4.5-8 4.5-8-4.5z" fill="currentColor"/><path d="M4 12l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5"/>', lower: '<path d="M4 7.5L12 3l8 4.5M4 12l8 4.5 8-4.5"/><path d="M12 12l8 4.5-8 4.5-8-4.5z" fill="currentColor"/>',
   text: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', noimg: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 4l18 16"/>',
   minus: '<path d="M6 12h12"/>', plus: '<path d="M6 12h12M12 6v12"/>', guides: '<path d="M8 3v18M16 3v18M3 8h18M3 16h18" stroke-dasharray="2.5 2.5"/>', photos: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 16l5-5 5 5 3-3 5 5"/>',
@@ -23,7 +26,7 @@ const KEY = 'fotozine.desk.' + ID;
 const URL_G = `/api/numero/${ID}/gesto`;
 const app = $('#app');
 const S = { name: '', pages: 16, me: '', objs: new Map(), fin: [], tray: [], pos: 0, sel: [], guides: true, edit: null, pan: null,
-  undo: [], moved: false, toast: null, epoch: 0, pending: 0, q: Promise.resolve(), k: 1, inspKey: '', offline: false, loaded: false, hiding: false,
+  undo: [], redo: [], clip: [], swap: null, moved: false, toast: null, epoch: 0, pending: 0, q: Promise.resolve(), k: 1, inspKey: '', offline: false, loaded: false, hiding: false,
   z: 0, fit: 1, shut: {}, // the view: z = 0 the whole spread (then the scale is fit), otherwise the scale, 1 = as large as on paper; shut = the panels put away
   rev: 0, client: '', you: '', peers: [], ghost: new Map(), holding: 0, lost: 0, queued: 0, // live.js
   ahead: new Set() }; // {ids, keys} changed here and not saved yet: what arrives must not take them back
@@ -280,7 +283,7 @@ function drawBar() {
 let barHtml = '';
 function initTools() {
   const named = (s, key) => `aria-label="${esc(s)}" title="${esc(s)}${key ? ` (${key})` : ''}"`, mod = MOD === '⌘' ? '⌘' : 'Ctrl+';
-  $('#tools').innerHTML = `<button class="btn sq" type="button" data-act="undo" ${named(t('tools.undo'), UNDO)}>${ic('undo')}</button><button class="btn sq" type="button" role="switch" aria-checked="true" data-act="guides" ${named(t('tools.guides'))}>${ic('guides')}</button>
+  $('#tools').innerHTML = `<button class="btn sq" type="button" data-act="undo" ${named(t('tools.undo'), UNDO)}>${ic('undo')}</button><button class="btn sq" type="button" data-act="redo" ${named(t('tools.redo'), MOD === '⌘' ? '⇧⌘Z' : 'Ctrl+Y')}>${ic('redo')}</button><button class="btn sq" type="button" role="switch" aria-checked="true" data-act="guides" ${named(t('tools.guides'))}>${ic('guides')}</button>
 <div class="zoom" role="group" aria-label="${esc(t('zoom.label'))}"><button type="button" data-act="zoom" data-z="out" ${named(t('zoom.out'), mod + '−')}>${ic('minus')}</button><button type="button" id="zoom-now" data-act="zoom" data-z="full" title="${esc(t('zoom.full'))}"></button><button type="button" data-act="zoom" data-z="in" ${named(t('zoom.in'), mod + '+')}>${ic('plus')}</button><button type="button" data-act="zoom" data-z="fit" title="${esc(t('zoom.fitHelp'))} (${mod}0)">${esc(t('zoom.fit'))}</button></div>
 <button class="btn" type="button" data-act="finish" aria-pressed="false" title="${esc(t('tools.finish'))}">${ic('check')}<span class="tx">${esc(t('tools.finish'))}</span></button>`;
   $('#strip').setAttribute('aria-label', t('strip.title'));
@@ -294,6 +297,7 @@ function initTools() {
 }
 function drawTools() {
   $('[data-act=undo]').disabled = !S.undo.length && !S.pending; // a gesture on its way is on the stack by the time Annulla's turn comes
+  $('[data-act=redo]').disabled = !S.redo.length;
   $('[data-act=guides]').setAttribute('aria-checked', S.guides);
   $('[data-act=finish]').setAttribute('aria-pressed', !!S.fin[S.pos]);
 }
@@ -314,7 +318,7 @@ function drawTray() {
     let c = $('.cnt', b);
     if (n && !c) { c = document.createElement('span'); c.className = 'cnt'; b.append(c); }
     if (c) n ? (c.textContent = n) : c.remove();
-    b.setAttribute('aria-label', t(gone ? 'tray.missingLabel' : 'tray.photo', f) + (n ? t(n === 1 ? 'tray.used1' : 'tray.usedN', n) : ''));
+    b.setAttribute('aria-label', t(gone ? 'tray.missingLabel' : S.swap ? 'tray.swap' : 'tray.photo', f) + (n ? t(n === 1 ? 'tray.used1' : 'tray.usedN', n) : ''));
   });
 }
 
@@ -323,19 +327,23 @@ const DIRS = { left: [-1, 0, 180], up: [0, -1, -90], down: [0, 1, 90], right: [1
 const panTo = (o, dir) => D.panPhoto(o, 2 * DIRS[dir][0], 2 * DIRS[dir][1]);
 const canPan = (o, dir) => { const p = panTo(o, dir), now = D.panPhoto(o, 0, 0); return Math.abs(p.fx - now.fx) + Math.abs(p.fy - now.fy) > 1e-4; }; // now: what is seen, whatever fx says
 const field = (f, label) => `<div class="fld"><label class="lbl" for="f-${f}">${esc(label)}</label><span class="unit"><input class="inp" id="f-${f}" data-field="${f}" inputmode="decimal" autocomplete="off"><em>${esc(t('insp.mm'))}</em></span></div>`;
+// Duplica, Porta sopra and Porta sotto sit beside the title (no height added); the colophon can only change place in the pile.
+const iconBtn = (act, key, icon = act) => `<button class="round" type="button" data-act="${act}" aria-label="${esc(t(key))}" title="${esc(t(key))}${act === 'dup' ? ` (${KEYS('D')})` : ''}">${ic(icon)}</button>`;
+const pile = (copy = true) => `<span class="pile">${copy ? iconBtn('dup', 'insp.dup') : ''}${iconBtn('front', 'insp.front', 'raise')}${iconBtn('back', 'insp.back', 'lower')}</span>`;
+const swapBtn = () => `<button class="btn" type="button" data-act="swap" aria-pressed="false">${esc(t('insp.swap'))}</button>`;
 const removeBtn = (ghost) => `<button class="btn${ghost ? ' ghost' : ''}" type="button" data-act="remove">${esc(t('insp.remove'))}</button>`;
-const head = (attrs, title = '') => `<div class="head"><h2 class="h3"${attrs}>${esc(title)}</h2>${shutBtn('insp')}</div>`;
+const head = (attrs, title = '', tools = '') => `<div class="head"><h2 class="h3"${attrs}>${esc(title)}</h2>${tools}${shutBtn('insp')}</div>`;
 function inspHtml(mode, o) {
-  if (mode === 'many') return `${head(' id="i-h"')}<p class="note">${esc(t('insp.manyHelp'))}</p><div class="acts col">${removeBtn()}</div>`;
-  if (mode === 'photo' || mode === 'missing') return `${head('', t('insp.photo'))}<div class="sema" id="semaforo"></div>${mode === 'missing' ? '' :
-    `<div class="dims">${field('x', t('insp.x'))}${field('y', t('insp.y'))}${field('w', t('insp.w'))}${field('h', t('insp.h'))}</div><div class="fld"><span class="lbl" id="pan-l">${esc(t('insp.pan'))}</span><div class="pair pan-b" role="group" aria-labelledby="pan-l">${Object.keys(DIRS).map((d) => `<button class="btn" type="button" data-act="pan" data-dir="${d}" aria-label="${esc(t('insp.pan.' + d))}" title="${esc(t('insp.pan.' + d))}" style="--giro:${DIRS[d][2]}deg">${ic('arrow')}</button>`).join('')}</div></div><div class="acts col"><button class="btn" type="button" data-act="bleed">${esc(t('insp.bleed'))}</button><button class="btn" type="button" data-act="whole">${esc(t('insp.whole'))}</button>${removeBtn(true)}</div>`}${mode === 'missing' ? `<div class="acts col">${removeBtn(true)}</div>` : ''}<p class="note small"><span class="fname" id="i-file"></span></p>`;
-  if (mode === 'text') return `${head('', t('insp.text'))}<div class="fld"><label class="lbl" for="f-body">${esc(t('insp.body'))}</label><textarea id="f-body" data-field="body" rows="2" maxlength="5000"></textarea></div>
+  if (mode === 'many') return `${head(' id="i-h"', '', pile())}<p class="note">${esc(t('insp.manyHelp'))}</p><div class="acts col">${removeBtn()}</div>`;
+  if (mode === 'photo' || mode === 'missing') return `${head('', t('insp.photo'), mode === 'missing' ? '' : pile())}<div class="sema" id="semaforo"></div>${mode === 'missing' ? '' :
+    `<div class="dims">${field('x', t('insp.x'))}${field('y', t('insp.y'))}${field('w', t('insp.w'))}${field('h', t('insp.h'))}</div><div class="fld"><span class="lbl" id="pan-l">${esc(t('insp.pan'))}</span><div class="pair pan-b" role="group" aria-labelledby="pan-l">${Object.keys(DIRS).map((d) => `<button class="btn" type="button" data-act="pan" data-dir="${d}" aria-label="${esc(t('insp.pan.' + d))}" title="${esc(t('insp.pan.' + d))}" style="--giro:${DIRS[d][2]}deg">${ic('arrow')}</button>`).join('')}</div></div><div class="acts col">${swapBtn()}<button class="btn" type="button" data-act="bleed">${esc(t('insp.bleed'))}</button><button class="btn" type="button" data-act="whole">${esc(t('insp.whole'))}</button>${removeBtn(true)}</div>`}${mode === 'missing' ? `<div class="acts col">${swapBtn()}${removeBtn(true)}</div>` : ''}<p class="note small"><span class="fname" id="i-file"></span></p>`;
+  if (mode === 'text') return `${head('', t('insp.text'), pile())}<div class="fld"><label class="lbl" for="f-body">${esc(t('insp.body'))}</label><textarea id="f-body" data-field="body" rows="2" maxlength="5000"></textarea></div>
 <div class="fld"><span class="lbl" id="l-font">${esc(t('insp.font'))}</span><div class="pair" role="group" aria-labelledby="l-font"><button class="chip serif" type="button" data-act="font" data-font="serif">${esc(t('insp.fontSerif'))}</button><button class="chip sans" type="button" data-act="font" data-font="sans">${esc(t('insp.fontSans'))}</button></div></div>
 <div class="fld"><div class="row"><label class="lbl" for="f-size" id="l-size">${esc(t('insp.size'))}</label><span class="unit" title="${esc(t('insp.sizeFree', D.MIN_PT, D.MAX_PT))}"><input class="inp" id="f-size" data-field="size" inputmode="decimal" autocomplete="off"><em>${esc(t('insp.ptUnit'))}</em></span></div><div class="pair" role="group" aria-labelledby="l-size">${[9, 11, 30].map((n) => `<button class="chip" type="button" data-act="size" data-size="${n}" title="${esc(t('insp.pt', n))}">${esc(t('insp.size' + n))}</button>`).join('')}</div></div>
 <div class="row"><span class="lbl" id="l-color">${esc(t('insp.color'))}</span><div class="pair" role="group" aria-labelledby="l-color"><button class="chip" type="button" data-act="color" data-color="black">${esc(t('insp.colorBlack'))}</button><button class="chip" type="button" data-act="color" data-color="white">${esc(t('insp.colorWhite'))}</button></div></div>
 <div class="dims three">${field('x', t('insp.x'))}${field('y', t('insp.y'))}${field('w', t('insp.w'))}</div><div class="acts col">${removeBtn(true)}</div>`;
-  if (mode === 'other') return `${head('', t('insp.colophon'))}<p class="note">${esc(t('insp.colophonHelp'))}</p><div class="fld"><label class="lbl" for="f-free">${esc(t('insp.free'))}</label><textarea id="f-free" data-field="free" rows="3" maxlength="200"></textarea></div>`;
-  const keys = ['click', 'drag', 'arrows', 'undo', 'del'].map((n) => `<dt>${esc(t('keys.' + n, MOD, UNDO))}</dt><dd>${esc(t('keys.' + n + 'D', MOD, UNDO))}</dd>`).join('');
+  if (mode === 'other') return `${head('', t('insp.colophon'), pile(false))}<p class="note">${esc(t('insp.colophonHelp'))}</p><div class="fld"><label class="lbl" for="f-free">${esc(t('insp.free'))}</label><textarea id="f-free" data-field="free" rows="3" maxlength="200"></textarea></div>`;
+  const keys = ['click', 'drag', 'arrows', 'undo', 'dup', 'menu', 'pages', 'del'].map((n) => `<dt>${esc(t('keys.' + n, MOD, UNDO, '', '', KEYS('D')))}</dt><dd>${esc(t('keys.' + n + 'D', MOD, UNDO, KEYS('C'), KEYS('V')))}</dd>`).join('');
   return `${head(' id="i-h"')}<p class="note" id="i-note"></p><div class="sema" id="semaforo" hidden></div><dl class="keys">${keys}</dl>`;
 }
 const semaHtml = (lv, b, d) => `<i class="dot ${lv}"></i><span><b>${esc(b)}</b> ${esc(d)}</span>`;
@@ -372,6 +380,8 @@ function drawInsp() {
     set('#f-size', String(Math.round(o.size * 10) / 10).replace('.', ','));
     set('#f-body', o.body);
   } else set('#f-free', o.free);
+  for (const front of [true, false]) $(`[data-act=${front ? 'front' : 'back'}]`, box)?.setAttribute('aria-disabled', !restacked(front));
+  $('[data-act=swap]', box)?.setAttribute('aria-pressed', !!S.swap);
 }
 
 // ---- strip of all spreads ----
@@ -407,6 +417,7 @@ function toast(msg, entry) {
 function hintText() {
   const sel = selObjs(), all = cur();
   if (S.edit) return t('hint.editing');
+  if (S.swap) return t('hint.swap');
   if (S.pan && sel.some((o) => o.id === S.pan)) return t('hint.pan');
   if (sel.length > 1) return t('hint.many');
   if (sel.length) return isPhoto(sel[0]) ? t(S.moved ? 'hint.arrows' : 'hint.move') : t(isText(sel[0]) ? 'hint.textSel' : 'hint.colophon');
@@ -427,11 +438,15 @@ function drawHint() {
   hintTimer = setTimeout(() => h.classList.add('gone'), 7000);
 }
 
+function checkSwap() {
+  if (S.swap && (S.sel.join() !== String(S.swap) || S.objs.get(S.swap)?.spread !== S.pos)) S.swap = null;
+  $('#lib').classList.toggle('swapping', !!S.swap);
+}
 function redraw() {
-  drawBar(); drawTools(); drawTray(); drawObjects(); drawOv(); drawInsp(); drawStrip(); drawHint();
+  checkSwap(); drawBar(); drawTools(); drawTray(); drawObjects(); drawOv(); drawInsp(); drawStrip(); drawHint();
 }
 // While dragging only what moves is redrawn.
-const redrawLight = () => { drawOv(); drawInsp(); drawHint(); };
+const redrawLight = () => { checkSwap(); drawTray(); drawOv(); drawInsp(); drawHint(); };
 const selChanged = () => { drawObjects(); redrawLight(); }; // the pan mode lives on the objects
 
 // ---- state in, state out ----
@@ -450,6 +465,7 @@ async function load(again) {
   const first = !S.loaded, was = S.objs;
   if (!first && j.pages !== S.pages) { // from the settings: the last spread (the colophon's) has moved, and an undo would write where a spread was
     S.undo = [];
+    S.redo = [];
     S.pos = S.pos === S.pages / 2 - 1 ? j.pages / 2 - 1 : Math.min(S.pos, j.pages / 2 - 2);
   }
   S.name = j.name; S.pages = j.pages; S.me = j.me.name; S.tray = j.tray; S.objs = new Map(); S.fin = []; S.rev = j.rev;
@@ -516,7 +532,7 @@ function save(build, { undo = true, then, url = URL_G, done, claim } = {}) {
         if (stale) load().catch(() => { }); else apply(r, true); // stale: a state loaded meanwhile may have kept mine over a newer one
         ok();
       }));
-      if (undo && r.changes.length) { entry.changes = r.changes; S.undo.push(entry); S.undo = S.undo.slice(-50); }
+      if (undo && r.changes.length) { entry.changes = r.changes; S.undo.push(entry); S.undo = S.undo.slice(-50); S.redo = []; }
       if (ep === S.epoch) then?.(r, entry);
     } catch (e) {
       if (ep !== S.epoch) { // sent before the connection was cut, or before another gesture failed
@@ -551,8 +567,9 @@ function commit(objs, keys) {
   objs.forEach((o) => ['x', 'y', 'w', 'h'].forEach((f) => (o[f] = r2(o[f]))));
   if (objs.some((o) => isText(o) && o.h > D.MAX_TEXT_H)) { redraw(); return toast(t('toast.textTooTall')); }
   const ops = objs.map((o) => put(o, keys));
-  save(() => { const left = ops.filter((p) => S.objs.has(p.obj.id)); return left.length && { ops: left }; }, { claim: claim(objs, keys) });
+  const entry = save(() => { const left = ops.filter((p) => S.objs.has(p.obj.id)); return left.length && { ops: left }; }, { claim: claim(objs, keys) });
   redraw();
+  return entry;
 }
 // Creating waits for the server (it gives the id); the new object is chosen when it arrives.
 // The same creation asked again while the first is on its way (a double click) is ignored.
@@ -565,14 +582,79 @@ function create(o, key) {
 }
 // What Annulla takes off the stack is decided when its turn in the queue comes, so a gesture still on its way
 // (arrows just pressed, a drag not answered yet) is already on it. `entry`: only that gesture, and only if it is still the last.
-function undoLast(entry) {
+// Annulla takes a gesture off one stack and puts what it did on the other; Ripeti is the same the other way round.
+function step(from, to, empty, entry) {
   flushArrows();
   save(() => {
-    const e = S.undo.at(-1);
-    if (!e || (entry && e !== entry)) return void toast(t('toast.nothing'));
-    S.undo.pop();
+    const e = S[from].at(-1);
+    if (!e || (entry && e !== entry)) return void toast(t(empty));
+    S[from].pop();
     return { ops: D.inverse(e.changes) };
-  }, { undo: false, then: (r) => D.patchVersions(S.undo, r.changes) });
+  }, { undo: false, then: (r) => {
+    D.patchVersions(S.undo, r.changes);
+    D.patchVersions(S.redo, r.changes);
+    if (r.changes.length) S[to].push({ changes: r.changes });
+  } });
+}
+const undoLast = (entry) => step('undo', 'redo', 'toast.nothing', entry);
+const redoLast = () => step('redo', 'undo', 'toast.nothingRedo');
+
+// ---- copy, paste, duplicate ----
+const CLIP = ['kind', 'file', 'fx', 'fy', 'x', 'y', 'w', 'h', 'body', 'font', 'size', 'color'];
+const copyable = () => selObjs().filter((o) => deletable(o) && !isMissing(o)).sort((a, b) => a.z - b.z || a.id - b.id)
+  .map((o) => Object.fromEntries(CLIP.filter((k) => o[k] !== undefined).map((k) => [k, o[k]])));
+function copy() {
+  const list = copyable();
+  if (!list.length) return;
+  S.clip = list;
+  toast(t('toast.copied', KEYS('V')));
+}
+// On the spread on screen, on top of everything: in the same place, or a little aside where the original is.
+function paste(list) {
+  flushArrows();
+  const spread = S.pos, ok = list.filter((o) => !isPhoto(o) || trayOf(o.file)); // a photo taken off the tray does not come back
+  if (ok.length < list.length) toast(t('toast.notOnTray'));
+  if (!ok.length) return;
+  const held = $('#insp').contains(document.activeElement) || document.activeElement.closest?.('#objects');
+  save(() => { // worked out when its turn comes: two pastes in a row do not land one on the other
+    const d = D.pasteShift(ok, [...S.objs.values()].filter((o) => o.spread === spread));
+    return { ops: ok.map((o) => ({ op: 'put', obj: { ...o, x: r2(o.x + d.dx), y: r2(o.y + d.dy), spread } })) };
+  }, { then: (r) => {
+    if (S.pos !== spread) return;
+    S.sel = r.changes.map((c) => c.after.id);
+    S.pan = null;
+    redraw();
+    if (held) elOf(S.sel[0])?.focus({ preventScroll: true }); // the button it came from has been rebuilt
+  } });
+}
+// ---- Porta sopra / sotto ----
+const restacked = (front) => D.restack(cur(), selObjs().map((o) => o.id), front);
+function restack(front) {
+  const to = restacked(front);
+  if (!to) return;
+  commit(to.map(({ id, z }) => Object.assign(S.objs.get(id), { z })), ['z']);
+}
+// ---- Sostituisci ----
+// The button, then a click on the tray: the frame stays where and as it is. Dragging from the tray adds, as always.
+function startSwap() {
+  const o = selObjs()[0];
+  if (S.swap || !o || !isPhoto(o)) { S.swap = null; return redrawLight(); }
+  S.swap = o.id;
+  S.pan = null;
+  if (S.shut.lib) setPanels({ lib: false, ...(narrow.matches && { insp: true }) });
+  redrawLight();
+  $('#tray .tt:not(.missing)')?.focus();
+}
+function swapWith(f) {
+  const o = S.objs.get(S.swap);
+  S.swap = null;
+  if (narrow.matches) setPanels({ lib: true, insp: false });
+  if (!o || o.file === f.file) return redrawLight();
+  if (heldBy(o.id)) return;
+  Object.assign(o, { file: f.file, fx: 0.5, fy: 0.5, pw: f.pw, ph: f.ph, missing: false });
+  const entry = commit([o], ['file', 'fx', 'fy']);
+  elOf(o.id)?.focus({ preventScroll: true });
+  toast(t('toast.replaced'), entry);
 }
 function removeSel() {
   const objs = selObjs().filter(deletable);
@@ -684,7 +766,7 @@ function startTray(e, tt) {
   let g = null;
   track((ev) => {
     if (!g && !far(ev, e, 4)) return;
-    if (!g) { g = document.createElement('div'); g.className = 'drag-ph'; g.innerHTML = `<img src="${esc(src(f.file, 400))}" alt="">`; document.body.append(g); tt.classList.add('is-dragging'); }
+    if (!g) { if (S.swap) { S.swap = null; redrawLight(); } g = document.createElement('div'); g.className = 'drag-ph'; g.innerHTML = `<img src="${esc(src(f.file, 400))}" alt="">`; document.body.append(g); tt.classList.add('is-dragging'); }
     g.style.left = ev.clientX - 48 + 'px';
     g.style.top = ev.clientY - 32 + 'px';
   }, (ev, cancelled) => {
@@ -709,7 +791,8 @@ function addPhoto(f, cx, cy, w) {
 }
 
 app.addEventListener('pointerdown', (e) => {
-  if (e.button || small()) return;
+  if (e.button || small() || (MOD === '⌘' && e.ctrlKey)) return; // ctrl+click on a Mac is the right button
+  if (e.target.closest('#menu')) return;
   const g = e.target, f = fitEl.getBoundingClientRect();
   if (g === fitEl && (e.clientX - f.left >= fitEl.clientWidth || e.clientY - f.top >= fitEl.clientHeight)) return; // its scroll bars
   if (fitEl.classList.contains('hand') && fitEl.contains(g)) return startView(e);
@@ -785,6 +868,13 @@ const ACT = {
     create(o, 'text');
   },
   remove: removeSel,
+  redo: redoLast,
+  dup: () => paste(copyable()),
+  copy,
+  paste: () => paste(S.clip),
+  front: () => restack(true),
+  back: () => restack(false),
+  swap: startSwap,
   bleed: () => { const o = selObjs()[0]; Object.assign(o, D.bleedBox(o)); place(o); commit([o], ['x', 'y', 'w', 'h']); },
   whole: () => { const o = selObjs()[0]; Object.assign(o, D.wholeBox(o), { fx: 0.5, fy: 0.5 }); place(o); commit([o], ['x', 'y', 'w', 'h', 'fx', 'fy']); },
   // the photo inside its frame without dragging (WCAG 2.5.7): a click is 2 mm, the arrows of the keyboard are finer
@@ -807,6 +897,7 @@ const ACT = {
 };
 function openSpread(pos) {
   flushArrows();
+  closeMenu();
   S.pos = pos; S.sel = []; S.pan = null;
   localStorage.setItem(KEY, pos);
   redraw();
@@ -816,10 +907,12 @@ function openSpread(pos) {
 app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (S.offline && !['zoom', 'panel'].includes(b?.dataset.act)) return; // looking is always possible
+  if (b?.closest('#menu')) { if (b.getAttribute('aria-disabled') === 'true') return; closeMenu(true); }
   if (b && !b.disabled) { flushArrows(); return ACT[b.dataset.act]?.(b); }
   const tt = e.target.closest('.tt');
   if (!tt || justDragged) return;
   if (tt.classList.contains('missing')) return toast(t('toast.missingTray', tt.dataset.file));
+  if (S.swap) return swapWith(trayOf(tt.dataset.file));
   const f = trayOf(tt.dataset.file), n = cur().filter(isPhoto).length; // a click puts the photo in the middle of the left or right page
   addPhoto(f, n % 2 ? 222 : 74, 105, f.pw >= f.ph ? 88 : 65);
 });
@@ -875,6 +968,8 @@ $('#insp').addEventListener('input', (e) => {
 });
 
 // ---- keyboard ----
+// Words chosen with the mouse somewhere in the panels: ⌘C is for them. (A text just written stays highlighted: that is not it.)
+const wordsChosen = () => !!String(getSelection()) && !$('#objects').contains(getSelection().anchorNode);
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const ZOOM_KEYS = { '+': 'in', '=': 'in', '-': 'out', 0: 'fit' };
 let tabbed = false; // the focus is where Tab put it, not where the mouse clicked
@@ -896,6 +991,12 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Escape' && app.classList.contains('is-dragging')) return; // track() takes it: the drag is cancelled
+  if ((e.key === 'PageDown' || e.key === 'PageUp') && !(e.ctrlKey || e.metaKey || e.altKey)) { // with those it changes tab
+    e.preventDefault();
+    const p = D.clamp(S.pos + (e.key === 'PageDown' ? 1 : -1), 0, S.pages / 2 - 1);
+    if (p !== S.pos && !app.classList.contains('is-dragging')) openSpread(p);
+    return;
+  }
   const mod = e.metaKey || e.ctrlKey, key = e.key.toLowerCase();
   const at = (e.key === 'Enter' || e.key === ' ') && !mod && e.target.closest?.('#objects .obj'), under = at && S.objs.get(+at.dataset.id);
   if (under && heldBy(under.id)) { e.preventDefault(); return toast(fz.t('conflict.writing', { by: heldBy(under.id) })); }
@@ -906,9 +1007,14 @@ addEventListener('keydown', (e) => {
     S.sel = [under.id];
     return selChanged();
   }
-  if (mod && key === 'z' && !e.shiftKey) { e.preventDefault(); return undoLast(); }
+  if (mod && !e.altKey && (key === 'z' || (key === 'y' && MOD !== '⌘'))) { e.preventDefault(); return key === 'y' || e.shiftKey ? redoLast() : undoLast(); }
+  if (mod && !e.altKey && !e.shiftKey) {
+    if (key === 'd') { e.preventDefault(); if (!e.repeat) paste(copyable()); return; } // never the browser's bookmark
+    if (key === 'c' && copyable().length && !wordsChosen()) { e.preventDefault(); return copy(); }
+    if (key === 'v' && S.clip.length) { e.preventDefault(); if (!e.repeat) paste(S.clip); return; }
+  }
   if (mod && key === 'a') { e.preventDefault(); S.sel = cur().map((o) => o.id); S.pan = null; return selChanged(); }
-  if (e.key === 'Escape') { if (S.pan) S.pan = null; else S.sel = []; return selChanged(); } // first out of the photo, then nothing chosen
+  if (e.key === 'Escape') { if (S.swap) S.swap = null; else if (S.pan) S.pan = null; else S.sel = []; return selChanged(); } // first out of «Sostituisci» or of the photo, then nothing chosen
   const sel = selObjs();
   if (!sel.length) return;
   if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); return removeSel(); }
@@ -931,6 +1037,69 @@ addEventListener('keydown', (e) => {
   S.moved ||= !inside;
   redrawLight();
 });
+
+// ---- menu of the right button (two fingers or ctrl+click on a Mac) ----
+// The same commands as the panel, on the object under the pointer; on the empty page only Incolla.
+const menu = Object.assign(document.createElement('div'), { id: 'menu', className: 'menu', hidden: true });
+menu.setAttribute('role', 'menu');
+app.append(menu);
+function menuItems() {
+  const sel = selObjs(), o = sel.length === 1 ? sel[0] : null, can = copyable().length;
+  const item = (act, label, on = true, key = '') => `<button type="button" role="menuitem" data-act="${act}" aria-disabled="${!on}">${esc(label)}${key ? `<kbd>${key}</kbd>` : ''}</button>`;
+  const paste_ = item('paste', t('menu.paste'), !!S.clip.length, KEYS('V'));
+  if (!sel.length) return paste_;
+  const rule = '<hr>';
+  return item('dup', t('insp.dup'), !!can, KEYS('D')) + item('copy', t('menu.copy'), !!can, KEYS('C')) + paste_ + rule
+    + item('front', t('insp.front'), !!restacked(true)) + item('back', t('insp.back'), !!restacked(false))
+    + (o && isPhoto(o) ? rule + item('swap', t('insp.swap')) + (isMissing(o) ? '' : item('bleed', t('insp.bleed')) + item('whole', t('insp.whole'))) : '')
+    + (sel.some(deletable) ? rule + item('remove', t('insp.remove'), true, t('menu.del')) : '');
+}
+let menuFrom = null; // where the focus goes back
+function openMenu(x, y) {
+  menuFrom = document.activeElement;
+  menu.setAttribute('aria-label', t('menu.label'));
+  menu.innerHTML = menuItems();
+  menu.hidden = false;
+  // 2 px off the pointer: the press that opened it must not end on a command
+  menu.style.left = Math.max(8, Math.min(x + 2, innerWidth - menu.offsetWidth - 8)) + 'px';
+  menu.style.top = Math.max(8, Math.min(y + 2, innerHeight - menu.offsetHeight - 8)) + 'px';
+  ($('[aria-disabled=false]', menu) || $('button', menu)).focus();
+}
+function closeMenu(refocus) {
+  if (menu.hidden) return;
+  menu.hidden = true;
+  if (refocus && menuFrom?.isConnected) menuFrom.focus({ preventScroll: true });
+}
+$('#desk').addEventListener('contextmenu', (e) => {
+  // while a text is written, and on the bars, the browser's own menu stays
+  if (S.offline || small() || app.classList.contains('is-dragging') || e.target.closest('[contenteditable]:not([contenteditable=false]),.dtools,.hint,.live,.reopen')) return;
+  e.preventDefault();
+  stopWriting();
+  const hit = e.target.closest('#objects .obj,.selbox'), id = hit && +hit.dataset.id;
+  if (id && heldBy(id)) return toast(fz.t('conflict.writing', { by: heldBy(id) }));
+  flushArrows();
+  if (!id) S.sel = []; else if (!S.sel.includes(id)) S.sel = [id];
+  S.pan = null;
+  selChanged();
+  const el = id ? elOf(id) : null;
+  el?.focus({ preventScroll: true });
+  const r = el?.getBoundingClientRect(); // from the keyboard the event has no pointer
+  openMenu(e.clientX || r?.left || 0, e.clientY || r?.top || 0);
+});
+menu.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey) return;
+  e.stopPropagation(); // the arrows move in the menu, not the objects
+  if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); return closeMenu(true); }
+  const all = $$('button', menu), at = all.indexOf(document.activeElement);
+  const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  all[(to + all.length) % all.length].focus();
+});
+addEventListener('pointerdown', (e) => { if (!menu.contains(e.target)) closeMenu(); }, true);
+addEventListener('wheel', () => closeMenu(), { capture: true, passive: true });
+addEventListener('resize', () => closeMenu());
+addEventListener('blur', () => closeMenu());
 
 // ---- start ----
 // The issue is gone (deleted by someone, or never there): say so, and a way back to the list.

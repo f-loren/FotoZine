@@ -65,6 +65,7 @@ Una schermata sola, «Impostazioni del numero», come «Nuovo numero» (30, 51).
 ### Il tavolo
 - È l'insieme delle foto scelte per il numero. Accanto a ogni foto c'è quante volte è usata nelle pagine.
 - Togliere dal tavolo una foto già usata: FotoZine dice in quante pagine sta e la toglie anche da lì; Annulla la rimette (proposta).
+- In «Scegli le foto» una foto si guarda in grande (56): con la lente sulla miniatura, o con la barra spaziatrice sopra la foto (con la tastiera, sulla foto che ha il fuoco). Le frecce passano alla precedente e alla successiva, un pulsante la mette sul tavolo o la toglie, Esc o spazio chiude. Il clic e Invio continuano a sceglierla.
 
 ### Foto che spariscono
 - Se un file usato nel numero non è più nella cartella, al suo posto sulla pagina c'è un segnaposto «Foto mancante» con il nome del file, e Esporta lo elenca.
@@ -80,7 +81,7 @@ Ci sono tre tipi di oggetti. Posizione e misure sono in millimetri, a partire da
 - **Testo.** x, y, larghezza (l'altezza segue il testo), carattere, misura, colore e il testo stesso (sezione 6).
 - **Colophon.** Un testo che FotoZine scrive da sola (sezione 6).
 
-L'ultimo oggetto messo sta sopra gli altri.
+L'ultimo oggetto messo sta sopra gli altri; «Porta sopra» e «Porta sotto» mettono la scelta sopra o sotto tutto il resto (56).
 
 L'ispettore mostra posizione e misure dell'oggetto scelto (x, y, larghezza, altezza) in millimetri con un decimale, e si possono scrivere (proposta: il mockup mostra larghezza e altezza).
 
@@ -95,6 +96,13 @@ Come nella prova guidata:
 - clic sceglie, ⇧ o ⌘ aggiunge alla scelta, un rettangolo tirato sul vuoto sceglie più oggetti;
 - si sposta trascinando, si allarga dagli angoli e dai lati;
 - le frecce spostano di 1 mm, con ⇧ di 10 mm; Canc toglie dalla pagina; ⌘Z annulla il proprio ultimo gesto.
+
+Aggiunti il 23/12 (56). Su Windows e Linux Ctrl al posto di ⌘.
+- ⇧⌘Z (anche Ctrl+Y) ripete l'ultimo gesto annullato, con un pulsante accanto ad Annulla. Un gesto nuovo svuota l'elenco da ripetere.
+- ⌘D duplica la scelta; ⌘C e ⌘V la copiano e incollano, anche su un'altra doppia pagina. Sulla stessa doppia la copia cade 5 mm più in là, su un'altra nello stesso posto. Il colophon e le foto mancanti non si copiano. Non si incolla una foto che intanto è stata tolta dal tavolo.
+- «Sostituisci foto»: il pulsante, poi un clic sulla foto nuova nel tavolo. La cornice resta com'è, la foto nuova sta al centro; Esc lascia quella di prima. Trascinare dal tavolo continua ad aggiungere una foto sopra.
+- Il tasto destro (o il tasto menu della tastiera) apre i comandi: sull'oggetto Duplica, Copia, Incolla, sopra, sotto, per una foto Sostituisci, al vivo e foto intera, Togli; sul vuoto, Incolla.
+- Pag su e Pag giù passano alla doppia pagina prima e dopo.
 
 ### Calamita
 - Quando un bordo o il centro di ciò che si sposta arriva a meno di 6 pixel dello schermo da una linea, ci si aggancia. Le linee sono: bordi della pagina, margini sicuri, centro di ogni pagina, piega, bordi e centri degli altri oggetti.
@@ -113,6 +121,7 @@ Un modello sostituisce ciò che c'è sulla doppia, tranne i testi messi da FotoZ
 ### Annulla e salvataggio
 - Ogni gesto si salva da solo sul server: non c'è un pulsante Salva, e si riapre dove si era.
 - Annulla toglie i propri gesti, mai quelli degli altri, fino agli ultimi 50 della finestra aperta; restano dopo «Mi ricollego…», e ricaricando la pagina si ricomincia (proposta).
+- Ripeti rifà ciò che si è annullato, con le stesse regole: se un altro ha cambiato quell'oggetto intanto, non ripete e dice chi (56).
 - Un gesto può toccare più oggetti (un modello, più oggetti spostati insieme, una foto tolta dal tavolo e dalle pagine). Si annulla tutto o niente: se un altro ha cambiato anche uno solo di quegli oggetti dopo, FotoZine non annulla e dice chi l'ha cambiato.
 - Scrivere un testo diventa un gesto solo quando si esce dal testo.
 

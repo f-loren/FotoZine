@@ -160,7 +160,7 @@
 .insp { right: var(--griglia-bordo); width: var(--ispettore-larghezza); padding: 14px 16px; display: flex; flex-direction: column; gap: var(--spazio-medio); overflow-y: auto; scrollbar-width: thin; }
 .insp > * { flex: none; }
 /* A short window: tighter, and the arrows keep only their own names, so «Togli dalla pagina» stays in sight. */
-@media (max-height: 760px) { .insp .fld { gap: 4px; } .insp .dims { row-gap: 6px; } #pan-l { position: absolute; clip-path: inset(50%); } }
+@media (max-height: 760px) { .insp { gap: var(--spazio-piccolo); } .insp .fld { gap: 4px; } .insp .dims { row-gap: 6px; } #pan-l { position: absolute; clip-path: inset(50%); } }
 .sema { display: flex; gap: 10px; align-items: flex-start; padding: var(--spazio-medio); border-radius: var(--campo-angolo); background: var(--avviso-velo); color: var(--avviso-testo); font-size: var(--secondario-corpo); }
 .sema.ok { background: var(--velo); color: var(--inchiostro); }
 .sema.no b { color: var(--errore); }
@@ -302,6 +302,24 @@
 .mini .ic { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; background: var(--superficie); box-shadow: 0 0 0 1px var(--linea-forte); }
 .mini .ic svg { width: 10px; height: 10px; }
 .mini .ic.w { background: var(--semaforo-limite); box-shadow: none; color: var(--inchiostro); }
+
+/* ---- menu of the right button ---- */
+.menu { position: fixed; z-index: 10; min-width: 236px; max-height: calc(100% - 16px); overflow-y: auto; display: flex; flex-direction: column; padding: 6px;
+  border-radius: var(--pannello-angolo); background: var(--superficie); box-shadow: var(--galleggiante); }
+.menu[hidden] { display: none; }
+.menu button { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-grande); min-height: var(--scelta-altezza); padding: 0 var(--scelta-spazio); border-radius: var(--campo-angolo); }
+.menu button:hover, .menu button:focus-visible { background: var(--velo); }
+.menu button:focus-visible { outline-offset: -2px; }
+.menu button[aria-disabled=true] { opacity: .4; cursor: default; background: none; }
+.menu kbd { font: inherit; font-size: var(--piccolo-corpo); color: var(--grigio-caldo); }
+.menu hr { border: 0; height: 1px; margin: 4px var(--scelta-spazio); background: var(--linea); }
+/* Duplica and the pile, beside the title of the panel */
+.head .h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.head .pile { display: flex; gap: var(--spazio-minimo); margin-left: auto; flex: none; }
+.pile .round[aria-disabled=true] { opacity: .4; pointer-events: none; }
+/* «Sostituisci»: the tray says that the next click on it takes the chosen photo's place */
+.lib.swapping .tt:not(.missing) { outline: 2px solid var(--inchiostro); outline-offset: -2px; cursor: pointer; }
+
 
 /* ---- window too small ---- */
 .small-win { display: none; position: absolute; inset: 0; z-index: 20; place-items: center; padding: var(--spazio-grande); background: var(--tela) radial-gradient(var(--puntini) 1px, transparent 1.3px) 0 0 / 24px 24px; }

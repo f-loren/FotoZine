@@ -1,5 +1,17 @@
 # Stato
 
+## Consegna 2026-12-23 (thread «Aggiungere i gesti mancanti alla scrivania») · PR aperta, aspetta «unisci»
+- Stato: ramo `claude/project-thread-yyoios`. Lorenzo il 23/12: «1. a», «3. a» in chat e «a» nel thread (decisione 56).
+- Checklist:
+  - [x] Scrivania: Ripeti, Duplica, copia e incolla, Porta sopra e sotto, Sostituisci foto, menu del tasto destro, Pag su e giù (`web/desk.js`, `web/deskmath.js`, `desk.go`)
+  - [x] «Scegli le foto»: foto in grande con la lente o la barra spaziatrice (`web/app.js`, `web/app.html`, `web/app.css`)
+  - [x] Prove Go, prove in Chromium (scrivania e «Scegli le foto»), `deskmath`
+  - [x] Controllo in contesto pulito: 5 rilievi; corretti 4 (Annulla rimanda solo ciò che il gesto ha cambiato; copie che non si impilano al bordo; spazio sui pulsanti del visore; tasti con Ctrl, Alt, ⌘ lasciati al browser). Le correzioni non hanno avuto un secondo giro
+- Aperti: (a) Ripeti di un «Duplica» (come Annulla di un «Togli») si rifiuta se intanto un altro ha aggiunto un oggetto che ha preso lo stesso numero interno: per toglierlo serve cambiare il database; (b) il server controlla l'album di una foto aggiunta solo quando la rimette Annulla o quando la si sostituisce (c'era già).
+- Si accavalla con la PR 46 (cestino e menu unico, decisioni 53-55): toccano `web/desk.js`, `desk.go` e le lingue. Chi si unisce per seconda va riallineata.
+- Non provati: Safari, telefono vero, lettore di schermo, i gesti nuovi con due persone insieme.
+- Al deploy: nessuna impostazione nuova, il database non cambia.
+
 ## Consegna 2026-12-22 (thread «Studiare l'adeguamento agli standard», seconda parte) · UNITA
 - Stato: la scrivania del mockup approvato (decisione 52) è su `main`: PR 44 unita il 22/12 su «unisci» di Lorenzo (commit 0a65065).
 - Checklist:
