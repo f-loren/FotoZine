@@ -39,6 +39,7 @@ var icons = map[string]string{
 	"trash":    `<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>`,
 	"settings": `<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>`,
 	"img":      `<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/>`,
+	"zoom":     `<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/>`, "next": `<path d="M9 18l6-6-6-6"/>`, "close": `<path d="M6 6l12 12M18 6L6 18"/>`,
 }
 
 // pageCounts: multiples of 4, because every A4 sheet carries four pages (SPEC 3).

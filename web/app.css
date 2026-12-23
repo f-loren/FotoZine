@@ -178,6 +178,22 @@ legend.lbl { margin-bottom: 8px; }
 .gone { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 8px; max-width: 640px; border-radius: var(--campo-angolo); background: var(--avviso-velo); color: var(--avviso-testo); }
 .gone span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
+/* la foto in grande: intera su fondo scuro, i comandi ai bordi */
+.tw { position: relative; }
+.lens { position: absolute; right: 6px; top: 6px; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 1px solid rgba(0,0,0,.3); border-radius: 50%; background: rgba(255,255,255,.88); color: var(--inchiostro); cursor: zoom-in; }
+.lens[hidden] { display: none; }
+.lens svg { width: 17px; height: 17px; }
+#grande { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 16px; border-radius: 0; background: #161617; color: #fff; box-shadow: none; }
+#grande[open] { display: grid; grid-template: "top top top" auto "prev img next" minmax(0, 1fr) "foot foot foot" auto / auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+#grande :focus-visible { outline-color: #fff; }
+.big-top { grid-area: top; display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
+#grande .round { border: 0; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; width: 40px; height: 40px; }
+#grande .round[aria-disabled=true] { opacity: .35; cursor: default; }
+#grande .prev { grid-area: prev; } #grande .next { grid-area: next; }
+#grande-img { grid-area: img; width: 100%; height: 100%; min-height: 0; object-fit: contain; background: center / contain no-repeat; }
+#grande-cap { min-width: 0; overflow-wrap: anywhere; }
+.big-foot { grid-area: foot; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; font-size: 14px; }
+
 /* finestre e avvisi */
 dialog { border: 0; padding: 22px; width: min(440px, calc(100vw - 32px)); border-radius: 26px; background: var(--superficie); color: var(--inchiostro); box-shadow: var(--galleggiante), 0 30px 80px rgba(40,30,20,.18); }
 dialog::backdrop { background: rgba(0,0,0,.18); }

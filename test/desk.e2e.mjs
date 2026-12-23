@@ -774,6 +774,11 @@ T('nella Home sull\'Air (1340 × 689) il pannello del testo sta tutto in vista e
   assert.deepEqual(await p.evaluate(() => { const e = document.getElementById('insp'); return [e.scrollHeight <= e.clientHeight, e.scrollWidth <= e.clientWidth]; }), [true, true]);
   const area = await p.evaluate(() => { const r = document.getElementById('stage').getBoundingClientRect(); return r.width * r.height / innerWidth / innerHeight; });
   assert.ok(area > 0.33, area);
+  // a photo has more buttons than a text: they fit too, and the arrow back to the issues is still an arrow
+  await clear(5);
+  await p.click('.tt:not(.missing)'); await p.waitForSelector('#insp [data-act=swap]');
+  assert.equal(await p.evaluate(() => { const e = document.getElementById('insp'); return e.scrollHeight <= e.clientHeight; }), true);
+  assert.match(await p.innerHTML('a.back'), /M15 18l-6-6 6-6/);
   await clear(5);
 }, { w: 1340, h: 689 }));
 
@@ -1428,3 +1433,119 @@ T('6: allargando solo la larghezza un cerchio resta un cerchio (schermo; il PDF 
   assert.ok(fs.statSync(path.join(OUT, 'cerchio-6.png')).size > 1000);
 }, { dsf: 2 }));
 
+
+// ---- ripeti, duplica, copia e incolla, sopra e sotto, sostituisci, menu (gesti mancanti, 23/12) ----
+// On issue 4: the PDFs of issue 1 are compared afterwards with what the tests above left on its pages.
+const kinds = async (pos) => (await onSpread(pos, 4)).filter((o) => o.kind === 'photo' || o.kind === 'text');
+const choose = async (p, id) => { const [x, y] = await center(p, `#objects [data-id="${id}"]`); await p.mouse.click(x, y); };
+
+T('Ripeti rimette quello che Annulla ha tolto, e un gesto nuovo lo chiude', () => withPage(async (p) => {
+  await clear(5, 4); await openSpread(p, 5);
+  const redo = p.locator('[data-act=redo]');
+  assert.equal(await redo.isDisabled(), true);
+  await tray(p, 'f01.jpg').click(); await p.waitForSelector('[data-field=x]'); await saved(p);
+  await setField(p, 'x', 45); await saved(p);
+  await p.locator('#objects .obj').focus();
+  for (const [key, n, x] of [['Control+z', 1, 'start'], ['Control+z', 0], ['Control+Shift+z', 1, 'start'], ['Control+y', 1, 45]]) {
+    await p.keyboard.press(key); await saved(p);
+    const list = await kinds(5);
+    assert.equal(list.length, n, key);
+    if (x === 45) assert.equal(list[0].x, 45, key); else if (x) assert.notEqual(list[0].x, 45, key);
+  }
+  assert.equal(await redo.isDisabled(), true);
+  await p.click('[data-act=undo]'); await saved(p);
+  assert.equal(await redo.isDisabled(), false);
+  await p.click('[data-act=add-text]'); await saved(p);
+  assert.equal(await redo.isDisabled(), true, 'a new gesture ends what could be redone');
+  await clear(5, 4);
+}, { issue: 4 }));
+
+T('Duplica, copia e incolla anche su un\'altra doppia, Pag su e Pag giù', () => withPage(async (p) => {
+  await clear(5, 4); await clear(6, 4); await openSpread(p, 5);
+  await tray(p, 'f01.jpg').click(); await p.waitForSelector('[data-field=x]'); await saved(p);
+  await p.keyboard.press('Control+d'); await saved(p);
+  let l = await kinds(5);
+  assert.equal(l.length, 2);
+  assert.deepEqual([l[1].x - l[0].x, l[1].y - l[0].y, l[1].w, l[1].file], [5, 5, l[0].w, l[0].file].map((v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)));
+  await p.keyboard.press('Control+c');
+  await p.keyboard.press('PageDown');
+  await p.waitForSelector('[data-spread="6"][aria-current]');
+  await p.keyboard.press('Control+v'); await p.keyboard.press('Control+v'); await saved(p);
+  const there = await kinds(6);
+  assert.equal(there.length, 2);
+  assert.deepEqual([there[0].x, there[0].y], [l[1].x, l[1].y], 'the same place on another spread');
+  assert.deepEqual([there[1].x, there[1].y], [l[1].x + 5, l[1].y + 5], 'the second a little aside');
+  assert.equal(await p.locator('.selbox').count(), 1);
+  await p.keyboard.press('PageUp');
+  await p.waitForSelector('[data-spread="5"][aria-current]');
+  await clear(5, 4); await clear(6, 4);
+}, { issue: 4 }));
+
+T('Porta sopra e Porta sotto, con Annulla', () => withPage(async (p) => {
+  await clear(5, 4);
+  await gesto([photoObj(5, 'f01.jpg', 20, 20, 60, 40), textObj(5, 'Sopra la foto', 100, 120)].map((obj) => ({ op: 'put', obj })), 4);
+  await openSpread(p, 5); await reopen(p);
+  const order = async () => (await kinds(5)).map((o) => o.kind).join();
+  await choose(p, (await kinds(5))[0].id);
+  assert.equal(await p.locator('#insp [data-act=back]').getAttribute('aria-disabled'), 'true');
+  await p.click('#insp [data-act=front]'); await saved(p);
+  assert.equal(await order(), 'text,photo');
+  assert.deepEqual(await p.locator('#objects .obj').evaluateAll((l) => l.map((e) => e.classList.contains('photo'))), [false, true]);
+  assert.equal(await p.locator('#insp [data-act=front]').getAttribute('aria-disabled'), 'true');
+  await p.click('[data-act=undo]'); await saved(p);
+  assert.equal(await order(), 'photo,text');
+  await clear(5, 4);
+}, { issue: 4 }));
+
+T('Sostituisci foto: la cornice resta, la foto cambia; Annulla la rimette; Esc lascia stare', () => withPage(async (p) => {
+  await clear(5, 4); await openSpread(p, 5);
+  await tray(p, 'f01.jpg').click(); await p.waitForSelector('[data-field=w]'); await saved(p);
+  await setField(p, 'w', 90); await saved(p);
+  const was = (await kinds(5))[0];
+  await p.click('#insp [data-act=swap]');
+  assert.equal(await p.locator('#insp [data-act=swap]').getAttribute('aria-pressed'), 'true');
+  assert.match(await p.locator('#hint').innerText(), /foto nuova nel tavolo/);
+  await p.keyboard.press('Escape');
+  assert.equal(await p.locator('.lib.swapping').count(), 0);
+  assert.equal(await p.locator('.selbox').count(), 1, 'Esc leaves the choice');
+  await p.click('#insp [data-act=swap]');
+  await tray(p, 'f02.jpg').click(); await saved(p);
+  let l = await kinds(5);
+  assert.equal(l.length, 1, 'no new photo');
+  assert.deepEqual([l[0].id, l[0].file, l[0].x, l[0].y, l[0].w, l[0].h, l[0].fx], [was.id, 'f02.jpg', was.x, was.y, was.w, was.h, 0.5]);
+  assert.match(await p.locator('#objects img').getAttribute('src'), /f02/);
+  await p.click('#hint [data-act=toast-undo]'); await saved(p);
+  assert.equal((await kinds(5))[0].file, 'f01.jpg');
+  await p.click('[data-act=redo]'); await saved(p);
+  assert.equal((await kinds(5))[0].file, 'f02.jpg');
+  await clear(5, 4);
+}, { issue: 4 }));
+
+T('il tasto destro apre i comandi dell\'oggetto, anche da tastiera nel menu', () => withPage(async (p) => {
+  await clear(5, 4);
+  await gesto([photoObj(5, 'f01.jpg', 20, 20, 90, 60), textObj(5, 'Un testo', 180, 120)].map((obj) => ({ op: 'put', obj })), 4);
+  await openSpread(p, 5); await reopen(p);
+  const [x, y] = await center(p, '#objects .obj.photo'), items = () => p.locator('#menu [role=menuitem]').allInnerTexts().then((l) => l.map((s) => s.split('\n')[0]));
+  await p.mouse.click(x, y, { button: 'right' });
+  assert.deepEqual(await items(), ['Duplica', 'Copia', 'Incolla', 'Porta sopra', 'Porta sotto', 'Sostituisci foto', 'Porta al vivo', 'Rimetti la foto intera', 'Togli dalla pagina']);
+  assert.equal(await p.locator('.selbox').count(), 1);
+  await p.keyboard.press('ArrowDown'); // the arrows are the menu's, not the object's
+  assert.equal((await kinds(5))[0].x, 20);
+  await p.keyboard.press('Escape');
+  assert.equal(await p.locator('#menu').isVisible(), false);
+  assert.equal(await p.locator('.selbox').count(), 1, 'Esc closes the menu only');
+  await p.mouse.click(x, y, { button: 'right' });
+  await p.locator('#menu [data-act=front]').click(); await saved(p);
+  assert.equal((await kinds(5)).map((o) => o.kind).join(), 'text,photo');
+  await p.mouse.click(x, y, { button: 'right' });
+  await p.locator('#menu [data-act=copy]').click();
+  const g = await geo(p); // an empty corner of the page: only Incolla
+  await p.mouse.click(g.l + 270 * g.k, g.t + 20 * g.k, { button: 'right' });
+  assert.deepEqual(await items(), ['Incolla']);
+  await p.locator('#menu [data-act=paste]').click(); await saved(p);
+  assert.equal((await kinds(5)).length, 3);
+  await p.mouse.click(x, y, { button: 'right' });
+  await p.mouse.click(5, 400); // a press outside closes it
+  assert.equal(await p.locator('#menu').isVisible(), false);
+  await clear(5, 4);
+}, { issue: 4 }));

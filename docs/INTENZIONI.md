@@ -84,6 +84,7 @@ Ciò che non serve a quel numero aspetta una versione successiva. Il taglio qui 
 | 53 | 2026-12-23 | Cestino | Come nella Home: «Elimina» sposta subito il numero nel Cestino, senza conferma, e l'avviso offre «Annulla». Il Cestino sta in fondo a «I tuoi numeri»; dopo 30 giorni il numero si cancella davvero. Lo rimette chi poteva eliminarlo. | Lorenzo, 23/12: «1. b». Supera 46. |
 | 54 | 2026-12-23 | Menu | Un menu solo sotto le iniziali, uguale in tutte le schermate, scrivania ed Esporta comprese: nome, lingua, «Esci». | Dal piano approvato il 23/12. |
 | 55 | 2026-12-23 | Ritocchi | L'album scelto è bianco col contorno, i campi di testo fuori dalla scrivania sono alti 44 px, il passaggio fra le schermate è morbido (fermo con il movimento ridotto). | Lorenzo, 23/12: «3. a». |
+| 56 | 2026-12-23 | I gesti che mancavano | Ripeti, duplica e copia/incolla, porta sopra e sotto, sostituisci foto, menu del tasto destro, Pag su e giù sulla scrivania; la foto in grande in «Scegli le foto» (SPEC 4 e 5). Sostituisci è un pulsante e poi un clic sul tavolo: trascinare una foto su un'altra continua a sovrapporre. La foto in grande si apre con la lente o con la barra spaziatrice: il clic continua a scegliere. | Lorenzo, 23/12: «1. a», «3. a» in chat e «a» nel thread. |
 
 ## Alternative scartate
 

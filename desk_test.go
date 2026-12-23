@@ -833,3 +833,23 @@ func TestDeskAfterSettings(t *testing.T) {
 	e.sql(`INSERT INTO issue_album (issue_id, album) VALUES (1, 'Uscita')`)
 	e.ok("Tu", put(gone, J{"restore": true}))
 }
+
+// «Sostituisci foto»: the frame stays and the file changes; the same checks as for a new photo.
+func TestDeskReplacePhoto(t *testing.T) {
+	e := newDesk(t, "")
+	made := e.ok("Anna", J{"op": "put", "obj": J{"spread": 1, "kind": "photo", "file": "orizzontale.png", "fx": 0.2, "fy": 0.5, "x": 10, "y": 20, "w": 40, "h": 30}})
+	id := made["changes"].([]any)[0].(J)["after"].(J)["id"]
+	after := e.ok("Anna", J{"op": "put", "obj": J{"id": id, "file": "verticale.jpg", "fx": 0.5, "fy": 0.5}})["changes"].([]any)[0].(J)["after"].(J)
+	if after["file"] != "verticale.jpg" || after["x"] != 10.0 || after["w"] != 40.0 || after["h"] != 30.0 || after["fx"] != 0.5 {
+		t.Fatalf("replaced: %v", after)
+	}
+	for _, bad := range []string{"../fuori.jpg", "note.txt", ""} {
+		if code, _ := e.gesto("Anna", J{"op": "put", "obj": J{"id": id, "file": bad}}); code != 400 {
+			t.Fatalf("%q: %d", bad, code)
+		}
+	}
+	// a photo of an album the issue does not have (taken off meanwhile) does not come back with Annulla
+	if code, _ := e.gesto("Anna", J{"op": "put", "obj": J{"id": id, "file": "Tolto/IMG_1.jpg"}}); code != 409 {
+		t.Fatalf("album taken off: %d", code)
+	}
+}

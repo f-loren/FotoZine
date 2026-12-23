@@ -268,6 +268,8 @@ Da regolare (vedi in cima). Nel codice: `--<classe>-<misura>`.
 - **Semaforo**: sulla foto una pillola bianca con il punto e i ppi; nell'ispettore una riga su `avviso-velo` che dice che cosa fare.
 - **Cursore di un'altra persona**: freccia e iniziale nel colore della persona; la sua iniziale anche sulla doppia pagina nella striscia.
 - **Striscia delle pagine**: tutte le doppie pagine come nel libretto, a due a due, con il numero delle pagine accanto; il nome intero («8-9, centrale») nel suggerimento del puntatore; la doppia aperta contornata in `inchiostro`; in un tondo in alto a destra la spunta di «Finita» (niente lucchetto: non blocca niente, decisione 35) o l'avviso.
+- **Menu del tasto destro** (56): pannello come i galleggianti, righe con il nome a sinistra e la scorciatoia in piccolo a destra, gruppi divisi da un filo; i comandi che ora non si possono fare restano, spenti. Nessun movimento.
+- **Foto in grande** (56): a tutta finestra su fondo scuro `#161617`, la foto intera; in alto il conto e Chiudi, frecce ai lati, sotto autore, data e il comando giallo per il tavolo.
 - **Avviso breve**: pillola in basso al centro della pagina, con «Annulla» quando l'azione si può disfare (anche in «I tuoi numeri», dopo «Elimina»: resta 8 secondi, di più se ci si sta sopra). Il suggerimento sta nello stesso posto e dopo 7 secondi lascia libera la pagina.
 - **Menu sotto le iniziali**: pannello `carta` con nome, lingua (IT / EN) ed «Esci», uguale in tutte le schermate (decisione 54); si chiude con Esc o cliccando fuori.
 - **Cestino**: in fondo a «I tuoi numeri», solo se non è vuoto; una riga per numero con nome, chi e quando, giorni che restano e «Rimetti» (decisione 53).

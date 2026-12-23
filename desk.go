@@ -596,6 +596,9 @@ func (t *deskTx) put(o *objIn, ifV *int, restore bool) error {
 	}
 	if n.Kind == "photo" {
 		n.FX, n.FY = cmp(o.FX, n.FX), cmp(o.FY, n.FY)
+		if o.File != nil { // «Sostituisci foto»: the frame stays, the photo changes (and Annulla puts it back)
+			n.File = *o.File
+		}
 	} else if n.Kind == "colophon" && o.Free != nil { // FotoZine writes the rest of it (SPEC 6)
 		free := strings.Join(strings.Fields(*o.Free), " ")
 		if utf8.RuneCountInString(free) > deskMaxFree {
@@ -617,9 +620,14 @@ func (t *deskTx) put(o *objIn, ifV *int, restore bool) error {
 	if err := t.d.validate(&n); err != nil {
 		return err
 	}
+	if n.File != cur.File {
+		if err := t.albumOn(n.File); err != nil {
+			return err
+		}
+	}
 	set, args := `x = ?, y = ?, w = ?, h = ?, z = ?`, []any{n.X, n.Y, n.W, n.H, n.Z}
 	if n.Kind == "photo" {
-		set, args = set+`, fx = ?, fy = ?`, append(args, *n.FX, *n.FY)
+		set, args = set+`, file = ?, fx = ?, fy = ?`, append(args, n.File, *n.FX, *n.FY)
 	} else if n.Kind == "text" {
 		set, args = set+`, body = ?, font = ?, size = ?, color = ?`, append(args, *n.Body, n.Font, n.Size, n.Color)
 	} else if n.Kind == "colophon" {
@@ -654,13 +662,9 @@ func (t *deskTx) create(o *objIn, restore bool) error {
 			return invalid("Una foto ha bisogno del file e del punto al centro.")
 		}
 		n.File, n.FX, n.FY = *o.File, o.FX, o.FY
-		if album, _, ok := strings.Cut(n.File, "/"); ok && restore { // the album may have been taken off meanwhile (settings.go)
-			var has bool
-			if err := t.tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM issue_album WHERE issue_id = ? AND album = ?)`, t.id, album).Scan(&has); err != nil {
+		if restore {
+			if err := t.albumOn(n.File); err != nil {
 				return err
-			}
-			if !has {
-				return t.conflict(0, "", "conflict.album")
 			}
 		}
 	case "text":
@@ -692,6 +696,22 @@ func (t *deskTx) create(o *objIn, restore bool) error {
 		return err
 	}
 	return t.insert(n)
+}
+
+// albumOn refuses a photo of an album taken off the issue meanwhile (settings.go).
+func (t *deskTx) albumOn(file string) error {
+	album, _, ok := strings.Cut(file, "/")
+	if !ok {
+		return nil
+	}
+	var has bool
+	if err := t.tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM issue_album WHERE issue_id = ? AND album = ?)`, t.id, album).Scan(&has); err != nil {
+		return err
+	}
+	if !has {
+		return t.conflict(0, "", "conflict.album")
+	}
+	return nil
 }
 
 // top is the z that puts an object above all the others of a spread.

@@ -120,9 +120,14 @@
   // The operations that put back what a gesture's server answer says it changed (all or nothing, see desk.js).
   // A change that created an object is undone by removing it, one that removed an object by restoring it,
   // one that edited an object by writing the old values back; the version guards against other people's edits.
-  const fields = (o) => (o.kind === 'photo' ? { id: o.id, x: o.x, y: o.y, w: o.w, h: o.h, fx: o.fx, fy: o.fy }
+  const fields = (o) => (o.kind === 'photo' ? { id: o.id, x: o.x, y: o.y, w: o.w, h: o.h, fx: o.fx, fy: o.fy, file: o.file }
     : o.kind === 'colophon' ? { id: o.id, x: o.x, y: o.y, w: o.w, h: o.h, free: o.free }
     : { id: o.id, x: o.x, y: o.y, w: o.w, h: o.h, body: o.body, font: o.font, size: o.size, color: o.color });
+  // Only what the gesture changed goes back: what another person changed on the same object since stays.
+  const changed = (before, after) => {
+    const was = { ...fields(before), z: before.z }, now = { ...fields(after), z: after.z };
+    return Object.fromEntries(Object.entries(was).filter(([k, v]) => k === 'id' || v !== now[k]));
+  };
   // The colophon's text ends with its free line (colophon.go): the old one swapped for the new, to show it while it is written.
   const withFree = (body, old, line) => [old ? body.slice(0, -old.length).replace(/\n$/, '') : body, line].filter(Boolean).join('\n');
   // Removals first: a model removes an object and makes a new one, and the database may give the new one the
@@ -130,7 +135,7 @@
   const inverse = (changes) => changes.map(({ before, after }) =>
     !before ? { op: 'del', id: after.id, ifVersion: after.version }
       : !after ? { op: 'put', restore: true, obj: before }
-        : { op: 'put', obj: { ...fields(before), z: before.z }, ifVersion: after.version })
+        : { op: 'put', obj: changed(before, after), ifVersion: after.version })
     .sort((a, b) => (b.op === 'del') - (a.op === 'del'));
 
   // After a gesture is undone, older stack entries must expect the versions the undo produced.
@@ -141,6 +146,29 @@
     }
   }
 
+  // «Porta sopra» / «Porta sotto»: the new z of the chosen objects, above or below all the others, in their own order.
+  // all = the objects of the spread from the bottom up. null when they are there already.
+  function restack(all, ids, front) {
+    const sel = all.filter((o) => ids.includes(o.id)), rest = all.filter((o) => !ids.includes(o.id));
+    const order = front ? [...rest, ...sel] : [...sel, ...rest];
+    if (!sel.length || order.every((o, i) => o === all[i])) return null;
+    const edge = front ? Math.max(...rest.map((o) => o.z)) + 1 : Math.min(...rest.map((o) => o.z)) - sel.length;
+    return sel.map((o, i) => ({ id: o.id, z: edge + i }));
+  }
+
+  // How far copies of `list` are moved from their originals so that none lands exactly on an object already there:
+  // 0 on another spread, else 5 mm more each time, turning another way where the sheet ends.
+  function pasteShift(list, there) {
+    const box = bbox(list), free = ({ dx, dy }) => !list.some((o) => there.some((i) => Math.abs(i.x - o.x - dx) < 0.5 && Math.abs(i.y - o.y - dy) < 0.5));
+    for (const [sx, sy] of [[1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+      for (let d = 0; d <= SPREAD_W; d += 5) {
+        const m = clampMove(box, sx * d, sy * d);
+        if (free(m)) return m;
+      }
+    }
+    return { dx: 0, dy: 0 };
+  }
+
   const initials = (name) => {
     const w = name.trim().split(/\s+/).filter(Boolean);
     return w.length > 1 ? (w[0][0] + w[1][0]).toUpperCase() : w[0] && w[0].length <= 2 ? w[0] : (w[0] || '?')[0].toUpperCase();
@@ -148,6 +176,6 @@
 
   const M = { SPREAD_W, PAGE_W, PAGE_H, BLEED, SAFE, MM_PX, SNAP_PX, MIN, MAX, MAX_TEXT_H, MIN_PT, MAX_PT, clamp, ppi, level, snapLines, snapAxis, snapBox,
     clampMove, resizeBox, bleedBox, wholeBox, panPhoto, fitStage, fmt, parse, checkBox, label, bbox, touches, fields, withFree, inverse,
-    patchVersions, initials };
+    patchVersions, restack, pasteShift, initials };
   if (typeof module !== 'undefined') module.exports = M; else root.DeskMath = M;
 })(this);
