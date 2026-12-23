@@ -1,5 +1,21 @@
 # Stato
 
+## Consegna 2026-12-23 (thread «Chiudere gli ultimi punti dello studio») · PR APERTA
+- Stato: cestino, menu unico e tre ritocchi (decisioni 53-55) sul ramo `claude/project-thread-pni4tk`, PR 46. Aspetta l'«unisci» di Lorenzo.
+- Checklist:
+  - [x] Cestino di 30 giorni con «Annulla» (`trash.go`, `app_test.go`)
+  - [x] Menu sotto le iniziali in tutte le schermate (`web/menu.js`, `web/common.css`)
+  - [x] Album scelto col contorno, campi 44, passaggio fra schermate
+  - [x] Prove Go con Chromium, `deskmath`; controllo in contesto pulito: 2 rilievi corretti e coperti da prove, senza un secondo giro
+  - [x] I due difetti di «Nuovo numero» a 360/390 px erano già corretti su `main` (PR 42)
+- Prossimo passo: le misure in un elenco unico (`tokens.json`) senza cambiare l'aspetto, dopo l'unione della PR 46.
+- Provato in Safari 27 sul Mac mini (prima del riallineamento): corretti «Indietro» dopo «Esci» (in Chromium andava anche in ciclo sul login) e due salti fra le schermate. Allineata a `main` con la PR 47; il menu sotto le iniziali aveva la stessa classe del menu del tasto destro.
+- Non rivisto: le correzioni nate dopo il secondo controllo (rinvio a «Sei uscito», redirect al login non conservati, classe del menu), coperte da prove.
+- `TestChooseBrowser` fallisce a volte anche su `main` (spazio dopo aver spostato il puntatore): detto al thread dei gesti.
+- Aperto: «Esci» chiude FotoZine, non il login del club; se quello è ancora aperto si rientra senza password (c'era già).
+- Non provati: telefono vero, lettore di schermo, cornice vera della Home.
+- Al deploy: nessuna impostazione nuova; il database prende una tabella nuova (`issue_trash`), creata da sola.
+
 ## Consegna 2026-12-23 (thread «Aggiungere i gesti mancanti alla scrivania») · UNITA
 - Stato: PR 47 unita il 23/12 su «unisci» di Lorenzo (commit 52cd7c9), da installare dal FrameClub tecnico. Decisione 56.
 - Checklist:

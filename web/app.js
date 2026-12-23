@@ -16,26 +16,13 @@ if (form) {
   fz.ready.then(summary);
 }
 
-// A form that deletes is sent once: a second click would only show «not found» for what is already gone.
-document.addEventListener('submit', e => { if (e.target.matches('[data-once]')) one('[type=submit]', e.target).disabled = true; });
-
-// I tuoi numeri: «Elimina» asks in a dialog what is lost. Without scripts the link opens the same question as a page.
-const del = one('#elimina');
-if (del) {
-  const f = one('form', del);
-  document.addEventListener('click', async e => {
-    const a = e.target.closest('[data-elimina]');
-    if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault();
-    await fz.ready;
-    const d = a.dataset;
-    one('#elimina-t').textContent = fz.t(d.mine === 'true' ? 'delete.text.mine' : 'delete.text.group',
-      { name: d.name, pages: fz.n('pages_n', +d.pages), tray: fz.n('choose.tray', +d.tray) });
-    f.action = a.href;
-    one('[type=submit]', f).disabled = false; // it was sent once and the page came back from the cache
-    del.showModal();
-  });
-  one('[data-close]', del).addEventListener('click', () => del.close());
+// I tuoi numeri: the notice of what went to the Cestino goes by itself (the Cestino stays on the page),
+// but not while its «Annulla» is under the pointer or has the focus. A reload does not say it again.
+const toast = one('#avviso');
+if (toast) {
+  history.replaceState(null, '', location.pathname);
+  const hide = () => (toast.matches(':hover, :focus-within') ? setTimeout(hide, 2000) : toast.remove());
+  setTimeout(hide, 8000);
 }
 
 // Scegli le foto: a click puts a photo on the tray or takes it off without leaving the page.

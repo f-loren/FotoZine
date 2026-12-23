@@ -1409,6 +1409,11 @@ T('50: la riga del colophon si scrive a destra: l\'altra finestra la vede, non l
   }, { issue: 5, pos: 7 });
 });
 
+T('menu: una pagina ripresa dalla memoria del browser (Indietro) si richiede di nuovo al server', () => withPage(async (p) => {
+  await Promise.all([p.waitForEvent('load'), p.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))]);
+  await p.waitForSelector('#strip .mini');
+}, { ignore: /404/ })); // the desk's test server has no "/", which menu.js asks
+
 // Last on purpose: the circle stays on the sheet, so that the Go test finds it in the PDF.
 T('6: allargando solo la larghezza un cerchio resta un cerchio (schermo; il PDF lo confronta il test Go)', () => withPage(async (p) => {
   await clear(5);

@@ -276,7 +276,7 @@ function drawBar() {
   const here = others(), more = here.length - 3;
   const html = `<div class="grp"><a class="back" href="/" aria-label="${esc(t('bar.back'))}">${ic('back')}</a><span class="ttl" title="${esc(S.name)}">${esc(S.name)}</span><span class="sub" id="spread-name">${esc(l.cover ? t('spread.cover') : t('spread.pages', l.a, l.b))}</span><a class="round" href="/numero/${ID}/impostazioni?da=scrivania" aria-label="${esc(t('settings.title'))}" title="${esc(t('settings.title'))}">${ic('settings')}</a></div>
 <nav class="grp mid" aria-label="${esc(t('bar.steps'))}"><ol class="steps"><li class="done"><a href="/numero/${ID}/foto"><b>${ic('check')}</b>${esc(t('bar.photos'))}</a></li><li class="sep"></li><li class="now"><a href="/numero/${ID}/scrivania" aria-current="step"><b>2</b>${esc(t('bar.layout'))}</a></li><li class="sep"></li><li><a href="/numero/${ID}/esporta"><b>3</b>${esc(t('bar.export'))}</a></li></ol></nav>
-<div class="grp end"><span class="people" id="people"><span class="av p0" title="${esc(S.me)}">${esc(D.initials(S.me))}</span>${here.slice(0, 3).map((p) => avatar(p)).join('')}${more > 0 ? `<span class="av more">+${more}</span>` : ''}</span><a class="btn" href="/numero/${ID}/esporta">${esc(t('bar.export'))}${ic('arrow')}</a></div>`;
+<div class="grp end"><span class="people" id="people"><button type="button" class="av p0" popovertarget="io" data-name="${esc(S.me)}" title="${esc(S.me)}" aria-label="${esc(t('menu.open').replace('{name}', () => S.me))}">${esc(D.initials(S.me))}</button>${here.slice(0, 3).map((p) => avatar(p)).join('')}${more > 0 ? `<span class="av more">+${more}</span>` : ''}</span><a class="btn" href="/numero/${ID}/esporta">${esc(t('bar.export'))}${ic('arrow')}</a></div>`;
   document.title = `${S.name} · ${t('bar.layout')} · FotoZine`;
   if (html !== barHtml) $('#bar').innerHTML = barHtml = html; // the others' changes must not take the focus off the bar
 }
@@ -978,7 +978,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Tab') tabbed = true; }, true
 addEventListener('keyup', (e) => { if (e.key === ' ') fitEl.classList.remove('hand'); });
 addEventListener('blur', () => fitEl.classList.remove('hand'));
 addEventListener('keydown', (e) => {
-  if (small()) return;
+  if (small() || e.target.closest?.('#io')) return; // the keys of the menu are its own
   if ((e.metaKey || e.ctrlKey) && !e.altKey && ZOOM_KEYS[e.key]) { e.preventDefault(); return zoomTo(ZOOM_KEYS[e.key]); }
   if (e.key === ' ' && !e.target.closest(EDIT) && !(tabbed && e.target.closest('button,a,.obj'))) { // on a button reached with Tab the space bar presses it
     e.preventDefault();

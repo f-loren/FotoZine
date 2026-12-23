@@ -357,11 +357,23 @@ func TestLoginGate(t *testing.T) {
 	if code, _, _ := c.do("GET", "/", nil, nil); code != http.StatusSeeOther {
 		t.Errorf("after a failed login the home is open: %d", code)
 	}
+	// The redirects to the login are never cached: «Indietro» would replay them.
+	for _, path := range []string{"/", "/accesso"} {
+		if _, _, h := c.do("GET", path, nil, nil); h.Get("Cache-Control") != "no-store" {
+			t.Errorf("%s can be cached: %q", path, h.Get("Cache-Control"))
+		}
+	}
 	// A request from another site is refused even with the cookie.
 	code, _, _ = b.do("POST", "/nuovo", url.Values{"name": {"x"}, "pages": {"8"}}, http.Header{"Origin": {"https://evil.example"}})
 	mustCode(t, code, http.StatusForbidden, "POST from another site")
-	// Logging out ends the session.
+	// Logging out ends the session. A page taken back from the browser's history asks with HEAD (web/menu.js).
+	if code, _, _ := b.do("HEAD", "/", nil, nil); code != http.StatusOK {
+		t.Errorf("HEAD while in: %d", code)
+	}
 	b.post("/esci", nil)
+	if code, _, _ := b.do("HEAD", "/", nil, nil); code != http.StatusUnauthorized {
+		t.Errorf("HEAD after logout: %d", code)
+	}
 	if code, _, _ := b.do("GET", "/", nil, nil); code != http.StatusSeeOther {
 		t.Errorf("home after logout: %d", code)
 	}
@@ -714,7 +726,7 @@ func TestEnglish(t *testing.T) {
 	b.do("POST", "/numero/"+id+"/tavolo", url.Values{"file": {file}, "on": {"1"}}, nil)
 	a.db.Exec(`INSERT INTO object (spread_id, kind, x, y, w, h, file) SELECT id, 'photo', 10, 10, 70, 50, ? FROM spread WHERE issue_id = ? AND pos IN (1, 2)`, file, id)
 	for path, want := range map[string][]string{
-		"/":                       {"Your issues", "New issue", "The group&#39;s", "8 pages", "Log out", "Italiano", `<html lang="en">`},
+		"/":                       {"Your issues", "New issue", "The group&#39;s", "8 pages", `’s menu"`, `src="/web/menu.js"`, `<html lang="en">`},
 		"/nuovo":                  {"Create the issue", "2 A4 sheets", "Just me", "Click to take it", "Photos from these albums"},
 		"/numero/" + id + "/foto": {"Choose the photos for this issue", "1 photo on the table", "used 2 times", "No author", "Who took this photo?", "Take it off the pages too"},
 		"/numero/99/foto":         {"Issue not found."},
@@ -850,8 +862,9 @@ func TestLanguages(t *testing.T) {
 	}
 }
 
-// «Elimina» on the card of an issue: the group's by any member, a personal one only by its maker,
-// always after the confirmation; all the rows of the issue go, the photos and the PDFs stay.
+// «Elimina» on the card of an issue: the group's by any member, a personal one only by its maker.
+// The issue goes to the Cestino, where nobody can open it and whoever could delete it can put it
+// back; after 30 days all its rows go, the photos and the PDFs stay (decision 53).
 func TestDeleteIssue(t *testing.T) {
 	a := newTestApp(t)
 	a.srv.fanzine = t.TempDir()
@@ -901,66 +914,116 @@ func TestDeleteIssue(t *testing.T) {
 		t.Fatalf("the fixture is not full: %v", got)
 	}
 
-	// The card offers it; the question says the name and what is lost, and asks without deleting.
-	_, list := anna.get("/")
-	if !strings.Contains(list, `href="/numero/`+group+`/elimina"`) || !strings.Contains(list, `data-pages="16" data-tray="1"`) {
-		t.Errorf("no «Elimina» on the card:\n%s", list)
+	// The card offers it, as a button that sends by itself.
+	if _, list := anna.get("/"); !strings.Contains(list, `action="/numero/`+group+`/elimina"`) || strings.Contains(list, "Cestino") {
+		t.Errorf("no «Elimina» on the card, or an empty Cestino shown:\n%s", list)
 	}
-	for _, send := range []func() (int, string){
-		func() (int, string) { return anna.get("/numero/" + group + "/elimina") },
-		func() (int, string) { c, b, _ := anna.post("/numero/"+group+"/elimina", url.Values{}); return c, b },
-		func() (int, string) {
-			c, b, _ := anna.post("/numero/"+group+"/elimina", url.Values{"confirm": {"0"}})
-			return c, b
-		},
-	} {
-		if code, body := send(); code != http.StatusOK || !strings.Contains(body, "Numero 1") || !strings.Contains(body, "sparisce per tutti") || !strings.Contains(body, "16 pagine") || !strings.Contains(body, "1 foto sul tavolo") {
-			t.Errorf("the question: %d\n%s", code, body)
+	// Following a link does not delete.
+	if code, _ := anna.get("/numero/" + group + "/elimina"); code == http.StatusSeeOther {
+		t.Error("a GET deletes")
+	}
+	// Not logged in, or somebody else's personal issue: nothing happens.
+	if code, _, _ := a.browser(t).post("/numero/"+group+"/elimina", url.Values{}); code != http.StatusUnauthorized {
+		t.Errorf("without login: %d", code)
+	}
+	for _, p := range []string{"/numero/" + mine + "/elimina", "/numero/" + mine + "/ripristina", "/numero/999/elimina", "/numero/x/elimina"} {
+		if code, body, _ := bea.post(p, url.Values{}); code != http.StatusNotFound || !strings.Contains(body, "Numero non trovato") {
+			t.Errorf("Bea posts %s: %d", p, code)
 		}
 	}
-	if got := rows(group); slices.Contains(got, 0) {
-		t.Fatalf("asking deleted something: %v", got)
+
+	// Bea deletes the group's issue Anna made: the notice offers «Annulla», the rows stay.
+	full := rows(group)
+	code, _, h := bea.post("/numero/"+group+"/elimina", url.Values{})
+	if code != http.StatusSeeOther || h.Get("Location") != "/?eliminato="+group {
+		t.Fatalf("delete: %d %s", code, h.Get("Location"))
+	}
+	_, list := bea.get(h.Get("Location"))
+	if !strings.Contains(list, "«Numero 1» è nel Cestino") || !strings.Contains(list, `action="/numero/`+group+`/ripristina"`) || !strings.Contains(list, "sparisce tra 30 giorni") {
+		t.Errorf("the list after the delete:\n%s", list)
+	}
+	if strings.Contains(list, `href="/numero/`+group+`/foto"`) {
+		t.Error("the deleted issue still has its card")
+	}
+	if got := rows(group); !slices.Equal(got, full) {
+		t.Errorf("rows of an issue in the Cestino: %v, were %v", got, full)
+	}
+	// Nobody opens it, by any door.
+	closed := []string{"/api/numero/" + group, "/numero/" + group + "/foto", "/numero/" + group + "/impostazioni", "/numero/" + group + "/esporta", "/api/numero/" + group + "/esporta/file/Numero.pdf"}
+	for _, p := range closed {
+		if code, _ := anna.get(p); code != http.StatusNotFound {
+			t.Errorf("%s of an issue in the Cestino: %d", p, code)
+		}
+	}
+	// A second click is not an error, and does not start the 30 days again.
+	a.db.Exec(`UPDATE issue_trash SET at = at - 86400`)
+	if code, _, _ := anna.post("/numero/"+group+"/elimina", url.Values{}); code != http.StatusSeeOther {
+		t.Errorf("deleting twice: %d", code)
+	}
+	if _, list := anna.get("/"); !strings.Contains(list, "sparisce tra 29 giorni") || strings.Contains(list, `id="avviso"`) {
+		t.Errorf("after a day:\n%s", list)
+	}
+	// «Annulla»: everything is back, also a second time.
+	for range 2 {
+		if code, _, h := anna.post("/numero/"+group+"/ripristina", url.Values{}); code != http.StatusSeeOther || h.Get("Location") != "/" {
+			t.Errorf("restore: %d", code)
+		}
+	}
+	if code, _ := anna.get("/api/numero/" + group); code != http.StatusOK || !slices.Equal(rows(group), full) {
+		t.Errorf("after «Annulla»: %d %v", code, rows(group))
 	}
 
-	// A personal issue says so, and the English page speaks English.
-	if code, body := anna.get("/numero/" + mine + "/elimina"); code != http.StatusOK || !strings.Contains(body, "è solo tuo") || strings.Contains(body, "sparisce per tutti") {
-		t.Errorf("the question for a personal issue: %d\n%s", code, body)
+	// A personal issue in the Cestino is seen only by who made it.
+	anna.post("/numero/"+mine+"/elimina", url.Values{})
+	if _, list := bea.get("/?eliminato=" + mine); strings.Contains(list, "Prove di copertina") {
+		t.Error("Bea sees Anna's personal issue in the Cestino")
 	}
-	if code, body, _ := anna.do("GET", "/numero/"+other+"/elimina", nil, http.Header{"Accept-Language": {"en"}}); code != http.StatusOK || !strings.Contains(body, "disappears for everyone") || !strings.Contains(body, "8 pages") {
-		t.Errorf("the question in English: %d\n%s", code, body)
+	if code, _, _ := bea.post("/numero/"+mine+"/ripristina", url.Values{}); code != http.StatusNotFound {
+		t.Errorf("Bea restores Anna's personal issue: %d", code)
 	}
-	// A failure halfway leaves the issue whole.
+
+	// An export that waited its turn while the issue was deleted writes nothing.
+	asked := 0
+	mux := http.NewServeMux()
+	(&exportService{DB: a.db, Album: a.albums, Fanzine: t.TempDir(), Authorize: func(*http.Request, int64) error {
+		if asked++; asked > 1 {
+			return errNoIssue
+		}
+		return nil
+	}}).Routes(mux)
+	req := httptest.NewRequest("POST", "/api/numero/"+other+"/esporta", strings.NewReader(`{"kind":"home"}`))
+	req.Header.Set("Content-Type", "application/json")
+	res := httptest.NewRecorder()
+	if mux.ServeHTTP(res, req); res.Code != http.StatusNotFound {
+		t.Errorf("export of an issue deleted while waiting: %d %s", res.Code, res.Body)
+	}
+
+	// A minute before the 30 days it is still there.
+	anna.post("/numero/"+group+"/elimina", url.Values{})
+	a.db.Exec(`UPDATE issue_trash SET at = at - ?`, 30*24*3600-60)
+	if _, list := anna.get("/"); !strings.Contains(list, "Numero 1") || !strings.Contains(list, "sparisce tra 1 giorno") || !slices.Equal(rows(group), full) {
+		t.Errorf("just before the 30 days:\n%s", list)
+	}
+	a.db.Exec(`UPDATE issue_trash SET at = at + ?`, 30*24*3600-60)
+
+	// After 30 days they go, when the list is opened: a failure halfway leaves the issue whole.
+	a.db.Exec(`UPDATE issue_trash SET at = at - ?`, 30*24*3600)
 	if _, err := a.db.Exec(`CREATE TRIGGER stop BEFORE DELETE ON issue BEGIN SELECT RAISE(ABORT, 'stop'); END`); err != nil {
 		t.Fatal(err)
 	}
-	if code, _, _ := anna.post("/numero/"+other+"/elimina", url.Values{"confirm": {"1"}}); code != http.StatusInternalServerError || !slices.Equal(rows(other), otherRows) {
-		t.Errorf("a delete that fails halfway: %d, rows %v, were %v", code, rows(other), otherRows)
+	if code, list := anna.get("/"); code != http.StatusOK || !strings.Contains(list, "Numero 1") || !slices.Equal(rows(group), full) {
+		t.Errorf("a purge that fails halfway: %d, rows %v", code, rows(group))
 	}
 	if _, err := a.db.Exec(`DROP TRIGGER stop`); err != nil {
 		t.Fatal(err)
 	}
-
-	// Not logged in, or somebody else's personal issue: nothing happens.
-	if code, _, _ := a.browser(t).post("/numero/"+group+"/elimina", url.Values{"confirm": {"1"}}); code != http.StatusUnauthorized {
-		t.Errorf("without login: %d", code)
+	if _, list := anna.get("/"); strings.Contains(list, "Numero 1") || strings.Contains(list, "Prove di copertina") || !strings.Contains(list, "Resta") {
+		t.Errorf("the list after 30 days:\n%s", list)
 	}
-	if code, body, _ := bea.post("/numero/"+mine+"/elimina", url.Values{"confirm": {"1"}}); code != http.StatusNotFound || !strings.Contains(body, "Numero non trovato") {
-		t.Errorf("Bea deletes Anna's personal issue: %d", code)
-	}
-	if code, _ := bea.get("/numero/" + mine + "/elimina"); code != http.StatusNotFound {
-		t.Errorf("Bea is asked about Anna's personal issue: %d", code)
-	}
-	if got := rows(mine); slices.Contains(got, 0) {
-		t.Fatalf("a personal issue was deleted by someone else: %v", got)
-	}
-
-	// Bea deletes the group's issue Anna made: everything of it goes, nothing else.
-	code, _, h := bea.post("/numero/"+group+"/elimina", url.Values{"confirm": {"1"}})
-	if code != http.StatusSeeOther || h.Get("Location") != "/" {
-		t.Fatalf("delete: %d %s", code, h.Get("Location"))
-	}
-	if got := rows(group); !slices.Equal(got, make([]int, len(got))) {
-		t.Errorf("rows left of the deleted issue: %v", got)
+	for _, id := range []string{group, mine} {
+		if got := rows(id); !slices.Equal(got, make([]int, len(got))) {
+			t.Errorf("rows left of issue %s: %v", id, got)
+		}
 	}
 	if got := rows(other); !slices.Equal(got, otherRows) {
 		t.Errorf("another issue changed: %v, was %v", got, otherRows)
@@ -971,32 +1034,12 @@ func TestDeleteIssue(t *testing.T) {
 	if _, err := os.Stat(pdf); err != nil {
 		t.Errorf("the exported PDF is gone: %v", err)
 	}
-	if _, list := anna.get("/"); strings.Contains(list, "Numero 1") || !strings.Contains(list, "Resta") {
-		t.Errorf("the list after the delete:\n%s", list)
+	if code, _, _ := anna.post("/numero/"+group+"/ripristina", url.Values{}); code != http.StatusNotFound {
+		t.Errorf("restoring what is gone: %d", code)
 	}
-	// Who had the desk open finds «not found» at the next call, and the same for the other pages.
-	for _, p := range []string{"/api/numero/" + group, "/numero/" + group + "/foto", "/api/numero/" + group + "/esporta/file/Numero.pdf"} {
-		if code, _ := anna.get(p); code != http.StatusNotFound {
-			t.Errorf("%s after the delete: %d", p, code)
-		}
-	}
-	if code, _, _ := anna.post("/numero/"+group+"/elimina", url.Values{"confirm": {"1"}}); code != http.StatusNotFound {
-		t.Errorf("deleting twice: %d", code)
-	}
-
-	// The maker deletes the personal one.
-	if code, _, _ := anna.post("/numero/"+mine+"/elimina", url.Values{"confirm": {"1"}}); code != http.StatusSeeOther {
-		t.Errorf("Anna deletes her personal issue: %d", code)
-	}
-	if got := rows(mine); !slices.Equal(got, make([]int, len(got))) {
-		t.Errorf("rows left of the personal issue: %v", got)
-	}
-	// It was the newest: a new issue does not take its id, so a page left open on it keeps getting «not found».
+	// «mine» was the newest: a new issue does not take its id, so a page left open on it keeps getting «not found».
 	if again := anna.newIssue("Nuovo", "8", "group", alb); again == mine || again == group {
 		t.Errorf("the new issue took the id %s of a deleted one", again)
-	}
-	if code, _ := anna.get("/api/numero/" + mine); code != http.StatusNotFound {
-		t.Errorf("the deleted issue after a new one: %d", code)
 	}
 }
 

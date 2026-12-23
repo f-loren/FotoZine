@@ -36,6 +36,7 @@ var icons = map[string]string{
 	"check": `<path d="M5 12.5l4.5 4.5L19 7.5"/>`, "arrow": `<path d="M5 12h14M13 6l6 6-6 6"/>`,
 	"group":    `<circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14a5 5 0 0 1 5 5"/>`,
 	"warn":     `<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>`,
+	"trash":    `<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>`,
 	"settings": `<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>`,
 	"img":      `<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/>`,
 	"zoom":     `<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/>`, "next": `<path d="M9 18l6-6-6-6"/>`, "close": `<path d="M6 6l12 12M18 6L6 18"/>`,
@@ -88,8 +89,8 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /{$}", s.member(s.issues))
 	mux.HandleFunc("GET /nuovo", s.member(s.newIssueForm))
 	mux.HandleFunc("POST /nuovo", s.member(s.createIssue))
-	mux.HandleFunc("GET /numero/{id}/elimina", s.member(s.deleteIssue))
 	mux.HandleFunc("POST /numero/{id}/elimina", s.member(s.deleteIssue))
+	mux.HandleFunc("POST /numero/{id}/ripristina", s.member(s.restoreIssue))
 	mux.HandleFunc("GET /numero/{id}/impostazioni", s.member(s.settings))
 	mux.HandleFunc("POST /numero/{id}/impostazioni", s.member(s.settings))
 	mux.HandleFunc("GET /numero/{id}/foto", s.member(s.choose))
@@ -100,7 +101,10 @@ func (s *server) routes() http.Handler {
 		p, ok := s.who(r)
 		return p.Sub, p.Name, ok
 	}}).register(mux)
-	(&exportService{DB: s.db, Album: s.albums.dir, Fanzine: s.fanzine, Chrome: s.chrome, Cornice: s.cornice, Authorize: func(r *http.Request, id int64) error {
+	(&exportService{DB: s.db, Album: s.albums.dir, Fanzine: s.fanzine, Chrome: s.chrome, Cornice: s.cornice, Who: func(r *http.Request) (string, bool) {
+		p, ok := s.who(r)
+		return p.Name, ok
+	}, Authorize: func(r *http.Request, id int64) error {
 		_, err := s.mayView(r, id)
 		return err
 	}}).Routes(mux)
@@ -163,21 +167,20 @@ func (s *server) error(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 type issueCard struct {
-	ID          int64
-	Name, Note  string
-	Cover       string // thumbnail of the cover photo, "" when there is none
-	Pages, Tray int    // what deleting it loses, said in the confirmation
-	Mine        bool
+	ID         int64
+	Name, Note string
+	Cover      string // thumbnail of the cover photo, "" when there is none
+	Mine       bool
 }
 
 // issues is «I tuoi numeri»: the group's, then one's own (20, 22).
 func (s *server) issues(w http.ResponseWriter, r *http.Request, me person) {
+	s.purge(time.Now())
 	rows, err := s.db.Query(`SELECT i.id, i.name, i.pages, i.owner IS NOT NULL, i.changed_at,
 		  (SELECT o.file FROM object o JOIN spread sp ON sp.id = o.spread_id
 		   WHERE sp.issue_id = i.id AND sp.pos = 0 AND o.kind = 'photo' AND o.x + o.w / 2 > 148
-		   ORDER BY o.z DESC, o.id DESC LIMIT 1),
-		  (SELECT count(*) FROM tray t WHERE t.issue_id = i.id)
-		FROM issue i WHERE i.owner IS NULL OR i.owner = ? ORDER BY i.changed_at DESC, i.id DESC`, me.Sub)
+		   ORDER BY o.z DESC, o.id DESC LIMIT 1)
+		FROM issue i WHERE `+seen+` ORDER BY i.changed_at DESC, i.id DESC`, me.Sub)
 	if err != nil {
 		s.error(w, r, err)
 		return
@@ -186,18 +189,21 @@ func (s *server) issues(w http.ResponseWriter, r *http.Request, me person) {
 	var data struct {
 		Me          person
 		Group, Mine []issueCard
+		Trash       []trashCard
+		Gone        *trashCard // the one just deleted, for the notice with «Annulla»
 	}
 	data.Me = me
 	now, lg := time.Now(), pickLang(r)
 	for rows.Next() {
 		var c issueCard
+		var pages int
 		var changed int64
 		var cover sql.NullString
-		if err := rows.Scan(&c.ID, &c.Name, &c.Pages, &c.Mine, &changed, &cover, &c.Tray); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &pages, &c.Mine, &changed, &cover); err != nil {
 			s.error(w, r, err)
 			return
 		}
-		c.Note = trn(lg, "pages_n", c.Pages)
+		c.Note = trn(lg, "pages_n", pages)
 		if ch := changedIn(lg, changed, now); ch != "" {
 			c.Note = tr(lg, "issues.note", "pages", c.Note, "changed", ch)
 		}
@@ -217,62 +223,20 @@ func (s *server) issues(w http.ResponseWriter, r *http.Request, me person) {
 		s.error(w, r, err)
 		return
 	}
+	if data.Trash, err = s.trashed(me, lg, now); err != nil {
+		s.error(w, r, err)
+		return
+	}
+	for i, c := range data.Trash {
+		if strconv.FormatInt(c.ID, 10) == r.URL.Query().Get("eliminato") {
+			gone := data.Trash[i]
+			if n := []rune(gone.Name); len(n) > 40 {
+				gone.Name = string(n[:39]) + "…"
+			}
+			data.Gone = &gone
+		}
+	}
 	s.page(w, r, http.StatusOK, "issues", data)
-}
-
-// deleteIssue is «Elimina» on the card of an issue. Who may see an issue may delete it: any member
-// for the group's, only its maker for a personal one (issueFor answers «not found» to the others).
-// Without confirm=1 it only asks, as a page: the card's dialog is the same question for browsers with scripts.
-// shortcut: no Undo (the rows are really gone), so the confirmation is the only guard; a trash can if it is missed.
-func (s *server) deleteIssue(w http.ResponseWriter, r *http.Request, me person) {
-	id, name, ok := s.issueFor(w, r, me)
-	if !ok {
-		return
-	}
-	if r.Method != http.MethodPost || r.FormValue("confirm") != "1" {
-		var pages, tray int
-		var mine bool
-		if err := s.db.QueryRow(`SELECT pages, owner IS NOT NULL, (SELECT count(*) FROM tray WHERE issue_id = issue.id) FROM issue WHERE id = ?`, id).Scan(&pages, &mine, &tray); err != nil {
-			s.error(w, r, err)
-			return
-		}
-		lg, key := pickLang(r), "delete.text.group"
-		if mine {
-			key = "delete.text.mine"
-		}
-		s.page(w, r, http.StatusOK, "delete", struct {
-			ID   int64
-			Text string
-		}{id, tr(lg, key, "name", name, "pages", trn(lg, "pages_n", pages), "tray", trn(lg, "choose.tray", tray))})
-		return
-	}
-	tx, err := s.db.Begin()
-	if err != nil {
-		s.error(w, r, err)
-		return
-	}
-	defer tx.Rollback()
-	for _, q := range []string{ // children before parents: foreign keys are on
-		`DELETE FROM export_file WHERE issue_id = ?`,
-		`DELETE FROM tray WHERE issue_id = ?`,
-		`DELETE FROM issue_album WHERE issue_id = ?`,
-		`DELETE FROM object WHERE spread_id IN (SELECT id FROM spread WHERE issue_id = ?)`,
-		`DELETE FROM spread WHERE issue_id = ?`,
-		`DELETE FROM desk_rev WHERE issue_id = ?`,
-		`INSERT INTO issue_gone (id) VALUES (?)`,
-		`DELETE FROM issue WHERE id = ?`,
-	} {
-		if _, err := tx.Exec(q, id); err != nil {
-			s.error(w, r, err)
-			return
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		s.error(w, r, err)
-		return
-	}
-	s.live.send(id, "", "gone", struct{}{})
-	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 type albumCard struct {
@@ -419,7 +383,7 @@ func (s *server) mayView(r *http.Request, id int64) (person, error) {
 
 // issueOf is the name of an issue that me may see.
 func (s *server) issueOf(me person, id int64) (name string, err error) {
-	err = s.db.QueryRow(`SELECT name FROM issue WHERE id = ? AND (owner IS NULL OR owner = ?)`, id, me.Sub).Scan(&name)
+	err = s.db.QueryRow(`SELECT name FROM issue WHERE id = ? AND `+seen, id, me.Sub).Scan(&name)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = errNoIssue
 	}

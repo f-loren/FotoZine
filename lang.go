@@ -11,7 +11,7 @@ import (
 
 // On top of i18n.go (the files web/i18n/<code>.json, tr(), pickLang()):
 //
-//	in a page:      {{t "key"}}  {{t "key" "name" "value" ...}}  {{tn "key" n}}  {{lang}}  {{otherLang}}
+//	in a page:      {{t "key"}}  {{t "key" "name" "value" ...}}  {{tn "key" n}}  {{lang}}
 //	in Go:          lg := pickLang(r); tr(lg, "key", "name", "value"); trn(lg, "key", n); dateIn(lg, time, now)
 //	in the browser: fz.t("key", {name: value}), fz.n("key", n) from web/i18n.js
 //
@@ -63,14 +63,6 @@ func langFuncs(lang string) template.FuncMap {
 		"t":    func(key string, kv ...string) string { return tr(lang, key, kv...) },
 		"tn":   func(key string, n int) string { return trn(lang, key, n) },
 		"lang": func() string { return lang },
-		"otherLang": func() string { // the language the menu offers
-			for _, l := range supportedLangs {
-				if l != lang {
-					return l
-				}
-			}
-			return lang
-		},
 	}
 }
 
