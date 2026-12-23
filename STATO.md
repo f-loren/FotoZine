@@ -1,14 +1,27 @@
 # Stato
 
-## Consegna 2026-12-23 (thread «Chiudere gli ultimi punti dello studio») · PR APERTA
-- Stato: cestino, menu unico e tre ritocchi (decisioni 53-55) sul ramo `claude/project-thread-pni4tk`, PR 46. Aspetta l'«unisci» di Lorenzo.
+## Consegna 2026-12-23 (stesso thread, misure in un elenco unico) · PR APERTA
+- Stato: colori e misure in `docs/tokens.json`, `web/tokens.css` generato e caricato da tutte le schermate (decisione 57). Niente cambia a video. Aspetta l'«unisci» di Lorenzo.
+- Checklist:
+  - [x] Elenco, CSS generato e nomi nuovi delle variabili (`--colore-*`, `--corpo-*`, `--ombra-*`)
+  - [x] Confronto dei valori risolti, prima e dopo: 2155 righe di stile, nessuna diversa. 26 schermate in Chromium: uguali salvo il rumore di fondo (pochi punti sulla scrivania, presente anche senza modifiche)
+  - [x] `tokens_test.go`: `tokens.css` uguale all'elenco, niente colori a mano, misure a mano solo in calo, nessuna variabile mancante
+  - [x] `.impeccable/design.json` rigenerato
+  - [x] Controllo in contesto pulito: un difetto (sui browser non recenti sarebbe sparito il velo dietro le finestre) e tre buchi nelle prove, corretti e provati con errori messi apposta. Le correzioni non hanno avuto un secondo giro
+- Restano scritte a mano le misure fuori scala (6, 10, 14...) e quelle di un pezzo solo: metterle in scala cambierebbe l'aspetto. `web/page.css` e i font del contenuto restano fuori.
+- `genera.py` non è nel repository (FotoZine è pubblico): si lancia da `f-loren/strumento-disegno-app`.
+- Non provati: Safari, telefono vero.
+- Al deploy: nessuna impostazione nuova, il database non cambia.
+
+## Consegna 2026-12-23 (thread «Chiudere gli ultimi punti dello studio») · UNITA
+- Stato: cestino, menu unico e tre ritocchi (decisioni 53-55): PR 46 unita il 23/12 su «unisci» di Lorenzo (commit 98222c2). Unita anche la PR 49 (barra spaziatrice sulla foto in grande), main d5731d3.
 - Checklist:
   - [x] Cestino di 30 giorni con «Annulla» (`trash.go`, `app_test.go`)
   - [x] Menu sotto le iniziali in tutte le schermate (`web/menu.js`, `web/common.css`)
   - [x] Album scelto col contorno, campi 44, passaggio fra schermate
   - [x] Prove Go con Chromium, `deskmath`; controllo in contesto pulito: 2 rilievi corretti e coperti da prove, senza un secondo giro
   - [x] I due difetti di «Nuovo numero» a 360/390 px erano già corretti su `main` (PR 42)
-- Prossimo passo: le misure in un elenco unico (`tokens.json`) senza cambiare l'aspetto, dopo l'unione della PR 46.
+- Prossimo passo: le misure in un elenco unico, consegna qui sopra.
 - Provato in Safari 27 sul Mac mini (prima del riallineamento): corretti «Indietro» dopo «Esci» (in Chromium andava anche in ciclo sul login) e due salti fra le schermate. Allineata a `main` con la PR 47; il menu sotto le iniziali aveva la stessa classe del menu del tasto destro.
 - Non rivisto: le correzioni nate dopo il secondo controllo (rinvio a «Sei uscito», redirect al login non conservati, classe del menu), coperte da prove.
 - `TestChooseBrowser` fallisce a volte anche su `main` (spazio dopo aver spostato il puntatore): detto al thread dei gesti.
