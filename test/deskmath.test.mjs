@@ -148,9 +148,9 @@ test('inverse: create, remove and edit are undone by remove, restore and write-b
   const ops = D.inverse([{ before: null, after: obj(5, 1, 10) }, { before: obj(6, 3, 10), after: null }, { before: obj(7, 2, 10), after: obj(7, 3, 40) }]);
   assert.deepEqual(ops[0], { op: 'del', id: 5, ifVersion: 1 });
   assert.equal(ops[1].op, 'put'); assert.equal(ops[1].restore, true); assert.equal(ops[1].obj.id, 6); assert.equal(ops[1].obj.version, 3);
-  assert.deepEqual(ops[2], { op: 'put', ifVersion: 3, obj: { id: 7, x: 10, y: 10, w: 50, h: 50, fx: 0.5, fy: 0.5, z: 7 } });
+  assert.deepEqual(ops[2], { op: 'put', ifVersion: 3, obj: { id: 7, x: 10 } }); // only what changed: another person's photo swap stays
   const text = { id: 8, kind: 'text', x: 1, y: 2, w: 3, h: 4, z: 0, body: 'a', font: 'serif', size: 11, color: 'black' };
-  assert.deepEqual(D.inverse([{ before: text, after: { ...text, version: 2, body: 'b' } }])[0].obj, { id: 8, x: 1, y: 2, w: 3, h: 4, body: 'a', font: 'serif', size: 11, color: 'black', z: 0 });
+  assert.deepEqual(D.inverse([{ before: text, after: { ...text, version: 2, body: 'b' } }])[0].obj, { id: 8, body: 'a' });
 });
 
 test('inverse: a new object that took the id of a removed one is removed before the old one comes back', () => {
@@ -179,4 +179,32 @@ test('colophon: the free line is swapped at the end of the text, and it is all t
   assert.equal(D.withFree('Foto di Anna.\nA casa', 'A casa', ''), 'Foto di Anna.');
   assert.equal(D.withFree('A casa', 'A casa', 'B'), 'B');
   assert.deepEqual(D.fields({ id: 1, kind: 'colophon', x: 1, y: 2, w: 3, h: 4, body: 'Foto', free: 'x', font: 'serif' }), { id: 1, x: 1, y: 2, w: 3, h: 4, free: 'x' });
+});
+
+test('porta sopra and porta sotto: the chosen ones pass all the others, keeping their order', () => {
+  const all = [{ id: 1, z: 0 }, { id: 2, z: 1 }, { id: 3, z: 2 }];
+  assert.deepEqual(D.restack(all, [1], true), [{ id: 1, z: 3 }]);
+  assert.deepEqual(D.restack(all, [3], false), [{ id: 3, z: -1 }]);
+  assert.deepEqual(D.restack(all, [1, 2], true), [{ id: 1, z: 3 }, { id: 2, z: 4 }]);
+  assert.deepEqual(D.restack(all, [2, 3], false), [{ id: 2, z: -2 }, { id: 3, z: -1 }]);
+  assert.equal(D.restack(all, [3], true), null); // already on top
+  assert.equal(D.restack(all, [1], false), null);
+  assert.equal(D.restack(all, [1, 2, 3], true), null); // nothing to pass
+  assert.equal(D.restack(all, [], true), null);
+});
+
+test('paste: in the same place on another spread, 5 mm further for each copy already there', () => {
+  const o = { x: 20, y: 30, w: 40, h: 50 };
+  assert.deepEqual(D.pasteShift([o], []), { dx: 0, dy: 0 });
+  assert.deepEqual(D.pasteShift([o], [o]), { dx: 5, dy: 5 });
+  assert.deepEqual(D.pasteShift([o], [o, { x: 25, y: 35, w: 40, h: 50 }]), { dx: 10, dy: 10 });
+  const edge = { x: 270, y: 180, w: 40, h: 50 }, s = D.pasteShift([edge], [edge]); // the centre stays on the sheet
+  assert.ok(edge.x + s.dx + 20 <= D.SPREAD_W && edge.y + s.dy + 25 <= D.PAGE_H);
+  // at the bottom edge the sheet stops the copies from going on: the next ones still do not pile up
+  const low = { x: 50, y: 185, w: 40, h: 30 }, there = [low];
+  for (let i = 0; i < 8; i++) {
+    const m = D.pasteShift([low], there), at = { ...low, x: low.x + m.dx, y: low.y + m.dy };
+    assert.ok(there.every((o) => Math.abs(o.x - at.x) >= 0.5 || Math.abs(o.y - at.y) >= 0.5), `copy ${i} lands on another`);
+    there.push(at);
+  }
 });

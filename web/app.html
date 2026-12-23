@@ -98,8 +98,15 @@
 <form method="post" action="/numero/{{$.ID}}/tavolo"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><input type="hidden" name="album" value="{{$.Only}}">
 <button class="th" type="submit" aria-pressed="{{if .On}}true{{else}}false{{end}}"><span class="vh">{{.Name}}</span><img src="{{thumb .Path}}" alt="" loading="lazy" width="400" height="267">
 <span class="chk">{{icon "check"}}</span>{{if .Used}}<span class="cnt">{{tn "choose.used" .Used}}</span>{{end}}</button></form>
+<button class="lens" type="button" data-big hidden aria-label="{{t "big.open"}} · {{.Name}}" title="{{t "big.open"}}">{{icon "zoom"}}</button>
 <figcaption class="cap">{{if .Author}}<b title="{{.Author}}">{{.Author}}</b>{{else}}<button type="button" data-author="{{.Path}}">{{t "choose.no_author"}}<span class="vh"> · {{.Name}}</span></button>{{end}}<span class="when">{{.Date}}</span></figcaption></figure>{{end}}</div>{{end}}
 </main>
+<dialog id="grande" aria-label="{{t "big.label"}}">
+<div class="big-top"><span id="grande-n" aria-live="polite"></span><button type="button" class="round" data-close aria-label="{{t "big.close"}}" title="{{t "big.close"}}">{{icon "close"}}</button></div>
+<button type="button" class="round prev" data-step="-1" aria-label="{{t "big.prev"}}" title="{{t "big.prev"}}">{{icon "back"}}</button>
+<img id="grande-img" alt="">
+<button type="button" class="round next" data-step="1" aria-label="{{t "big.next"}}" title="{{t "big.next"}}">{{icon "next"}}</button>
+<div class="big-foot"><span id="grande-cap"></span><button type="button" class="btn" id="grande-scegli" autofocus></button></div></dialog>
 <dialog id="autore" aria-labelledby="autore-t"><form method="post" action="/numero/{{.ID}}/autore"><h2 id="autore-t">{{t "author.title"}}</h2>
 <p class="note">{{t "author.note"}}</p>
 <input type="hidden" name="file" value=""><input type="hidden" name="album" value="{{.Only}}">
