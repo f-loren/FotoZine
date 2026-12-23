@@ -17,7 +17,7 @@
   --f: Jost, system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
-html { background: var(--tela); scroll-padding-top: 72px; }
+html { background: var(--tela); scroll-padding-top: 72px; scrollbar-gutter: stable; } /* short pages do not shift sideways */
 html:has(.foot) { scroll-padding-bottom: 96px; } /* what Tab reaches stays clear of the bars */
 body { margin: 0; min-height: 100vh; color: var(--inchiostro); font: 400 15px/1.4 var(--f);
   background: radial-gradient(var(--puntini) 1px, transparent 1.3px) 0 0 / 24px 24px var(--tela); }

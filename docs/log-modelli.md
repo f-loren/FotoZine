@@ -13,3 +13,4 @@
 - 2026-12-22 · scrivania nuova: zoom, pannelli che si chiudono, riga unica in basso (decisione 52) · 2 → Opus (thread), revisione in contesto pulito · nessuna · test verdi, 8 rilievi corretti · non misurato
 - 2026-12-23 · cestino di 30 giorni, menu unico, tre ritocchi (decisioni 53-55) · 2 → Sonnet (thread), revisione in contesto pulito · nessuna · test verdi, 2 rilievi corretti · non misurato
 - 2026-12-23 · gesti mancanti della scrivania e foto in grande (decisione 56) · 2 (thread), revisione in contesto pulito · nessuna · test verdi, 4 rilievi corretti su 5 · non misurato
+- 2026-12-23 · «Indietro» dopo «Esci», salti fra schermate, riallineamento alla PR 47 · 2 → Sonnet (thread), revisione in contesto pulito · nessuna · test verdi salvo una prova instabile già su main, 1 rilievo corretto · non misurato

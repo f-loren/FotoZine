@@ -26,7 +26,7 @@
 }
 
 * { box-sizing: border-box; }
-html { background: var(--tela); }
+html { background: var(--tela); scrollbar-gutter: stable; }
 body {
   margin: 0; min-height: 100vh; color: var(--inchiostro); font: 400 15px/1.4 var(--f);
   background: radial-gradient(var(--puntini) 1px, transparent 1.3px) 0 0 / 24px 24px, var(--tela);
@@ -45,7 +45,7 @@ svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; s
 /* bar: three floating pills */
 .bar {
   position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center; gap: var(--spazio-medio); padding: var(--spazio-medio) var(--spazio-grande);
+  align-items: center; gap: var(--spazio-medio); padding: 9px var(--spazio-grande); /* the pills as high as on the other screens */
 }
 .grp {
   display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 6px; min-width: 0; border-radius: 23px;

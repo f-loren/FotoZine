@@ -8,8 +8,12 @@
   - [x] Album scelto col contorno, campi 44, passaggio fra schermate
   - [x] Prove Go con Chromium, `deskmath`; controllo in contesto pulito: 2 rilievi corretti e coperti da prove, senza un secondo giro
   - [x] I due difetti di «Nuovo numero» a 360/390 px erano già corretti su `main` (PR 42)
-- Prossimo passo: le misure in un elenco unico (`tokens.json`) senza cambiare l'aspetto, dopo la PR dei gesti della scrivania.
-- Non provati: Safari, telefono vero, lettore di schermo, cornice vera della Home.
+- Prossimo passo: le misure in un elenco unico (`tokens.json`) senza cambiare l'aspetto, dopo l'unione della PR 46.
+- Provato in Safari 27 sul Mac mini (prima del riallineamento): corretti «Indietro» dopo «Esci» (in Chromium andava anche in ciclo sul login) e due salti fra le schermate. Allineata a `main` con la PR 47; il menu sotto le iniziali aveva la stessa classe del menu del tasto destro.
+- Non rivisto: le correzioni nate dopo il secondo controllo (rinvio a «Sei uscito», redirect al login non conservati, classe del menu), coperte da prove.
+- `TestChooseBrowser` fallisce a volte anche su `main` (spazio dopo aver spostato il puntatore): detto al thread dei gesti.
+- Aperto: «Esci» chiude FotoZine, non il login del club; se quello è ancora aperto si rientra senza password (c'era già).
+- Non provati: telefono vero, lettore di schermo, cornice vera della Home.
 - Al deploy: nessuna impostazione nuova; il database prende una tabella nuova (`issue_trash`), creata da sola.
 
 ## Consegna 2026-12-23 (thread «Aggiungere i gesti mancanti alla scrivania») · UNITA

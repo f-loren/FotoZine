@@ -357,11 +357,23 @@ func TestLoginGate(t *testing.T) {
 	if code, _, _ := c.do("GET", "/", nil, nil); code != http.StatusSeeOther {
 		t.Errorf("after a failed login the home is open: %d", code)
 	}
+	// The redirects to the login are never cached: «Indietro» would replay them.
+	for _, path := range []string{"/", "/accesso"} {
+		if _, _, h := c.do("GET", path, nil, nil); h.Get("Cache-Control") != "no-store" {
+			t.Errorf("%s can be cached: %q", path, h.Get("Cache-Control"))
+		}
+	}
 	// A request from another site is refused even with the cookie.
 	code, _, _ = b.do("POST", "/nuovo", url.Values{"name": {"x"}, "pages": {"8"}}, http.Header{"Origin": {"https://evil.example"}})
 	mustCode(t, code, http.StatusForbidden, "POST from another site")
-	// Logging out ends the session.
+	// Logging out ends the session. A page taken back from the browser's history asks with HEAD (web/menu.js).
+	if code, _, _ := b.do("HEAD", "/", nil, nil); code != http.StatusOK {
+		t.Errorf("HEAD while in: %d", code)
+	}
 	b.post("/esci", nil)
+	if code, _, _ := b.do("HEAD", "/", nil, nil); code != http.StatusUnauthorized {
+		t.Errorf("HEAD after logout: %d", code)
+	}
 	if code, _, _ := b.do("GET", "/", nil, nil); code != http.StatusSeeOther {
 		t.Errorf("home after logout: %d", code)
 	}
