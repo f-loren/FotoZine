@@ -1,7 +1,7 @@
 # Stato
 
 ## Consegna 2026-12-23 (thread «Chiudere gli ultimi punti dello studio») · PR APERTA
-- Stato: cestino, menu unico e tre ritocchi (decisioni 53-55) sul ramo `claude/project-thread-pni4tk`, in PR. Aspetta l'«unisci» di Lorenzo.
+- Stato: cestino, menu unico e tre ritocchi (decisioni 53-55) sul ramo `claude/project-thread-pni4tk`, PR 46. Aspetta l'«unisci» di Lorenzo.
 - Checklist:
   - [x] Cestino di 30 giorni con «Annulla» (`trash.go`, `app_test.go`)
   - [x] Menu sotto le iniziali in tutte le schermate (`web/menu.js`, `web/common.css`)
