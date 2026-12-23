@@ -1,7 +1,9 @@
 # Stato
 
-## Consegna 2026-12-23 (stesso thread, misure in un elenco unico) · PR APERTA
-- Stato: colori e misure in `docs/tokens.json`, `web/tokens.css` generato e caricato da tutte le schermate (decisione 57). Niente cambia a video. Aspetta l'«unisci» di Lorenzo.
+## Consegna 2026-12-23 (stesso thread, misure in un elenco unico) · UNITA
+- Stato: colori e misure in `docs/tokens.json`, `web/tokens.css` generato e caricato da tutte le schermate (decisione 57). Niente cambia a video. PR 50 unita il 23/12 su «unisci» di Lorenzo (commit 4e2ad57), da installare dal FrameClub tecnico.
+- Lo studio di adeguamento è chiuso: ogni punto è su `main` (PR 42, 44, 46, 47, 49, 50).
+- Prossimo passo: nessuno per lo studio; restano le prove non fatte (Safari per gesti e misure, telefono vero, lettore di schermo, due persone).
 - Checklist:
   - [x] Elenco, CSS generato e nomi nuovi delle variabili (`--colore-*`, `--corpo-*`, `--ombra-*`)
   - [x] Confronto dei valori risolti, prima e dopo: 2155 righe di stile, nessuna diversa. 26 schermate in Chromium: uguali salvo il rumore di fondo (pochi punti sulla scrivania, presente anche senza modifiche)
