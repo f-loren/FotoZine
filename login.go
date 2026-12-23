@@ -110,6 +110,7 @@ func toLogin(w http.ResponseWriter, r *http.Request) {
 	if p := r.URL.RequestURI(); backPage.MatchString(p) {
 		to += "?torna=" + url.QueryEscape(p)
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	http.Redirect(w, r, to, http.StatusSeeOther)
 }
 
@@ -117,6 +118,8 @@ func toLogin(w http.ResponseWriter, r *http.Request) {
 // Inside the Home's frame the provider's page cannot be shown (it refuses frames): the frame offers a
 // button that opens the login in a small window (?finestra=1), and the window tells the frame when it is done.
 func (s *server) login(w http.ResponseWriter, r *http.Request) {
+	// The redirects to the login are never cached: «Indietro» would replay them, over and over.
+	w.Header().Set("Cache-Control", "no-store")
 	popup := r.URL.Query().Get("finestra") == "1"
 	if !popup && r.Header.Get("Sec-Fetch-Dest") == "iframe" {
 		back := r.URL.Query().Get("torna")

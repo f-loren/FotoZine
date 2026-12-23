@@ -20,6 +20,11 @@ CREATE TABLE IF NOT EXISTS issue (
   created_at INTEGER NOT NULL DEFAULT 0, -- unix seconds
   changed_at INTEGER NOT NULL DEFAULT 0
 );
+-- The Cestino: an issue in it is seen by nobody, and is erased after 30 days (decision 53).
+CREATE TABLE IF NOT EXISTS issue_trash (
+  issue_id INTEGER PRIMARY KEY REFERENCES issue(id),
+  at       INTEGER NOT NULL              -- unix seconds
+);
 -- Ids of deleted issues: a new issue never takes one back, or a page left open would act on it.
 CREATE TABLE IF NOT EXISTS issue_gone (id INTEGER PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS issue_album (
