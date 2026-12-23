@@ -1,7 +1,7 @@
 # Stato
 
-## Consegna 2026-12-23 (thread «Aggiungere i gesti mancanti alla scrivania») · PR aperta, aspetta «unisci»
-- Stato: ramo `claude/project-thread-yyoios`. Lorenzo il 23/12: «1. a», «3. a» in chat e «a» nel thread (decisione 56).
+## Consegna 2026-12-23 (thread «Aggiungere i gesti mancanti alla scrivania») · UNITA
+- Stato: PR 47 unita il 23/12 su «unisci» di Lorenzo (commit 52cd7c9), da installare dal FrameClub tecnico. Decisione 56.
 - Checklist:
   - [x] Scrivania: Ripeti, Duplica, copia e incolla, Porta sopra e sotto, Sostituisci foto, menu del tasto destro, Pag su e giù (`web/desk.js`, `web/deskmath.js`, `desk.go`)
   - [x] «Scegli le foto»: foto in grande con la lente o la barra spaziatrice (`web/app.js`, `web/app.html`, `web/app.css`)
@@ -11,6 +11,7 @@
 - Si accavalla con la PR 46 (cestino e menu unico, decisioni 53-55): toccano `web/desk.js`, `desk.go` e le lingue. Chi si unisce per seconda va riallineata.
 - Non provati: Safari, telefono vero, lettore di schermo, i gesti nuovi con due persone insieme.
 - Al deploy: nessuna impostazione nuova, il database non cambia.
+- Prossimo passo: dopo l'unione della PR 46, rigenerare `.impeccable/design.json` con `/impeccable document`; DESIGN.md non si accorcia (Lorenzo «ok», 23/12).
 
 ## Consegna 2026-12-22 (thread «Studiare l'adeguamento agli standard», seconda parte) · UNITA
 - Stato: la scrivania del mockup approvato (decisione 52) è su `main`: PR 44 unita il 22/12 su «unisci» di Lorenzo (commit 0a65065).
