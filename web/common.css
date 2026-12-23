@@ -20,5 +20,5 @@ button.av::after { content: ''; position: absolute; inset: -7px; } /* 44 px to p
   .io-menu:popover-open { transition: opacity var(--durata-breve) var(--movimento-curva), transform var(--durata-breve) var(--movimento-curva); }
   @starting-style { .io-menu:popover-open { opacity: 0; transform: scale(.97); } }
   @view-transition { navigation: auto; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--durata-pressione); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--durata-pressione, 160ms); }
 }

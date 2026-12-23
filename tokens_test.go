@@ -86,17 +86,51 @@ func TestTokensCSSMatchesList(t *testing.T) {
 
 func TestNoHandWrittenValues(t *testing.T) {
 	// The px still written by hand, per file (sizes of one piece only, and values off the scale). The count may only
-	// go down: use a token, or add one to docs/tokens.json.
+	// go down: use a token, or add one to docs/tokens.json. A new style sheet starts from zero.
 	most := map[string]int{"app.css": 144, "common.css": 21, "desk.css": 216, "esporta.css": 73}
-	colour := regexp.MustCompile(`[;{]\s*[a-z-]+\s*:[^;{}]*?(#[0-9a-fA-F]{3,8}\b|(rgba?|hsla?|oklch)\(\s*[\d.])`)
+	// Pseudo-elements that older browsers cut off from :root repeat the value as a fallback.
+	fallbacks := strings.NewReplacer("var(--colore-velo-dialogo, rgba(0,0,0,.18))", "", "var(--durata-pressione, 160ms)", "")
+	colour := regexp.MustCompile(`[;{]\s*[a-z-]+\s*:[^;{}]*?(#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?|oklch)\(\s*[\d.]|\s(white|black)\b)`)
+	timing := regexp.MustCompile(`(transition|animation)[a-z-]*\s*:[^;{}]*?(\s\d*\.?[1-9]\d*m?s\b|cubic-bezier\()`)
 	px := regexp.MustCompile(`\b\d*\.?\d+px\b`)
-	for name, limit := range most {
-		css := webFile(t, name)
-		if m := colour.FindString(css); m != "" {
-			t.Errorf("web/%s: colour written by hand, use a token of docs/tokens.json: %q", name, m)
+	sheets, err := fs.Glob(webFiles, "web/*.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range sheets {
+		name := strings.TrimPrefix(path, "web/")
+		if name == "tokens.css" || name == "page.css" {
+			continue
 		}
-		if n := len(px.FindAllString(css, -1)); n != limit {
-			t.Errorf("web/%s: %d sizes in px written by hand, expected %d: more means use a token, fewer means lower the number here", name, n, limit)
+		css := fallbacks.Replace(webFile(t, name))
+		if m := colour.FindString(css); m != "" {
+			t.Errorf("%s: colour written by hand, use a token of docs/tokens.json: %q", path, m)
+		}
+		if m := timing.FindString(css); m != "" {
+			t.Errorf("%s: duration or curve written by hand, use a token of docs/tokens.json: %q", path, m)
+		}
+		if n := len(px.FindAllString(css, -1)); n != most[name] {
+			t.Errorf("%s: %d sizes in px written by hand, expected %d: more means use a token, fewer means lower the number here", path, n, most[name])
+		}
+	}
+}
+
+func TestEveryPageLoadsTokens(t *testing.T) {
+	pages, err := fs.Glob(webFiles, "web/*.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sheet := regexp.MustCompile(`href="(?:/web/)?([a-z]+)\.css"`)
+	for _, path := range pages {
+		for _, head := range strings.Split(webFile(t, strings.TrimPrefix(path, "web/")), "<head")[1:] {
+			loaded := false
+			for _, m := range sheet.FindAllStringSubmatch(head, -1) {
+				if m[1] == "tokens" {
+					loaded = true
+				} else if m[1] != "page" && !loaded {
+					t.Errorf("%s loads %s.css without tokens.css before it", path, m[1])
+				}
+			}
 		}
 	}
 }

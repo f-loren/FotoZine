@@ -7,6 +7,7 @@
   - [x] Confronto dei valori risolti, prima e dopo: 2155 righe di stile, nessuna diversa. 26 schermate in Chromium: uguali salvo il rumore di fondo (pochi punti sulla scrivania, presente anche senza modifiche)
   - [x] `tokens_test.go`: `tokens.css` uguale all'elenco, niente colori a mano, misure a mano solo in calo, nessuna variabile mancante
   - [x] `.impeccable/design.json` rigenerato
+  - [x] Controllo in contesto pulito: un difetto (sui browser non recenti sarebbe sparito il velo dietro le finestre) e tre buchi nelle prove, corretti e provati con errori messi apposta. Le correzioni non hanno avuto un secondo giro
 - Restano scritte a mano le misure fuori scala (6, 10, 14...) e quelle di un pezzo solo: metterle in scala cambierebbe l'aspetto. `web/page.css` e i font del contenuto restano fuori.
 - `genera.py` non è nel repository (FotoZine è pubblico): si lancia da `f-loren/strumento-disegno-app`.
 - Non provati: Safari, telefono vero.

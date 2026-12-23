@@ -185,7 +185,7 @@ legend.lbl { margin-bottom: var(--spazio-piccolo); }
 
 /* finestre e avvisi */
 dialog { border: 0; padding: 22px; width: min(440px, calc(100vw - 32px)); border-radius: var(--foglio-angolo); background: var(--colore-superficie); color: var(--colore-inchiostro); box-shadow: var(--ombra-galleggiante), var(--ombra-dialogo); }
-dialog::backdrop { background: var(--colore-velo-dialogo); }
+dialog::backdrop { background: var(--colore-velo-dialogo, rgba(0,0,0,.18)); } /* older Safari, Firefox and Chrome give ::backdrop no variables of :root */
 dialog h2 { font-weight: 500; font-size: var(--corpo-titolo); margin-bottom: var(--spazio-piccolo); }
 dialog form { margin: 0; }
 dialog .acts { margin-top: var(--spazio-grande); justify-content: flex-end; }
