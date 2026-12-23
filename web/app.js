@@ -139,7 +139,7 @@ if (main) {
     let fig;
     if (!big.open) {
       if (focused.matches('input, textarea, select, button:not(.th)')) return;
-      fig = byMouse ? one('.tw:hover', main) : focused.closest('.tw');
+      fig = (byMouse && one('.tw:hover', main)) || focused.closest('.tw'); // pointer off the photos: the focused one, not its button
       if (!fig) return;
       tabbed = false;
     } else if (tabbed && focused.matches('button')) return; // on a button reached with Tab the space bar presses it
