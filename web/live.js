@@ -191,7 +191,7 @@ function drawCursors() {
       el = document.createElement('span');
       el.className = `cur p${p.color}`;
       el.dataset.client = p.client;
-      el.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1l11 6-5 1.5L5.5 14z" fill="currentColor" stroke="var(--carta)" stroke-width="1"/></svg><b><span>${esc(D.initials(p.name))}</span></b>`;
+      el.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1l11 6-5 1.5L5.5 14z" fill="currentColor" stroke="var(--colore-carta)" stroke-width="1"/></svg><b><span>${esc(D.initials(p.name))}</span></b>`;
       box.append(el);
     }
     el.style.left = (c.x * S.k).toFixed(1) + 'px';

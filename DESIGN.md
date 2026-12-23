@@ -151,9 +151,9 @@ components:
 
 Aspetto scelto da Lorenzo il 14/12/2026 (decisione 31): la **Tela**, la grafica dell'app di FrameClub, con il contrasto più morbido della proposta «Mostra». Le regole della Tela che FotoZine usa stanno qui (decisione 32); le parti che riguardano solo FrameClub restano fuori. Mockup di riferimento: `docs/mockup/aspetto-scelto-2026-12-14/` (sei schermate, sorgenti in `sorgenti/`, rifatte con `python3 build.py ../index.html`).
 
-**Da regolare.** Misure della tabella «Classi» e della griglia sono i valori di partenza: Lorenzo li regola con il pulsante «Misure» sopra i mockup (`pannello.js`); il `tokens.json` che ne esce va in `docs/tokens.json` e i numeri cambiati tornano qui.
+**Da regolare.** Misure della tabella «Classi» e della griglia sono i valori di partenza: Lorenzo li regola con il pulsante «Misure» sopra i mockup (`pannello.js`); il `tokens.json` che ne esce si porta in `docs/tokens.json` e i numeri cambiati tornano qui.
 
-Chi scrive il codice copia questi valori in variabili su `:root`, con i nomi delle classi qui sotto (`--pulsante-altezza`, `--campo-angolo`, ...), e non scrive colori o misure a mano nei singoli file.
+**Un elenco solo** (decisione 57). Colori, ombre, corpi, spazi, classi, durate e livelli stanno in `docs/tokens.json`; `web/tokens.css` ne è la copia in variabili CSS, con i nomi delle classi qui sotto (`--pulsante-altezza`, `--campo-angolo`, ...), e ogni schermata la carica per prima. Si cambia il `tokens.json` e si rigenera il CSS con `genera.py docs/tokens.json --css web/tokens.css`, poi il conto con `misura.py web --token docs/tokens.json` (tutti e due in `f-loren/strumento-disegno-app`). Nei fogli di stile non si scrivono colori a mano; le misure scritte a mano rimaste (pezzi unici e valori fuori scala) si possono solo ridurre: lo controlla `tokens_test.go`. La pagina stampata (`web/page.css`) sta fuori.
 
 ## Overview
 **Creative North Star: «La tela a luce morbida»**
@@ -222,7 +222,7 @@ I caratteri **dentro la pagina** sono contenuto, non interfaccia: chi impagina l
 - **Campo grande** (400, 22px): solo il nome del numero.
 
 ## Layout
-- **Gradini degli spazi**: 4, 8, 12, 20 (unità 4, gradini ×1 ×2 ×3 ×5); dentro un controllo piccolo è ammesso un passo di 2.
+- **Gradini degli spazi**: 4, 8, 12, 20 (unità 4, gradini ×1 ×2 ×3 ×5); dentro un controllo piccolo è ammesso un passo di 2. In uso ci sono anche 16, 24, 32 e 48 (interno di pannelli e schede, margini).
 - **Scrivania** (la schermata di lavoro): barra in alto; libreria delle foto a sinistra larga 230 px (`--griglia-barra`); ispettore a destra largo 268 px; in basso una riga sola alta 56 px, con la striscia delle pagine e, a destra, gli strumenti (Annulla con la sola freccia, Guide di stampa, zoom, Finita); tutti a 12 px dai bordi e fra loro. La doppia pagina prende tutto il posto che resta (decisione 52). I due pannelli si chiudono, e al loro posto resta una pillola che li riapre.
 - **Schermate che guidano**: margine ai lati 48 px (`--griglia-margine`), titolo e introduzione in alto, comando principale in basso a destra. Nuovo numero: due colonne, 520 px e il resto, 48 px fra loro. Esporta: il resto e 380 px.
 - **Larghezza**: si disegna a 1280 × 800 (un computer portatile). Sotto i 1100 px di larghezza i pannelli della scrivania partono chiusi e se ne apre uno alla volta; sotto gli 800 px stanno sopra la pagina; sotto i 600 × 320 px la scrivania chiede una finestra più grande. Così resta aperta anche con il browser ingrandito al 200%; il telefono non c'è nella 0.1 (`docs/SPEC.md`, sezione 1; decisione 41).

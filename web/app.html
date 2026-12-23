@@ -1,7 +1,7 @@
 {{define "top"}}<!doctype html>
 <html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.}} · FotoZine</title>
-<link rel="stylesheet" href="/web/app.css"><link rel="stylesheet" href="/web/common.css"><script src="/web/i18n.js" defer></script><script src="/web/menu.js" defer></script><script src="/web/app.js" defer></script></head><body><p class="phone" role="note">{{t "common.phone"}}</p>{{end}}
+<link rel="stylesheet" href="/web/tokens.css"><link rel="stylesheet" href="/web/app.css"><link rel="stylesheet" href="/web/common.css"><script src="/web/i18n.js" defer></script><script src="/web/menu.js" defer></script><script src="/web/app.js" defer></script></head><body><p class="phone" role="note">{{t "common.phone"}}</p>{{end}}
 
 {{define "person"}}<button type="button" class="av" popovertarget="io" data-name="{{.Name}}" aria-label="{{t "menu.open" "name" .Name}}">{{.Initials}}</button>{{end}}
 
@@ -128,12 +128,12 @@
 
 {{define "frame"}}<!doctype html>
 <html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoZine</title>
-<link rel="stylesheet" href="/web/app.css"><script src="/web/cornice.js" defer></script></head><body>
+<link rel="stylesheet" href="/web/tokens.css"><link rel="stylesheet" href="/web/app.css"><script src="/web/cornice.js" defer></script></head><body>
 <main class="center"><div class="empty"><div class="acts"><button class="btn pri" id="entra" type="button" data-torna="{{.}}">{{t "frame.enter"}}</button></div></div></main></body></html>{{end}}
 
 {{define "done"}}<!doctype html>
 <html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoZine</title>
-<link rel="stylesheet" href="/web/app.css"><script src="/web/finestra.js" defer></script></head><body>
+<link rel="stylesheet" href="/web/tokens.css"><link rel="stylesheet" href="/web/app.css"><script src="/web/finestra.js" defer></script></head><body>
 <main class="center"><div class="empty"><p>{{t "frame.done"}}</p></div></main></body></html>{{end}}
 
 {{define "out"}}{{template "top" (t "out.page_title")}}
