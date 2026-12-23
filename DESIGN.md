@@ -246,7 +246,7 @@ Da regolare (vedi in cima). Nel codice: `--<classe>-<misura>`.
 | Tondo (Indietro) | 34 | — | metà | — |
 | Scelta (filtri, passi del numero) | 32 | 14 | metà | 0 12 |
 | Etichetta («Finita», avvisi sulle pagine) | 24 | 13/500 | metà | 0 8 |
-| Campo | 40 | 15 | 12 | 0 12 |
+| Campo (sulla scrivania; fuori è 44, decisione 55) | 40 | 15 | 12 | 0 12 |
 | Campo grande (nome del numero) | 56 | 22 | 12 | 0 16 |
 | Riga di elenco | 56 | 15 | 12 | 0 16 |
 | Scheda, opzione | — | 15 | 20 | 16 |
@@ -268,7 +268,10 @@ Da regolare (vedi in cima). Nel codice: `--<classe>-<misura>`.
 - **Semaforo**: sulla foto una pillola bianca con il punto e i ppi; nell'ispettore una riga su `avviso-velo` che dice che cosa fare.
 - **Cursore di un'altra persona**: freccia e iniziale nel colore della persona; la sua iniziale anche sulla doppia pagina nella striscia.
 - **Striscia delle pagine**: tutte le doppie pagine come nel libretto, a due a due, con il numero delle pagine accanto; il nome intero («8-9, centrale») nel suggerimento del puntatore; la doppia aperta contornata in `inchiostro`; in un tondo in alto a destra la spunta di «Finita» (niente lucchetto: non blocca niente, decisione 35) o l'avviso.
-- **Avviso breve**: pillola in basso al centro della pagina, con «Annulla» quando l'azione si può disfare. Il suggerimento sta nello stesso posto e dopo 7 secondi lascia libera la pagina.
+- **Avviso breve**: pillola in basso al centro della pagina, con «Annulla» quando l'azione si può disfare (anche in «I tuoi numeri», dopo «Elimina»: resta 8 secondi, di più se ci si sta sopra). Il suggerimento sta nello stesso posto e dopo 7 secondi lascia libera la pagina.
+- **Menu sotto le iniziali**: pannello `carta` con nome, lingua (IT / EN) ed «Esci», uguale in tutte le schermate (decisione 54); si chiude con Esc o cliccando fuori.
+- **Cestino**: in fondo a «I tuoi numeri», solo se non è vuoto; una riga per numero con nome, chi e quando, giorni che restano e «Rimetti» (decisione 53).
+- **Passaggio fra schermate**: dissolvenza di 160 ms, spenta con il movimento ridotto (decisione 55).
 
 ## Do's and Don'ts
 ### Do:

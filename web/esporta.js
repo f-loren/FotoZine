@@ -18,14 +18,7 @@ const typed = new Map(); // author names typed but not saved yet, by file: a red
 
 const t = (key, vars) => fz.t(key, vars); // web/i18n.js, in the language the server gave the page
 
-// The language menu: the same choice as the other screens (POST /lingua keeps it), then the page again.
-async function setLang(l) {
-  await fetch('/lingua', { method: 'POST', body: new URLSearchParams({ lang: l }) });
-  location.reload();
-}
-
 function words() {
-  for (const b of document.querySelectorAll('.lang')) b.setAttribute('aria-pressed', b.dataset.lang === fz.lang);
   for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = t(e.dataset.i18n);
   for (const e of document.querySelectorAll('[data-i18n-label]')) e.setAttribute('aria-label', t(e.dataset.i18nLabel));
   for (const e of document.querySelectorAll('[data-i18n-title]')) e.title = t(e.dataset.i18nTitle);
@@ -259,7 +252,6 @@ async function doExport() {
   renderSide();
 }
 
-for (const b of document.querySelectorAll('.lang')) b.addEventListener('click', () => setLang(b.dataset.lang));
 for (const r of document.querySelectorAll('input[name=kind]')) {
   r.addEventListener('change', () => {
     kind = r.value;

@@ -1,11 +1,9 @@
 {{define "top"}}<!doctype html>
 <html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.}} · FotoZine</title>
-<link rel="stylesheet" href="/web/app.css"><script src="/web/i18n.js" defer></script><script src="/web/app.js" defer></script></head><body><p class="phone" role="note">{{t "common.phone"}}</p>{{end}}
+<link rel="stylesheet" href="/web/app.css"><link rel="stylesheet" href="/web/common.css"><script src="/web/i18n.js" defer></script><script src="/web/menu.js" defer></script><script src="/web/app.js" defer></script></head><body><p class="phone" role="note">{{t "common.phone"}}</p>{{end}}
 
-{{define "person"}}<div class="me"><span class="av" title="{{.Name}}">{{.Initials}}</span>
-<form method="post" action="/lingua"><button class="btn ghost" name="lang" value="{{otherLang}}" type="submit" lang="{{otherLang}}" title="{{t "lang.menu"}}">{{t (print "lang." otherLang)}}</button></form>
-<form method="post" action="/esci"><button class="btn ghost" type="submit">{{t "common.logout"}}</button></form></div>{{end}}
+{{define "person"}}<button type="button" class="av" popovertarget="io" data-name="{{.Name}}" aria-label="{{t "menu.open" "name" .Name}}">{{.Initials}}</button>{{end}}
 
 {{define "issues"}}{{template "top" (t "issues.title")}}
 <header class="bar"><div class="grp logo-grp"><span class="logo">FotoZine</span></div>
@@ -19,14 +17,17 @@
 </div>
 {{if .Mine}}<section class="mine"><h2 class="h2">{{icon "lock"}}{{t "issues.mine"}}</h2><p class="note">{{t "issues.mine_note"}}</p>
 <div class="issues">{{range .Mine}}{{template "issue" .}}{{end}}</div></section>{{end}}
+{{if .Trash}}<section class="trash" aria-labelledby="cestino-h"><h2 class="h2" id="cestino-h">{{icon "trash"}}{{t "trash.title"}}</h2><p class="note">{{t "trash.lead"}}</p>
+<ul>{{range .Trash}}<li><span class="what"><b>{{.Name}}</b><span class="note">{{.Note}}</span></span>
+<form method="post" action="/numero/{{.ID}}/ripristina"><button class="btn" type="submit">{{t "trash.restore"}}<span class="vh"> {{.Name}}</span></button></form></li>{{end}}</ul></section>{{end}}
 </main>
-<dialog id="elimina" aria-labelledby="elimina-h"><form method="post" data-once><h2 id="elimina-h">{{t "delete.title"}}</h2><p id="elimina-t"></p><input type="hidden" name="confirm" value="1">
-<div class="acts"><button class="btn ghost" type="button" data-close>{{t "common.cancel"}}</button><button class="btn pri" type="submit">{{t "delete.confirm"}}</button></div></form></dialog>
+{{with .Gone}}<div class="toast" id="avviso"><span role="status">{{t "trash.toast" "name" .Name}}</span>
+<form method="post" action="/numero/{{.ID}}/ripristina"><button class="btn" type="submit">{{t "toast.undo"}}</button></form></div>{{end}}
 </body></html>{{end}}
 
 {{define "issue"}}<div class="issue"><a class="pg{{if .Cover}} photo{{end}}" href="/numero/{{.ID}}/foto" tabindex="-1" aria-hidden="true">{{if .Cover}}<img src="{{.Cover}}" alt="">{{end}}<span class="t">{{.Name}}</span></a>
 <span class="i-meta"><a class="i-name" href="/numero/{{.ID}}/foto">{{.Name}}</a><span class="note">{{.Note}}</span>
-<span class="acts"><a class="btn" href="/numero/{{.ID}}/foto">{{t "issues.open"}}<span class="vh"> {{.Name}}</span></a><a class="btn ghost" href="/numero/{{.ID}}/elimina" data-elimina data-name="{{.Name}}" data-mine="{{.Mine}}" data-pages="{{.Pages}}" data-tray="{{.Tray}}">{{t "delete.open"}}<span class="vh"> {{.Name}}</span></a></span></span></div>{{end}}
+<span class="acts"><a class="btn" href="/numero/{{.ID}}/foto">{{t "issues.open"}}<span class="vh"> {{.Name}}</span></a><form method="post" action="/numero/{{.ID}}/elimina"><button class="btn ghost" type="submit">{{t "delete.open"}}<span class="vh"> {{.Name}}</span></button></form></span></span></div>{{end}}
 
 {{define "new"}}{{template "top" (t "new.title")}}
 <header class="bar"><div class="grp first"><a class="back" href="/" aria-label="{{t "common.back"}}">{{icon "back"}}</a><span class="ttl">{{t "new.title"}}</span></div></header>
@@ -114,12 +115,6 @@
 <p>{{tn "remove.text" .Used}}</p>
 <form method="post" action="/numero/{{.ID}}/tavolo" class="acts"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="0"><input type="hidden" name="confirm" value="1"><input type="hidden" name="album" value="{{.Album}}">
 <a class="btn ghost" href="{{.Back}}">{{t "common.cancel"}}</a><button class="btn pri" type="submit">{{t "remove.confirm"}}</button></form></div></main></body></html>{{end}}
-
-{{define "delete"}}{{template "top" (t "delete.page_title")}}
-<main class="center"><div class="empty"><h1 class="h2">{{t "delete.title"}}</h1>
-<p>{{.Text}}</p>
-<form method="post" action="/numero/{{.ID}}/elimina" class="acts" data-once><input type="hidden" name="confirm" value="1">
-<a class="btn ghost" href="/">{{t "common.cancel"}}</a><button class="btn pri" type="submit">{{t "delete.confirm"}}</button></form></div></main></body></html>{{end}}
 
 {{define "fail"}}{{template "top" .}}
 <main class="center"><div class="empty"><h1 class="h2">{{.}}</h1><div class="acts"><a class="btn pri" href="/">{{t "common.home"}}</a></div></div></main></body></html>{{end}}

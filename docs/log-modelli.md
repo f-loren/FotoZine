@@ -11,3 +11,4 @@
 - 2026-12-22 · piccole cose aperte: telefono, ritorno dopo il login, riga del colophon · 1 → Sonnet (thread) · nessuna · test verdi, 1 rilievo corretto · non misurato
 - 2026-12-22 · correzioni dello studio sugli standard: impostazioni del numero, foto nella cornice da tastiera, contorni, Esporta · 2 → Opus (thread), revisione in contesto pulito · nessuna · test verdi, 7 rilievi corretti · non misurato
 - 2026-12-22 · scrivania nuova: zoom, pannelli che si chiudono, riga unica in basso (decisione 52) · 2 → Opus (thread), revisione in contesto pulito · nessuna · test verdi, 8 rilievi corretti · non misurato
+- 2026-12-23 · cestino di 30 giorni, menu unico, tre ritocchi (decisioni 53-55) · 2 → Sonnet (thread), revisione in contesto pulito · nessuna · test verdi, 2 rilievi corretti · non misurato

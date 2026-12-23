@@ -1,0 +1,24 @@
+/* What every screen shares: the menu under the initials and the soft passage between screens. */
+:where(.av) { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; flex: none;
+  font: 500 12px/1 Jost, system-ui, sans-serif; color: var(--carta); background: var(--inchiostro); }
+button.av { position: relative; border: 0; padding: 0; cursor: pointer; }
+button.av::after { content: ''; position: absolute; inset: -7px; } /* 44 px to press, the circle stays 30 */
+.menu { position: fixed; inset: auto; top: 68px; right: 20px; margin: 0; width: 224px; max-width: calc(100vw - 16px); padding: 8px; border: 0; border-radius: 20px;
+  background: var(--superficie); color: var(--inchiostro); box-shadow: var(--galleggiante); font: 400 15px/1.4 Jost, system-ui, sans-serif; transform-origin: top right; }
+.menu p { margin: 0; padding: 6px 10px 10px; font-weight: 500; overflow-wrap: anywhere; }
+.menu form { margin: 0; }
+.menu button { border: 0; font: 500 15px/1 Jost, system-ui, sans-serif; color: var(--inchiostro); background: transparent; cursor: pointer; touch-action: manipulation; }
+.menu-lang { display: flex; gap: 4px; padding: 3px; margin-bottom: 4px; border-radius: 21px; background: var(--velo); }
+.menu-lang button { flex: 1; height: 36px; border-radius: 18px; }
+.menu-lang button[aria-current] { background: var(--carta); box-shadow: inset 0 0 0 1.5px var(--inchiostro); }
+.menu-out { width: 100%; height: 40px; padding: 0 10px; border-radius: 12px; text-align: left; }
+.menu button:focus-visible, button.av:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .menu-out:hover, .menu-lang button:not([aria-current]):hover { background: var(--tasto); } }
+@media (pointer: coarse) { .menu-lang button, .menu-out { height: 44px; } .menu-lang { border-radius: 25px; } .menu-lang button { border-radius: 22px; } }
+/* It comes from the initials; it goes at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .menu:popover-open { transition: opacity 150ms cubic-bezier(.23, 1, .32, 1), transform 150ms cubic-bezier(.23, 1, .32, 1); }
+  @starting-style { .menu:popover-open { opacity: 0; transform: scale(.97); } }
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 160ms; }
+}

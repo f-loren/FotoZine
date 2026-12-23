@@ -18,7 +18,7 @@
   --griglia-margine: 48px;
   --spazio-minimo: 4px; --spazio-piccolo: 8px; --spazio-medio: 12px; --spazio-grande: 20px;
   --pulsante-altezza: 36px; --pulsante-corpo: 15px; --pulsante-angolo: 18px;
-  --campo-altezza: 40px; --campo-angolo: 12px;
+  --campo-altezza: 44px; --campo-angolo: 12px;
   --riga-altezza: 56px; --scheda-spazio: 16px; --scheda-angolo: 20px;
   --scelta-altezza: 32px; --etichetta-altezza: 24px;
   --curva: cubic-bezier(.23, 1, .32, 1);
@@ -67,9 +67,6 @@ svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; s
 .steps .now b { background: var(--inchiostro); border-color: var(--inchiostro); color: var(--superficie); }
 .steps .sep { width: 18px; height: 1px; padding: 0; background: var(--linea-forte); }
 
-.langs { display: flex; gap: 2px; padding: 3px; border-radius: var(--pulsante-angolo); background: var(--velo); }
-.lang { height: 28px; padding: 0 10px; border: 0; border-radius: 14px; background: transparent; color: var(--grigio-caldo); font: 500 13px/1 var(--f); cursor: pointer; }
-.lang[aria-pressed=true] { background: var(--inchiostro); color: var(--superficie); }
 
 .btn {
   height: var(--pulsante-altezza); padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
@@ -117,6 +114,7 @@ svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; s
   width: 190px; height: var(--campo-altezza); padding: 0 12px; border: 0; border-radius: var(--campo-angolo);
   background: var(--velo); color: var(--inchiostro); font: 400 15px var(--f); box-shadow: inset 0 0 0 1px var(--contorno-comando);
 }
+@media (pointer: coarse) { .author input { font-size: 16px; } } /* under 16 px an iPhone zooms in and stays there */
 .author input::placeholder { color: var(--grigio-caldo); }
 .err { color: var(--errore); font-size: 14px; }
 

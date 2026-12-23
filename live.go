@@ -244,7 +244,7 @@ func (d *deskAPI) visible(r *http.Request) (issue int64, sub, name string, ok bo
 		return 0, "", "", false
 	}
 	var one int
-	err = d.db.QueryRowContext(r.Context(), `SELECT 1 FROM issue WHERE id = ? AND (owner IS NULL OR owner = ?)`, issue, sub).Scan(&one)
+	err = d.db.QueryRowContext(r.Context(), `SELECT 1 FROM issue WHERE id = ? AND `+seen, issue, sub).Scan(&one)
 	return issue, sub, name, err == nil
 }
 

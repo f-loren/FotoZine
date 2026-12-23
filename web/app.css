@@ -43,8 +43,6 @@ label:has(> .vh:focus-visible) { outline: 3px solid var(--inchiostro); outline-o
 .logo { font: 500 19px/1 var(--f); }
 .ttl { font-weight: 500; font-size: 19px; max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .back, .round { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--tasto); }
-.me { display: flex; align-items: center; gap: 8px; }
-.me form { display: contents; }
 .btn { height: var(--pulsante-altezza); padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   border: 0; border-radius: var(--pulsante-angolo); background: var(--tasto); color: var(--inchiostro); font: 500 15px/1 var(--f); white-space: nowrap; cursor: pointer; }
 .btn:hover { background: var(--linea-forte); }
@@ -54,7 +52,6 @@ label:has(> .vh:focus-visible) { outline: 3px solid var(--inchiostro); outline-o
 .btn.ghost:hover { background: var(--velo); }
 .btn.big { height: 44px; padding: 0 20px; font-size: 16px; border-radius: 22px; }
 .btn[aria-disabled=true] { opacity: .45; cursor: default; pointer-events: none; }
-.av { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; font: 500 12px/1 var(--f); color: #fff; background: var(--inchiostro); flex: none; }
 .steps { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--grigio-caldo); padding: 0; }
 .steps li { display: flex; align-items: center; gap: 8px; height: var(--scelta-altezza); padding: 0 12px 0 6px; border-radius: var(--pulsante-angolo); }
 .steps b { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; border: 1.5px solid var(--linea-forte); }
@@ -99,6 +96,28 @@ legend.lbl { margin-bottom: 8px; }
 .mine .h2 { margin-bottom: 4px; }
 .mine .note { margin-bottom: 14px; }
 
+.i-meta .acts form { display: contents; }
+
+/* Cestino */
+.trash { margin-top: 48px; max-width: 640px; }
+.trash .h2 { margin-bottom: 4px; }
+.trash ul { margin-top: 14px; border-radius: var(--scheda-angolo); background: var(--superficie); box-shadow: var(--appoggiato); }
+.trash li { display: flex; align-items: center; gap: 12px; padding: 10px var(--scheda-spazio); }
+.trash li + li { border-top: 1px solid var(--linea); }
+.what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.what b { font-weight: 500; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.trash form { margin: 0; }
+
+/* the notice of what has just gone to the Cestino, with «Annulla» */
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 12px;
+  width: max-content; max-width: calc(100vw - 32px); min-height: 48px; padding: 6px 8px 6px 18px; border-radius: 24px; background: var(--inchiostro); color: var(--superficie); box-shadow: var(--galleggiante); }
+.toast span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.toast form { margin: 0; }
+.toast .btn { background: var(--superficie); }
+.toast :focus-visible { outline-color: var(--superficie); }
+.body:has(~ .toast) { padding-bottom: 140px; }
+@media (prefers-reduced-motion: no-preference) { .toast { transition: opacity .15s cubic-bezier(.23, 1, .32, 1), translate .15s cubic-bezier(.23, 1, .32, 1); } @starting-style { .toast { opacity: 0; translate: 0 8px; } } }
+
 /* Nuovo numero */
 .setup { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 48px; align-items: start; }
 .fld { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; border: 0; padding: 0; min-width: 0; }
@@ -138,7 +157,7 @@ legend.lbl { margin-bottom: 8px; }
 .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: var(--scelta-altezza); padding: 0 14px; border-radius: var(--pulsante-angolo); background: var(--tasto); display: inline-flex; align-items: center; font-size: 14px; }
 .chip:hover { background: var(--linea-forte); }
-.chip.on { background: var(--inchiostro); color: var(--superficie); }
+.chip.on { background: var(--carta); box-shadow: inset 0 0 0 1.5px var(--inchiostro); font-weight: 500; }
 .chip.ord { margin-left: auto; background: transparent; color: var(--grigio-caldo); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 14px 12px; }
 .tw { margin: 0; min-width: 0; }
@@ -165,7 +184,8 @@ dialog::backdrop { background: rgba(0,0,0,.18); }
 dialog h2 { font-weight: 500; font-size: 19px; margin-bottom: 8px; }
 dialog form { margin: 0; }
 dialog .acts { margin-top: 20px; justify-content: flex-end; }
-dialog input[type=text] { width: 100%; height: 40px; margin-top: 12px; padding: 0 12px; border: 0; border-radius: var(--campo-angolo); background: var(--velo); box-shadow: 0 0 0 1px var(--contorno-comando); font: 400 15px var(--f); color: var(--inchiostro); }
+dialog input[type=text] { width: 100%; height: 44px; margin-top: 12px; padding: 0 12px; border: 0; border-radius: var(--campo-angolo); background: var(--velo); box-shadow: 0 0 0 1px var(--contorno-comando); font: 400 15px var(--f); color: var(--inchiostro); }
+@media (pointer: coarse) { dialog input[type=text] { font-size: 16px; } } /* under 16 px an iPhone zooms in and stays there */
 .acts { display: flex; gap: 10px; align-items: center; }
 .center { min-height: 70vh; display: grid; place-items: center; padding: 24px; }
 .center .empty { text-align: left; }

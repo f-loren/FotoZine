@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"log"
 	"mime"
 	"net/http"
@@ -34,6 +35,8 @@ type exportService struct {
 	// "Issue not found", the same answer as for an issue that does not exist.
 	// Required: with no way to tell who may see what, nothing is served.
 	Authorize func(r *http.Request, issueID int64) error
+	// Who is asking, for the initials that open the menu; nil leaves the bar without them.
+	Who func(r *http.Request) (name string, ok bool)
 
 	mu  sync.Mutex // one PDF at a time: Chromium and the photos are heavy
 	now func() time.Time
@@ -117,6 +120,14 @@ func (s *exportService) page(w http.ResponseWriter, r *http.Request) {
 	}
 	b, _ := webFiles.ReadFile("web/esporta.html")
 	b = bytes.Replace(b, []byte(`<html lang="it">`), []byte(`<html lang="`+pickLang(r)+`">`), 1)
+	me := ""
+	if s.Who != nil {
+		if name, ok := s.Who(r); ok {
+			n := html.EscapeString(name)
+			me = `<button type="button" class="av" popovertarget="io" data-name="` + n + `" aria-label="` + html.EscapeString(tr(pickLang(r), "menu.open", "name", name)) + `">` + html.EscapeString(person{Name: name}.Initials()) + `</button>`
+		}
+	}
+	b = bytes.Replace(b, []byte("<!--me-->"), []byte(me), 1)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; frame-ancestors "+frameAncestors(s.Cornice))
 	w.Write(b)
@@ -193,6 +204,10 @@ func (s *exportService) export(w http.ResponseWriter, r *http.Request) {
 	// The scrivania or the authors form may be saving while we wait: read both again once we hold our turn.
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.Authorize(r, is.ID) != nil { // gone to the Cestino while we waited
+		writeJSON(w, http.StatusNotFound, apiError{tr(pickLang(r), "error.issue_not_found")})
+		return
+	}
 	is, err := loadIssue(s.DB, is.ID)
 	if err != nil {
 		fail(err)

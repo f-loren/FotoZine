@@ -264,7 +264,7 @@ func (d *deskAPI) run(w http.ResponseWriter, r *http.Request, who string, fn fun
 	t := &deskTx{d: d, tx: tx, id: id, who: who, lang: pickLang(r), client: r.Header.Get("X-Client"), changes: []deskChange{}, finished: []deskFin{}}
 	sub, _, _ := d.who(r)
 	// A personal issue is seen only by whoever made it (criterion 2): for anybody else it does not exist.
-	err = tx.QueryRow(`SELECT name, pages FROM issue WHERE id = ? AND (owner IS NULL OR owner = ?)`, id, sub).Scan(&t.name, &t.pages)
+	err = tx.QueryRow(`SELECT name, pages FROM issue WHERE id = ? AND `+seen, id, sub).Scan(&t.name, &t.pages)
 	if errors.Is(err, sql.ErrNoRows) {
 		fail(w, errNotFound)
 		return

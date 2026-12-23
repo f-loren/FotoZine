@@ -1,5 +1,17 @@
 # Stato
 
+## Consegna 2026-12-23 (thread «Chiudere gli ultimi punti dello studio») · PR APERTA
+- Stato: cestino, menu unico e tre ritocchi (decisioni 53-55) sul ramo `claude/project-thread-pni4tk`, in PR. Aspetta l'«unisci» di Lorenzo.
+- Checklist:
+  - [x] Cestino di 30 giorni con «Annulla» (`trash.go`, `app_test.go`)
+  - [x] Menu sotto le iniziali in tutte le schermate (`web/menu.js`, `web/common.css`)
+  - [x] Album scelto col contorno, campi 44, passaggio fra schermate
+  - [x] Prove Go con Chromium, `deskmath`; controllo in contesto pulito: 2 rilievi corretti e coperti da prove, senza un secondo giro
+  - [x] I due difetti di «Nuovo numero» a 360/390 px erano già corretti su `main` (PR 42)
+- Prossimo passo: le misure in un elenco unico (`tokens.json`) senza cambiare l'aspetto, dopo la PR dei gesti della scrivania.
+- Non provati: Safari, telefono vero, lettore di schermo, cornice vera della Home.
+- Al deploy: nessuna impostazione nuova; il database prende una tabella nuova (`issue_trash`), creata da sola.
+
 ## Consegna 2026-12-22 (thread «Studiare l'adeguamento agli standard», seconda parte) · UNITA
 - Stato: la scrivania del mockup approvato (decisione 52) è su `main`: PR 44 unita il 22/12 su «unisci» di Lorenzo (commit 0a65065).
 - Checklist:
