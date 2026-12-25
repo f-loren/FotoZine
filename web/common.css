@@ -1,7 +1,11 @@
 /* What every screen shares: the menu under the initials and the soft passage between screens. */
 button.av { position: relative; border: 0; padding: 0; cursor: pointer; }
 button.av::after { content: ''; position: absolute; inset: -7px; } /* 44 px to press */
-/* the menu under the initials: the pieces are the library's, the name is ours */
+/* the menu under the initials: the pieces are the library's, the name is ours. The initials are smaller than the bar around
+   them, so the menu steps down to clear it */
+#io:not(:modal) { margin-top: var(--spazio-2); }
+/* Safari draws the focus ring of a radio as a square: round, it follows the dot */
+.opt > input[type=radio] { border-radius: 50%; }
 .menu .who { margin: 0; padding: var(--spazio-piccolo) var(--spazio-largo); font-weight: var(--peso-risalto); }
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }

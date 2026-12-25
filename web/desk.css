@@ -97,8 +97,8 @@ body.desk-page:has(#bar) { padding-bottom: 0; }
 .scr .dims.three .fld-u > .inp { padding: 0 0 0 var(--spazio-piccolo); font-size: var(--corpo-secondario); }
 .dims.three .fld-u > label { padding-right: 7px; font-size: 11px; }
 .pair { display: flex; gap: 6px; }
-.pair .btn { flex: 1; min-width: 0; padding-inline: var(--spazio-1); overflow-wrap: normal; }
-.row .pair .btn { flex: none; min-width: max-content; }
+.pair .btn { flex: 1 1 auto; min-width: 0; padding-inline: var(--spazio-2); overflow-wrap: normal; }
+.row .pair .btn { flex: none; min-width: max-content; padding-inline: var(--spazio-3); }
 .row .pair { flex: none; }
 .row .fld-u { width: 84px; }
 .pair .serif { font-family: Newsreader, serif; font-size: var(--corpo-campo-dito); } .pair .sans { font-family: 'Instrument Sans', sans-serif; } /* each in its own face, as on the page */
