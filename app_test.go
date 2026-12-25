@@ -726,7 +726,7 @@ func TestEnglish(t *testing.T) {
 	b.do("POST", "/numero/"+id+"/tavolo", url.Values{"file": {file}, "on": {"1"}}, nil)
 	a.db.Exec(`INSERT INTO object (spread_id, kind, x, y, w, h, file) SELECT id, 'photo', 10, 10, 70, 50, ? FROM spread WHERE issue_id = ? AND pos IN (1, 2)`, file, id)
 	for path, want := range map[string][]string{
-		"/":                       {"Your issues", "New issue", "The group&#39;s", "8 pages", `’s menu"`, `src="/web/menu.js"`, `<html lang="en">`},
+		"/":                       {"Your issues", "New issue", "The group&#39;s", "8 pages", `’s menu"`, `src="/web/menu.js"`, `<html lang="en" class="compatta">`},
 		"/nuovo":                  {"Create the issue", "2 A4 sheets", "Just me", "Click to take it", "Photos from these albums"},
 		"/numero/" + id + "/foto": {"Choose the photos for this issue", "1 photo on the table", "used 2 times", "No author", "Who took this photo?", "Take it off the pages too"},
 		"/numero/99/foto":         {"Issue not found."},
@@ -746,7 +746,7 @@ func TestEnglish(t *testing.T) {
 	}
 	// A browser without a preference, or in a language FotoZine does not speak, gets Italian.
 	for _, h := range []http.Header{nil, {"Accept-Language": {"de-DE,de;q=0.9"}}} {
-		if body := get("/", h); !strings.Contains(body, "I tuoi numeri") || !strings.Contains(body, `<html lang="it">`) {
+		if body := get("/", h); !strings.Contains(body, "I tuoi numeri") || !strings.Contains(body, `<html lang="it" class="compatta">`) {
 			t.Errorf("default language is not Italian: %v", h)
 		}
 	}

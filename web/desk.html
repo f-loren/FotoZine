@@ -1,18 +1,22 @@
 <!doctype html>
-<html lang="it">
+<html lang="it" class="compatta">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <base href="/web/">
 <title>FotoZine</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="pindot/tema.css">
+<link rel="stylesheet" href="pindot/pindot.css">
 <link rel="stylesheet" href="page.css">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="desk.css">
 <link rel="stylesheet" href="common.css">
+<script src="pindot/pindot.js" defer></script>
 </head>
 <body class="desk-page">
-<!-- Empty regions: desk.js fills them. The inner DOM of each one is the one in test/desk-states.html. -->
+<!-- Empty regions: desk.js fills them. The inner DOM of each one is the one in test/desk-states.html,
+     drawn before PindotUI: the bar, the buttons, the fields and the menu are now the library's. -->
 <div id="app" class="scr">
   <header id="bar" class="bar"></header>
   <aside id="lib" class="lib"></aside>
@@ -25,11 +29,11 @@
       </div>
     </div>
     <div id="live" class="live" hidden></div>
-    <div id="hint" class="hint" role="status"></div>
+    <div id="hint" class="tip" role="status"></div>
   </section>
   <aside id="insp" class="insp" aria-live="polite"></aside>
   <div id="foot" class="foot"><nav id="strip" class="strip"></nav><div id="tools" class="dtools"></div></div>
-  <div id="small" class="small-win" role="alert"><div class="card"><h2 class="h3"></h2><p class="note"></p></div></div>
+  <div id="small" class="small-win" role="alert"><div class="card pieno"><h2 class="h3"></h2><p class="note"></p></div></div>
 </div>
 <script src="i18n.js"></script>
 <script src="menu.js"></script>

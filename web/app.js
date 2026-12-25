@@ -16,14 +16,8 @@ if (form) {
   fz.ready.then(summary);
 }
 
-// I tuoi numeri: the notice of what went to the Cestino goes by itself (the Cestino stays on the page),
-// but not while its «Annulla» is under the pointer or has the focus. A reload does not say it again.
-const toast = one('#avviso');
-if (toast) {
-  history.replaceState(null, '', location.pathname);
-  const hide = () => (toast.matches(':hover, :focus-within') ? setTimeout(hide, 2000) : toast.remove());
-  setTimeout(hide, 8000);
-}
+// I tuoi numeri: a reload does not say again that an issue went to the Cestino (pindot.js takes the notice away).
+if (one('#avviso')) history.replaceState(null, '', location.pathname);
 
 // Scegli le foto: a click puts a photo on the tray or takes it off without leaving the page.
 const main = one('main[data-issue]');
@@ -85,7 +79,7 @@ if (main) {
     if (img.getAttribute('src') !== preview(fig)) {
       img.style.backgroundImage = `url("${thumb}")`; // the small one, already there, while the large one comes
       img.src = preview(fig);
-      img.alt = one('.th .vh', fig).textContent;
+      img.alt = one('.th .sr', fig).textContent;
       for (const near of [figures[at - 1], figures[at + 1]]) if (near) new Image().src = preview(near);
     }
     fz.ready.then(() => {
@@ -148,5 +142,4 @@ if (main) {
     dialog.showModal();
     authorForm.elements.name.focus();
   });
-  one('[data-close]', dialog)?.addEventListener('click', () => dialog.close());
 }

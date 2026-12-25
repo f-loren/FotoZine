@@ -119,12 +119,12 @@ func (s *exportService) page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b, _ := webFiles.ReadFile("web/esporta.html")
-	b = bytes.Replace(b, []byte(`<html lang="it">`), []byte(`<html lang="`+pickLang(r)+`">`), 1)
+	b = bytes.Replace(b, []byte(`<html lang="it"`), []byte(`<html lang="`+pickLang(r)+`"`), 1)
 	me := ""
 	if s.Who != nil {
 		if name, ok := s.Who(r); ok {
 			n := html.EscapeString(name)
-			me = `<button type="button" class="av" popovertarget="io" data-name="` + n + `" aria-label="` + html.EscapeString(tr(pickLang(r), "menu.open", "name", name)) + `">` + html.EscapeString(person{Name: name}.Initials()) + `</button>`
+			me = `<button type="button" class="av" popovertarget="io" data-name="` + n + `" aria-haspopup="menu" aria-label="` + html.EscapeString(tr(pickLang(r), "menu.open", "name", name)) + `">` + html.EscapeString(person{Name: name}.Initials()) + `</button>`
 		}
 	}
 	b = bytes.Replace(b, []byte("<!--me-->"), []byte(me), 1)
