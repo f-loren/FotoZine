@@ -9,8 +9,8 @@
 <link rel="stylesheet" href="/web/tokens.css">
 <link rel="stylesheet" href="/web/esporta.css">
 <link rel="stylesheet" href="/web/common.css">
-<script src="/web/pindot/pindot.js" defer></script>
 <script src="/web/i18n.js" defer></script>
+<script src="/web/pindot/pindot.js" defer></script>
 <script src="/web/menu.js" defer></script>
 <script src="/web/esporta.js" defer></script>
 </head>
@@ -20,7 +20,7 @@
     <a class="bar-l bar-back" id="back" href="/"><span class="sr" data-i18n="esporta.back"></span><svg class="ic ic-media" aria-hidden="true"><use href="/web/pindot/icone.svg#chevron-left"/></svg><span class="bar-title" id="issue-name"></span></a>
   </div>
   <div class="acts">
-    <a class="btn ib" id="settings" href="#" data-i18n-label="settings.title" data-i18n-title="settings.title"><svg class="ic ic-media" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></a>
+    <a class="btn ib" id="settings" href="#" data-i18n-label="settings.title" data-i18n-title="settings.title"><svg class="ic ic-media" aria-hidden="true"><use href="/web/pindot/icone.svg#sliders-horizontal"/></svg></a>
     <a class="btn passo" id="step-photos" href="#"><b><svg class="ic ic-piccola" aria-hidden="true"><use href="/web/pindot/icone.svg#check"/></svg><span class="sr" data-i18n="common.step_done"></span></b><span data-i18n="esporta.step.photos"></span></a>
     <a class="btn passo" id="step-desk" href="#"><b><svg class="ic ic-piccola" aria-hidden="true"><use href="/web/pindot/icone.svg#check"/></svg><span class="sr" data-i18n="common.step_done"></span></b><span data-i18n="esporta.step.desk"></span></a>
     <a class="btn passo" aria-current="step"><b>3</b><span data-i18n="esporta.step.export"></span></a>
@@ -37,11 +37,11 @@
         <p class="lead" data-i18n="esporta.lead"></p>
       </div>
 
-      <fieldset class="ex-opts" id="opts" data-i18n-label="esporta.opt.label">
+      <div class="card pieno"><fieldset class="ex-opts" id="opts" data-i18n-label="esporta.opt.label">
         <legend class="sr" data-i18n="esporta.opt.label"></legend>
         <label class="opt" id="opt-home"><input type="radio" name="kind" value="home" checked><span><strong data-i18n="esporta.opt.home"></strong><span id="note-home"></span></span></label>
         <label class="opt" id="opt-shop"><input type="radio" name="kind" value="shop"><span><strong data-i18n="esporta.opt.shop"></strong><span id="note-shop"></span></span></label>
-      </fieldset>
+      </fieldset></div>
 
       <p class="rowi note"><svg class="ic ic-media" aria-hidden="true"><use href="/web/pindot/icone.svg#folder"/></svg><span data-i18n="esporta.folder"></span></p>
       <div class="messaggio tinta-arancio warnrow"><svg class="ic ic-media" aria-hidden="true"><use href="/web/pindot/icone.svg#triangle-alert"/></svg><div class="messaggio-t"><p data-i18n="esporta.warn.browser"></p></div></div>

@@ -32,7 +32,6 @@ ol { list-style: none; }
 /* the choice */
 .ex-opts { min-inline-size: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .ex-opts .opt + .opt { margin-top: 0; }
-.ex-opts .opt:not(:has(:checked)) { background: var(--colore-superficie); box-shadow: var(--ombra-bassa); }
 .rowi { display: flex; align-items: center; gap: var(--spazio-piccolo); margin-top: var(--spazio-grande); }
 .warnrow { margin-top: var(--spazio-medio); }
 

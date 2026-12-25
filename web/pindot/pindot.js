@@ -10,6 +10,22 @@
   var STILI = ["minWidth", "minHeight", "maxWidth", "overflowWrap"];
   var premuto = null, mangiaClic = false, etichetta = null, armato = null;
 
+  // le parole che la libreria scrive da sé. L'app le cambia, anche solo alcune, con window.pindotParole definito prima di questo file;
+  // un attributo data- sull'elemento vince sempre. {nome} è il nome del campo. «facoltativo» è quella che si toglie dal nome
+  var PAROLE = Object.assign({
+    attesa: "In corso",
+    spazi: "Compila questo campo: gli spazi non bastano.",
+    spunta: "Spunta «{nome}».",
+    scegli: "Scegli una voce in «{nome}».",
+    compila: "Compila «{nome}».",
+    controlla: "Controlla «{nome}».",
+    facoltativo: "(facoltativo)",
+    errore: "Errore: ",
+    nonInviato: "Il modulo non è stato inviato",
+    azioni: "Azioni",
+    annulla: "Annulla"
+  }, window.pindotParole);
+
   var voce = document.createElement("div"); // l'unica regione che parla ai lettori di schermo
   voce.className = "sr";
   voce.setAttribute("aria-live", "polite");
@@ -100,7 +116,7 @@
   function decodifica(t) { try { return decodeURIComponent(t); } catch (e) { return t; } }
 
   // disarma è anche per l'app: toglie una conferma in attesa quando la schermata cambia da sola. Il resto è per i pezzi di questo file
-  window.pindot = { parla: parla, decodifica: decodifica, soloIcona: soloIcona, durata: durata, disarma: disarma };
+  window.pindot = { parole: PAROLE, parla: parla, decodifica: decodifica, soloIcona: soloIcona, durata: durata, disarma: disarma };
 
   // il rettangolo sullo schermo senza la scala della pressione, che sta ancora tornando indietro
   function riquadro(el) {
@@ -272,7 +288,7 @@
       if (a) return; // già in conto
       attese.set(el, a = {});
       a.t = setTimeout(function () {
-        if (el.isConnected) a.t = parla(el, a.parole = el.getAttribute("data-attesa") || "In corso");
+        if (el.isConnected) a.t = parla(el, a.parole = el.getAttribute("data-attesa") || PAROLE.attesa);
       }, durata(el, "--durata-attesa", 1000));
     } else if (a) {
       clearTimeout(a.t);
@@ -292,7 +308,7 @@
 // ========== scelta e chips: in Safari il radio raggiunto con la freccia non prende :focus-visible, lo si segna ==========
 (function () {
   "use strict";
-  var RADIO = ".choice input[type=radio],.chips input[type=radio],.opt input[type=radio]";
+  var RADIO = ".choice input[type=radio],.chips input[type=radio],.opt input[type=radio],.casella input[type=radio]";
   var freccia = false; // vera solo mentre il tasto è giù: il fuoco si sposta fra keydown e keyup
   document.addEventListener("keydown", function (e) { freccia = /^Arrow/.test(e.key) && e.target.matches(RADIO); }, true);
   document.addEventListener("keyup", function () { freccia = false; }, true);
@@ -313,13 +329,14 @@
   var numero = 0;
 
   function testo(el, attributo) { var da = el.closest("[" + attributo + "]"); return da && da.getAttribute(attributo); }
+  var PAROLE = window.pindot.parole;
 
   function spazi(el) {
     if (!el.validity || !TESTI.test(el.type)) return;
     var mio = messi.get(el);
     if (el.validity.customError && el.validationMessage !== mio) return;
     if (el.required && el.value && !el.value.trim()) {
-      var m = testo(el, "data-vuoto") || "Compila questo campo: gli spazi non bastano.";
+      var m = testo(el, "data-vuoto") || PAROLE.spazi;
       el.setCustomValidity(m);
       messi.set(el, m);
     } else if (mio) {
@@ -368,17 +385,20 @@
     var l = gruppo ? gruppo.querySelector("legend") : el.labels && el.labels[0];
     var copia = l && l.cloneNode(true);
     if (copia) copia.querySelectorAll("select,textarea,.hint,.err,.sr").forEach(function (x) { x.remove(); });
-    return copia && copia.textContent.replace("(facoltativo)", "").trim() || el.getAttribute("aria-label") || el.name;
+    return copia && copia.textContent.replace(PAROLE.facoltativo, "").trim() || el.getAttribute("aria-label") || el.name;
   }
+
+  // split e join: nel nome «$&» resta com'è
+  function frase(modello, el) { return modello.split("{nome}").join(nome(el)); }
 
   function messaggio(el) {
     var v = el.validity;
     if (v.customError && messi.get(el) !== el.validationMessage) return el.validationMessage;
     if (v.valueMissing || v.customError) {
-      var come = el.type === "checkbox" ? "Spunta" : el.type === "radio" || el.tagName === "SELECT" ? "Scegli una voce in" : "Compila";
-      return testo(el, "data-vuoto") || come + " «" + nome(el) + "».";
+      var come = el.type === "checkbox" ? PAROLE.spunta : el.type === "radio" || el.tagName === "SELECT" ? PAROLE.scegli : PAROLE.compila;
+      return testo(el, "data-vuoto") || frase(come, el);
     }
-    return testo(el, "data-errore") || "Controlla «" + nome(el) + "».";
+    return testo(el, "data-errore") || frase(PAROLE.controlla, el);
   }
 
   // la riga dice il messaggio del primo campo ancora non valido fra quelli che la usano
@@ -401,7 +421,7 @@
     var primo = usano(el.form, riga).find(function (c) { return !c.validity.valid; }) || el;
     var gia = riga.querySelector(".sr"), sr = document.createElement("span");
     sr.className = "sr";
-    sr.textContent = gia ? gia.textContent : riga.dataset.prefisso || el.form.getAttribute("data-prefisso") || "Errore: ";
+    sr.textContent = gia ? gia.textContent : riga.dataset.prefisso || el.form.getAttribute("data-prefisso") || PAROLE.errore;
     riga.replaceChildren(sr, messaggio(primo)); // come testo, mai come HTML
     riga.dataset.scritta = "";
     riga.hidden = false;
@@ -450,7 +470,7 @@
     }
     var titolo = document.createElement("strong"), lista = document.createElement("ul");
     titolo.id = "pd-errori-" + ++numero; // non da form.id: con un campo name="id" sarebbe il campo
-    titolo.textContent = form.getAttribute("data-errori") || "Il modulo non è stato inviato";
+    titolo.textContent = form.getAttribute("data-errori") || PAROLE.nonInviato;
     voci.forEach(function (voce) {
       segna(voce[0]);
       var a = document.createElement("a");
@@ -624,7 +644,10 @@
       var alti = comandi && comandi.offsetHeight;
       if (alti) barra.style.setProperty("--comandi-alti", alti + "px");
       if (n) return; // per la pagina vale la prima barra
-      radice.setProperty("--barra-alta", barra.offsetHeight + "px");
+      // la zona sicura in alto la aggiunge chi usa --barra-alta: nella barra fissa sta dentro (padding: 8 e la zona sopra, 7 e il filo sotto)
+      var st = getComputedStyle(barra), sicura = barra.matches(".fissa") && matchMedia("(min-width:760px)").matches
+        ? parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - parseFloat(st.borderBottomWidth) : 0;
+      radice.setProperty("--barra-alta", barra.offsetHeight - sicura + "px");
       if (alti) radice.setProperty("--comandi-alti", alti + "px");
     });
   }
@@ -869,11 +892,14 @@
   function piazza() {
     if (!aperto || aperto.m.dataset.modo === "foglio") return;
     var m = aperto.m, a = aperto.ancora, r = a.nodeType ? a.getBoundingClientRect() : { left: a.x, right: a.x, top: a.y, bottom: a.y }, stacco = a.nodeType ? STACCO : 0;
+    // comando nella barra: sopra e sotto si sta fuori dal suo gruppo (dalla barra, se è fissa e piena), per non coprirne il bordo
+    var g = a.nodeType && a.closest(".acts,.bar-stato"), fissa = g && matchMedia("(min-width:760px)").matches && g.closest(".bar.fissa");
+    var v = g ? (fissa || g).getBoundingClientRect() : r;
     m.style.left = m.style.top = "0px"; // si misura da un angolo: vicino a un bordo si stringerebbe
     var w = m.offsetWidth, h = m.offsetHeight, vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
-    var sinistra = r.left + w > vw - BORDO, su = r.bottom + stacco + h > vh - BORDO && r.top - stacco - h >= BORDO;
+    var sinistra = r.left + w > vw - BORDO, su = v.bottom + stacco + h > vh - BORDO && v.top - stacco - h >= BORDO;
     m.style.left = Math.max(BORDO, Math.min(sinistra ? r.right - w : r.left, vw - w - BORDO)) + "px";
-    m.style.top = Math.max(BORDO, Math.min(su ? r.top - stacco - h : r.bottom + stacco, vh - h - BORDO)) + "px";
+    m.style.top = Math.max(BORDO, Math.min(su ? v.top - stacco - h : v.bottom + stacco, vh - h - BORDO)) + "px";
     m.style.transformOrigin = (sinistra ? "right " : "left ") + (su ? "bottom" : "top");
   }
 
@@ -909,8 +935,9 @@
     cercato = "";
     m.scrollTop = 0;
     piazza();
-    // col mouse e col dito il fuoco sta sul menu: nessuna voce sembra scelta
-    (come === "tasti" && voci(m)[0] || m).focus({ preventScroll: true, focusVisible: come === "tasti" });
+    // col mouse e col dito il fuoco sta sul menu: nessuna voce sembra scelta. Da tastiera parte dalla prima che si può usare
+    var lista = come === "tasti" ? voci(m) : [];
+    (lista.find(function (v) { return v.getAttribute("aria-disabled") !== "true"; }) || lista[0] || m).focus({ preventScroll: true, focusVisible: come === "tasti" });
   }
 
   function finito() {
@@ -1108,7 +1135,7 @@
     m.className = "menu";
     m.popover = "auto";
     m.dataset.creato = "";
-    m.setAttribute("aria-label", nome || "Azioni");
+    m.setAttribute("aria-label", nome || window.pindot.parole.azioni);
     lista.forEach(function (v) {
       var x = document.createElement(v.href ? "a" : "button");
       if (v.href) x.href = v.href; else x.type = "button";
@@ -1333,7 +1360,7 @@
       b.className = etichetta ? "btn" : "btn ib";
       if (etichetta) b.textContent = etichetta;
       else {
-        b.setAttribute("aria-label", "Annulla");
+        b.setAttribute("aria-label", window.pindot.parole.annulla);
         b.innerHTML = ICONA;
       }
       if (annulla) b.addEventListener("click", function () { via(t); annulla(); });

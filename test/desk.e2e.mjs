@@ -307,17 +307,17 @@ T('14: «Finita» su 4-5: l\'altra persona lo vede nella striscia e lo toglie', 
 }));
 
 T('15: le guide di stampa sono accese all\'apertura e l\'interruttore le spegne (il PDF lo controlla il test Go)', () => withPage(async (p) => {
-  assert.equal(await p.locator('[data-act=guides]').getAttribute('aria-checked'), 'true');
+  assert.equal(await p.locator('[data-act=guides]').getAttribute('aria-pressed'), 'true');
   assert.deepEqual(await p.locator('#ov .gd-l').allInnerTexts(), ['Abbondanza 3 mm', 'Piega', 'Margine sicuro']);
   assert.equal(await p.locator('#ov .gd').count(), 7);
   await p.click('[data-act=guides]');
   assert.equal(await p.locator('#ov .gd').count(), 0);
-  assert.equal(await p.locator('[data-act=guides]').getAttribute('aria-checked'), 'false');
+  assert.equal(await p.locator('[data-act=guides]').getAttribute('aria-pressed'), 'false');
   assert.equal(await p.locator('#sheet .gd, #objects .gd').count(), 0); // they live in the overlay only
   await p.click('[data-act=guides]');
   assert.equal(await p.locator('#ov .gd').count(), 7);
   await p.reload(); await p.waitForSelector('#strip .mini'); // and are on again at the next opening
-  assert.equal(await p.locator('[data-act=guides]').getAttribute('aria-checked'), 'true');
+  assert.equal(await p.locator('[data-act=guides]').getAttribute('aria-pressed'), 'true');
 }));
 
 T('23: un testo di cinque righe va a capo sulle stesse parole (le righe dello schermo; il PDF le confronta il test Go)', async () => {

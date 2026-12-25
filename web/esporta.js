@@ -209,7 +209,6 @@ function renderResult() {
 function setGo() {
   const go = $('go');
   go.disabled = !data;
-  go.dataset.attesa = t('common.busy'); // the library's own word is Italian
   go.setAttribute('aria-busy', busy); // not disabled while busy: it keeps the keyboard focus
   $('go-text').textContent = t(busy ? 'esporta.progress' : 'esporta.action');
 }
