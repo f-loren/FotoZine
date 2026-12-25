@@ -4,8 +4,11 @@ button.av::after { content: ''; position: absolute; inset: -7px; } /* 44 px to p
 /* the menu under the initials: the pieces are the library's, the name is ours. The initials are smaller than the bar around
    them, so the menu steps down to clear it */
 #io:not(:modal) { margin-top: var(--spazio-2); }
-/* Safari draws the focus ring of a radio as a square: round, it follows the dot */
-.opt > input[type=radio] { border-radius: 50%; }
+/* Safari draws the focus ring of a radio as a square: it goes round the whole option instead.
+   data-anello is the library's mark for a radio reached with the arrows, where Safari gives no :focus-visible */
+.opt > input:is(:focus-visible, [data-anello]:focus) { outline: 0; }
+label:has(> .sr:focus-visible),
+.opt:has(> input:is(:focus-visible, [data-anello]:focus)) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .menu .who { margin: 0; padding: var(--spazio-piccolo) var(--spazio-largo); font-weight: var(--peso-risalto); }
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }

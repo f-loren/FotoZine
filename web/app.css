@@ -7,7 +7,6 @@ html:has(.foot) { scroll-padding-bottom: 96px; } /* what Tab reaches stays clear
 h1, h2, h3, p, figure, fieldset, legend { margin: 0; padding: 0; border: 0; }
 ul { list-style: none; margin: 0; padding: 0; }
 ::selection { background: var(--colore-giallo); color: var(--colore-inchiostro); }
-label:has(> .sr:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .phone { display: none; margin: var(--spazio-medio) var(--spazio-grande); }
 
 /* corpo */
