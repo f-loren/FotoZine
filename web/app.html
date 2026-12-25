@@ -1,13 +1,14 @@
 {{define "top"}}<!doctype html>
-<html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="{{lang}}" class="compatta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.}} · FotoZine</title>
-<link rel="stylesheet" href="/web/tokens.css"><link rel="stylesheet" href="/web/app.css"><link rel="stylesheet" href="/web/common.css"><script src="/web/i18n.js" defer></script><script src="/web/menu.js" defer></script><script src="/web/app.js" defer></script></head><body><p class="phone" role="note">{{t "common.phone"}}</p>{{end}}
+<link rel="stylesheet" href="/web/pindot/tema.css"><link rel="stylesheet" href="/web/pindot/pindot.css"><link rel="stylesheet" href="/web/tokens.css"><link rel="stylesheet" href="/web/app.css"><link rel="stylesheet" href="/web/common.css"><script src="/web/pindot/pindot.js" defer></script><script src="/web/i18n.js" defer></script><script src="/web/menu.js" defer></script><script src="/web/app.js" defer></script></head><body><div class="messaggio tinta-arancio phone" role="note">{{icon "warn"}}<div class="messaggio-t"><p>{{t "common.phone"}}</p></div></div>{{end}}
 
-{{define "person"}}<button type="button" class="av" popovertarget="io" data-name="{{.Name}}" aria-label="{{t "menu.open" "name" .Name}}">{{.Initials}}</button>{{end}}
+{{define "person"}}<button type="button" class="av" popovertarget="io" data-name="{{.Name}}" aria-haspopup="menu" aria-label="{{t "menu.open" "name" .Name}}">{{.Initials}}</button>{{end}}
 
 {{define "issues"}}{{template "top" (t "issues.title")}}
-<header class="bar"><div class="grp logo-grp"><span class="logo">FotoZine</span></div>
-<div class="grp end"><a class="btn pri" href="/nuovo">{{icon "plus"}}{{t "common.new_issue"}}</a>{{template "person" .Me}}</div></header>
+<header class="bar"><div class="bar-nav"><div class="bar-l"><span class="bar-title">FotoZine</span></div></div>
+<div class="acts"><a class="btn pri" href="/nuovo">{{icon "plus"}}{{t "common.new_issue"}}</a></div>
+<div class="bar-stato">{{template "person" .Me}}</div></header>
 <main class="body">
 <div class="guide"><h1 class="h1">{{t "issues.title"}}</h1><p class="lead">{{t "issues.lead"}}</p></div>
 <h2 class="h2">{{t "issues.group"}}</h2>
@@ -18,123 +19,125 @@
 {{if .Mine}}<section class="mine"><h2 class="h2">{{icon "lock"}}{{t "issues.mine"}}</h2><p class="note">{{t "issues.mine_note"}}</p>
 <div class="issues">{{range .Mine}}{{template "issue" .}}{{end}}</div></section>{{end}}
 {{if .Trash}}<section class="trash" aria-labelledby="cestino-h"><h2 class="h2" id="cestino-h">{{icon "trash"}}{{t "trash.title"}}</h2><p class="note">{{t "trash.lead"}}</p>
-<ul>{{range .Trash}}<li><span class="what"><b>{{.Name}}</b><span class="note">{{.Note}}</span></span>
-<form method="post" action="/numero/{{.ID}}/ripristina"><button class="btn" type="submit">{{t "trash.restore"}}<span class="vh"> {{.Name}}</span></button></form></li>{{end}}</ul></section>{{end}}
+<div class="card">{{range .Trash}}<div class="drow"><span class="drow-t what"><strong>{{.Name}}</strong><span class="note">{{.Note}}</span></span>
+<form class="drow-b" method="post" action="/numero/{{.ID}}/ripristina"><button class="btn piccolo" type="submit">{{t "trash.restore"}}<span class="sr"> {{.Name}}</span></button></form></div>{{end}}</div></section>{{end}}
 </main>
-{{with .Gone}}<div class="toast" id="avviso"><span role="status">{{t "trash.toast" "name" .Name}}</span>
-<form method="post" action="/numero/{{.ID}}/ripristina"><button class="btn" type="submit">{{t "toast.undo"}}</button></form></div>{{end}}
+{{with .Gone}}<div class="toast" id="avviso" role="status"><span>{{t "trash.toast" "name" .Name}}</span>
+<form method="post" action="/numero/{{.ID}}/ripristina"><button class="btn ib" type="submit" aria-label="{{t "toast.undo"}}">{{icon "undo"}}</button></form></div>{{end}}
 </body></html>{{end}}
 
 {{define "issue"}}<div class="issue"><a class="pg{{if .Cover}} photo{{end}}" href="/numero/{{.ID}}/foto" tabindex="-1" aria-hidden="true">{{if .Cover}}<img src="{{.Cover}}" alt="">{{end}}<span class="t">{{.Name}}</span></a>
 <span class="i-meta"><a class="i-name" href="/numero/{{.ID}}/foto">{{.Name}}</a><span class="note">{{.Note}}</span>
-<span class="acts"><a class="btn" href="/numero/{{.ID}}/foto">{{t "issues.open"}}<span class="vh"> {{.Name}}</span></a><form method="post" action="/numero/{{.ID}}/elimina"><button class="btn ghost" type="submit">{{t "delete.open"}}<span class="vh"> {{.Name}}</span></button></form></span></span></div>{{end}}
+<span class="row-acts"><a class="btn piccolo" href="/numero/{{.ID}}/foto">{{t "issues.open"}}<span class="sr"> {{.Name}}</span></a><form method="post" action="/numero/{{.ID}}/elimina"><button class="btn piccolo" type="submit">{{t "delete.open"}}<span class="sr"> {{.Name}}</span></button></form></span></span></div>{{end}}
 
 {{define "new"}}{{template "top" (t "new.title")}}
-<header class="bar"><div class="grp first"><a class="back" href="/" aria-label="{{t "common.back"}}">{{icon "back"}}</a><span class="ttl">{{t "new.title"}}</span></div></header>
+<header class="bar"><div class="bar-nav"><a class="bar-l bar-back" href="/"><span class="sr">{{t "common.back"}}, </span>{{icon "back"}}<span class="bar-title">{{t "new.title"}}</span></a></div></header>
 <form method="post" action="/nuovo" id="nuovo">
 <main class="body">
 <div class="guide"><h1 class="h1">{{t "new.title"}}</h1><p class="lead">{{t "new.lead"}}</p></div>
 <div class="setup"><div>
-<div class="fld"><label class="lbl" for="nome">{{t "new.name"}}</label><input class="big-in" id="nome" name="name" type="text" value="{{.Name}}" maxlength="120" autocomplete="off"></div>
-<fieldset class="fld"><legend class="lbl">{{t "new.pages"}}</legend><div class="pages">
-{{range .Pages}}<label><input class="vh" type="radio" name="pages" value="{{.N}}"{{if .On}} checked{{end}}>{{.N}}<span>{{t "new.sheets" "n" (print .Sheets)}}</span></label>{{end}}
+<div class="fld"><label class="fld-l" for="nome">{{t "new.name"}}</label><input class="inp" id="nome" name="name" type="text" value="{{.Name}}" maxlength="120" autocomplete="off"></div>
+<fieldset class="fld"><legend class="fld-l">{{t "new.pages"}}</legend><div class="chips pages">
+{{range .Pages}}<label><input type="radio" name="pages" value="{{.N}}"{{if .On}} checked{{end}}><span>{{.N}} <small>{{t "new.sheets" "n" (print .Sheets)}}</small></span></label>{{end}}
 </div></fieldset>
-<fieldset class="fld"><legend class="lbl">{{t "new.who"}}</legend><div class="choice">
-<label class="opt"><input class="vh" type="radio" name="who" value="group"{{if not .Mine}} checked{{end}}><span class="opt-i">{{icon "group"}}</span><span><b>{{t "new.group"}}</b><span class="note">{{t "new.group_note"}}</span></span><span class="tick">{{icon "check"}}</span></label>
-<label class="opt"><input class="vh" type="radio" name="who" value="me"{{if .Mine}} checked{{end}}><span class="opt-i">{{icon "lock"}}</span><span><b>{{t "new.me"}}</b><span class="note">{{t "new.me_note"}}</span></span><span class="tick">{{icon "check"}}</span></label>
-</div></fieldset>
+<fieldset class="fld"><legend class="fld-l">{{t "new.who"}}</legend>
+<label class="opt"><input type="radio" name="who" value="group"{{if not .Mine}} checked{{end}}><span><strong>{{t "new.group"}}</strong><span>{{t "new.group_note"}}</span></span></label>
+<label class="opt"><input type="radio" name="who" value="me"{{if .Mine}} checked{{end}}><span><strong>{{t "new.me"}}</strong><span>{{t "new.me_note"}}</span></span></label>
+</fieldset>
 </div><div>
-<span class="lbl block">{{t "new.albums"}}</span>
+<span class="fld-l block">{{t "new.albums"}}</span>
 {{if .Albums}}<div class="al-list">
-{{range .Albums}}<label class="album"><input class="vh" type="checkbox" name="album" value="{{.Name}}" data-count="{{.Count}}"{{if .On}} checked{{end}}>
+{{range .Albums}}<label class="album"><input class="sr" type="checkbox" name="album" value="{{.Name}}" data-count="{{.Count}}"{{if .On}} checked{{end}}>
 <span class="mosaic">{{range .Thumbs}}<img src="{{.}}" alt="" loading="lazy">{{end}}</span>
 <span class="al-t"><b>{{.Title}}</b><span class="note">{{.Note}}</span><br><span class="al-state"><span class="s-on">{{t "new.album_on"}}</span><span class="s-off">{{t "new.album_off"}}</span></span></span><span class="tick">{{icon "check"}}</span></label>{{end}}
-</div>{{else}}<p class="empty">{{t "new.no_albums"}}</p>{{end}}
+</div>{{else}}<div class="empty"><p class="empty-s">{{t "new.no_albums"}}</p></div>{{end}}
 </div></div>
 </main>
-<footer class="foot"><a class="btn ghost" href="/">{{t "common.cancel"}}</a><span class="note" id="riepilogo" aria-live="polite"></span><button class="btn pri big" type="submit">{{t "new.create"}}{{icon "arrow"}}</button></footer>
+<footer class="foot"><a class="btn" href="/">{{t "common.cancel"}}</a><span class="note" id="riepilogo" aria-live="polite"></span><button class="btn pri ampio" type="submit">{{t "new.create"}}{{icon "arrow"}}</button></footer>
 </form></body></html>{{end}}
 
 {{define "settings"}}{{template "top" (t "settings.page_title" "name" .Issue)}}
-<header class="bar"><div class="grp first"><a class="back" href="{{.Back}}" aria-label="{{t "common.back"}}">{{icon "back"}}</a><span class="ttl">{{.Issue}}</span></div></header>
+<header class="bar"><div class="bar-nav"><a class="bar-l bar-back" href="{{.Back}}"><span class="sr">{{t "common.back"}}, </span>{{icon "back"}}<span class="bar-title">{{.Issue}}</span></a></div></header>
 <form method="post" action="/numero/{{.ID}}/impostazioni" id="impostazioni"><input type="hidden" name="da" value="{{.From}}"><input type="hidden" name="was_name" value="{{.Was.Name}}"><input type="hidden" name="was_pages" value="{{.Was.Pages}}">{{range .Was.Albums}}<input type="hidden" name="was_album" value="{{.}}">{{end}}
 <main class="body">
 <div class="guide"><h1 class="h1">{{t "settings.title"}}</h1><p class="lead">{{t "settings.lead"}}</p></div>
-{{range .Errors}}<p class="msg" role="alert">{{.}}</p>{{end}}
+{{range .Errors}}<p class="err msg" role="alert">{{.}}</p>{{end}}
 <div class="setup"><div>
-<div class="fld"><label class="lbl" for="nome">{{t "new.name"}}</label><input class="big-in" id="nome" name="name" type="text" value="{{.Name}}" maxlength="120" required autocomplete="off" aria-describedby="nome-n"><span class="note" id="nome-n">{{t "settings.name_note"}}</span></div>
-<fieldset class="fld"><legend class="lbl">{{t "new.pages"}}</legend><div class="pages">
-{{range .Pages}}<label><input class="vh" type="radio" name="pages" value="{{.N}}"{{if .On}} checked{{end}}>{{.N}}<span>{{t "new.sheets" "n" (print .Sheets)}}</span></label>{{end}}
-</div><span class="note">{{t "settings.pages_note"}}</span></fieldset>
-{{if .Mine}}<fieldset class="fld"><legend class="lbl">{{t "new.who"}}</legend><div class="choice">
-<label class="opt"><input class="vh" type="radio" name="who" value="me"{{if not .ToGroup}} checked{{end}}><span class="opt-i">{{icon "lock"}}</span><span><b>{{t "new.me"}}</b><span class="note">{{t "new.me_note"}}</span></span><span class="tick">{{icon "check"}}</span></label>
-<label class="opt"><input class="vh" type="radio" name="who" value="group"{{if .ToGroup}} checked{{end}}><span class="opt-i">{{icon "group"}}</span><span><b>{{t "settings.to_group"}}</b><span class="note">{{t "settings.to_group_note"}}</span></span><span class="tick">{{icon "check"}}</span></label>
-</div></fieldset>{{else}}<div class="fld"><span class="lbl">{{t "new.who"}}</span><span>{{t "new.group"}}</span></div>{{end}}
+<div class="fld"><label class="fld-l" for="nome">{{t "new.name"}}</label><input class="inp" id="nome" name="name" type="text" value="{{.Name}}" maxlength="120" required data-vuoto="{{t "settings.err_name"}}" autocomplete="off" aria-describedby="nome-n"><span class="hint" id="nome-n">{{t "settings.name_note"}}</span></div>
+<fieldset class="fld"><legend class="fld-l">{{t "new.pages"}}</legend><div class="chips pages">
+{{range .Pages}}<label><input type="radio" name="pages" value="{{.N}}"{{if .On}} checked{{end}}><span>{{.N}} <small>{{t "new.sheets" "n" (print .Sheets)}}</small></span></label>{{end}}
+</div><span class="hint">{{t "settings.pages_note"}}</span></fieldset>
+{{if .Mine}}<fieldset class="fld"><legend class="fld-l">{{t "new.who"}}</legend>
+<label class="opt"><input type="radio" name="who" value="me"{{if not .ToGroup}} checked{{end}}><span><strong>{{t "new.me"}}</strong><span>{{t "new.me_note"}}</span></span></label>
+<label class="opt"><input type="radio" name="who" value="group"{{if .ToGroup}} checked{{end}}><span><strong>{{t "settings.to_group"}}</strong><span>{{t "settings.to_group_note"}}</span></span></label>
+</fieldset>{{else}}<div class="fld"><span class="fld-l">{{t "new.who"}}</span><span>{{t "new.group"}}</span></div>{{end}}
 </div><div role="group" aria-labelledby="album-l">
-<span class="lbl block" id="album-l">{{t "new.albums"}}</span>
+<span class="fld-l block" id="album-l">{{t "new.albums"}}</span>
 {{if .Albums}}<div class="al-list">
-{{range .Albums}}{{if .Used}}<input type="hidden" name="album" value="{{.Name}}">{{end}}<label class="album"><input class="vh" type="checkbox" name="album" value="{{.Name}}"{{if .On}} checked{{end}}{{if .Used}} disabled{{end}}>
+{{range .Albums}}{{if .Used}}<input type="hidden" name="album" value="{{.Name}}">{{end}}<label class="album"><input class="sr" type="checkbox" name="album" value="{{.Name}}"{{if .On}} checked{{end}}{{if .Used}} disabled{{end}}>
 <span class="mosaic">{{range .Thumbs}}<img src="{{.}}" alt="" loading="lazy">{{end}}</span>
 <span class="al-t"><b>{{.Title}}</b><span class="note">{{.Note}}</span><br><span class="al-state">{{if .Used}}{{.Used}}{{else}}<span class="s-on">{{t "new.album_on"}}</span><span class="s-off">{{t "new.album_off"}}</span>{{end}}</span></span><span class="tick">{{icon "check"}}</span></label>{{end}}
-</div><p class="note under">{{t "settings.albums_note"}}</p>{{else}}<p class="empty">{{t "new.no_albums"}}</p>{{end}}
+</div><p class="note under">{{t "settings.albums_note"}}</p>{{else}}<div class="empty"><p class="empty-s">{{t "new.no_albums"}}</p></div>{{end}}
 </div></div>
 </main>
-<footer class="foot"><a class="btn ghost" href="{{.Back}}">{{t "common.cancel"}}</a><button class="btn pri big" type="submit">{{t "common.save"}}</button></footer>
+<footer class="foot"><a class="btn" href="{{.Back}}">{{t "common.cancel"}}</a><button class="btn pri ampio" type="submit">{{t "common.save"}}</button></footer>
 </form></body></html>{{end}}
 
 {{define "choose"}}{{template "top" .Name}}
-<header class="bar"><div class="grp first"><a class="back" href="/" aria-label="{{t "common.back"}}">{{icon "back"}}</a><span class="ttl">{{.Name}}</span><a class="round" href="/numero/{{.ID}}/impostazioni?da=foto" aria-label="{{t "settings.title"}}" title="{{t "settings.title"}}">{{icon "settings"}}</a></div>
-<div class="grp mid"><ol class="steps"><li class="now"><b>1</b>{{t "choose.step1"}}</li><li class="sep"></li><li><a href="/numero/{{.ID}}/scrivania"><b>2</b>{{t "choose.step2"}}</a></li><li class="sep"></li><li><a href="/numero/{{.ID}}/esporta"><b>3</b>{{t "choose.step3"}}</a></li></ol></div>
-<div class="grp end"><span class="tray-n" id="tavolo" data-n="{{.Tray}}">{{tn "choose.tray" .Tray}}</span><a class="btn pri" href="/numero/{{.ID}}/scrivania">{{t "choose.step2"}}{{icon "arrow"}}</a>{{template "person" .Me}}</div></header>
+<header class="bar"><div class="bar-nav"><a class="bar-l bar-back" href="/"><span class="sr">{{t "common.back"}}, </span>{{icon "back"}}<span class="bar-title">{{.Name}}</span></a></div>
+<div class="acts"><a class="btn ib" href="/numero/{{.ID}}/impostazioni?da=foto" aria-label="{{t "settings.title"}}" title="{{t "settings.title"}}">{{icon "settings"}}</a>
+<a class="btn passo" aria-current="step"><b>1</b>{{t "choose.step1"}}</a><a class="btn passo" href="/numero/{{.ID}}/scrivania"><b>2</b>{{t "choose.step2"}}</a><a class="btn passo" href="/numero/{{.ID}}/esporta"><b>3</b>{{t "choose.step3"}}</a>
+<a class="btn pri" href="/numero/{{.ID}}/scrivania">{{t "choose.step2"}}{{icon "arrow"}}</a></div>
+<div class="bar-stato"><span class="tray-n" id="tavolo" data-n="{{.Tray}}">{{tn "choose.tray" .Tray}}</span>{{template "person" .Me}}</div></header>
 <main class="body" data-issue="{{.ID}}">
 <div class="guide"><h1 class="h1">{{t "choose.title"}}</h1><p class="lead">{{t "choose.lead"}}</p></div>
 {{if .Missing}}<h2 class="h3">{{t "choose.missing_title"}}</h2>
-{{range .Missing}}<div class="gone"><span>{{icon "warn"}} {{t "choose.missing" "file" .Name}}{{if .Used}}{{t "choose.missing_used" "pages" (tn "pages_n" .Used)}}{{end}}</span>
-<form method="post" action="/numero/{{$.ID}}/tavolo"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="0"><input type="hidden" name="confirm" value="1"><button class="btn" type="submit">{{t "choose.remove_missing"}}</button></form></div>{{end}}{{end}}
-{{if .NoAlbums}}<p class="empty">{{t "choose.no_albums"}}</p>{{end}}
-{{if .Chips}}<div class="tools">{{range .Chips}}<a class="chip{{if .On}} on{{end}}" href="{{.Href}}"{{if .On}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}<span class="chip ord">{{t "choose.order"}}</span></div>{{end}}
+{{range .Missing}}<div class="messaggio tinta-arancio gone">{{icon "warn"}}<div class="messaggio-t"><p>{{t "choose.missing" "file" .Name}}{{if .Used}}{{t "choose.missing_used" "pages" (tn "pages_n" .Used)}}{{end}}</p></div>
+<form class="messaggio-az" method="post" action="/numero/{{$.ID}}/tavolo"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="0"><input type="hidden" name="confirm" value="1"><button class="btn" type="submit">{{t "choose.remove_missing"}}</button></form></div>{{end}}{{end}}
+{{if .NoAlbums}}<div class="empty"><p class="empty-s">{{t "choose.no_albums"}}</p></div>{{end}}
+{{if .Chips}}<div class="tools"><div class="chips">{{range .Chips}}<a href="{{.Href}}"{{if .On}} aria-current="page"{{end}}><span>{{.Label}}</span></a>{{end}}</div><span class="note ord">{{t "choose.order"}}</span></div>{{end}}
 {{range .Sections}}<h2 class="h3">{{.Title}}</h2>
 {{if not .Photos}}<p class="note">{{t "choose.no_photos"}}</p>{{end}}
 <div class="grid">{{range .Photos}}<figure class="tw{{if .On}} on{{end}}">
 <form method="post" action="/numero/{{$.ID}}/tavolo"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><input type="hidden" name="album" value="{{$.Only}}">
-<button class="th" type="submit" aria-pressed="{{if .On}}true{{else}}false{{end}}"><span class="vh">{{.Name}}</span><img src="{{thumb .Path}}" alt="" loading="lazy" width="400" height="267">
+<button class="th" type="submit" data-attesa="{{t "common.busy"}}" aria-pressed="{{if .On}}true{{else}}false{{end}}"><span class="sr">{{.Name}}</span><img src="{{thumb .Path}}" alt="" loading="lazy" width="400" height="267">
 <span class="chk">{{icon "check"}}</span>{{if .Used}}<span class="cnt">{{tn "choose.used" .Used}}</span>{{end}}</button></form>
 <button class="lens" type="button" data-big hidden aria-label="{{t "big.open"}} · {{.Name}}" title="{{t "big.open"}}">{{icon "zoom"}}</button>
-<figcaption class="cap">{{if .Author}}<b title="{{.Author}}">{{.Author}}</b>{{else}}<button type="button" data-author="{{.Path}}">{{t "choose.no_author"}}<span class="vh"> · {{.Name}}</span></button>{{end}}<span class="when">{{.Date}}</span></figcaption></figure>{{end}}</div>{{end}}
+<figcaption class="cap">{{if .Author}}<b title="{{.Author}}">{{.Author}}</b>{{else}}<button type="button" data-author="{{.Path}}">{{t "choose.no_author"}}<span class="sr"> · {{.Name}}</span></button>{{end}}<span class="when">{{.Date}}</span></figcaption></figure>{{end}}</div>{{end}}
 </main>
 <dialog id="grande" aria-label="{{t "big.label"}}">
-<div class="big-top"><span id="grande-n" aria-live="polite"></span><button type="button" class="round" data-close aria-label="{{t "big.close"}}" title="{{t "big.close"}}">{{icon "close"}}</button></div>
-<button type="button" class="round prev" data-step="-1" aria-label="{{t "big.prev"}}" title="{{t "big.prev"}}">{{icon "back"}}</button>
+<div class="big-top"><span id="grande-n" aria-live="polite"></span><button type="button" class="btn ib" data-close aria-label="{{t "big.close"}}" title="{{t "big.close"}}">{{icon "close"}}</button></div>
+<button type="button" class="btn ib prev" data-step="-1" aria-label="{{t "big.prev"}}" title="{{t "big.prev"}}">{{icon "back"}}</button>
 <img id="grande-img" alt="">
-<button type="button" class="round next" data-step="1" aria-label="{{t "big.next"}}" title="{{t "big.next"}}">{{icon "next"}}</button>
+<button type="button" class="btn ib next" data-step="1" aria-label="{{t "big.next"}}" title="{{t "big.next"}}">{{icon "next"}}</button>
 <div class="big-foot"><span id="grande-cap"></span><button type="button" class="btn" id="grande-scegli" autofocus></button></div></dialog>
-<dialog id="autore" aria-labelledby="autore-t"><form method="post" action="/numero/{{.ID}}/autore"><h2 id="autore-t">{{t "author.title"}}</h2>
-<p class="note">{{t "author.note"}}</p>
+<dialog class="foglio" id="autore" aria-labelledby="autore-t"><form method="post" action="/numero/{{.ID}}/autore"><h2 class="sh-t" id="autore-t">{{t "author.title"}}</h2>
+<div class="sh-body"><p class="note">{{t "author.note"}}</p>
 <input type="hidden" name="file" value=""><input type="hidden" name="album" value="{{.Only}}">
-<input type="text" name="name" list="persone" maxlength="80" required autocomplete="off" aria-label="{{t "author.label"}}"><datalist id="persone">{{range .People}}<option value="{{.}}">{{end}}</datalist>
-<div class="acts"><button class="btn ghost" type="button" data-close>{{t "common.cancel"}}</button><button class="btn pri" type="submit">{{t "common.save"}}</button></div></form></dialog>
-<dialog id="togli" aria-labelledby="togli-h"><form method="dialog"><h2 id="togli-h">{{t "remove.title"}}</h2><p id="togli-t"></p>
-<div class="acts"><button class="btn ghost" value="no">{{t "common.cancel"}}</button><button class="btn pri" value="si">{{t "remove.confirm"}}</button></div></form></dialog>
+<div class="fld"><label class="fld-l" for="autore-nome">{{t "author.label"}}</label><input class="inp" id="autore-nome" type="text" name="name" list="persone" maxlength="80" required data-vuoto="{{t "author.err_name"}}" autocomplete="off"></div><datalist id="persone">{{range .People}}<option value="{{.}}">{{end}}</datalist></div>
+<div class="sh-foot"><button class="btn" type="button" data-chiudi>{{t "common.cancel"}}</button><button class="btn pri" type="submit">{{t "common.save"}}</button></div></form></dialog>
+<dialog class="foglio" id="togli" role="alertdialog" aria-labelledby="togli-h" aria-describedby="togli-t"><form method="dialog"><h2 class="sh-t" id="togli-h">{{t "remove.title"}}</h2><div class="sh-body"><p id="togli-t"></p></div>
+<div class="sh-foot"><button class="btn" value="no" autofocus>{{t "common.cancel"}}</button><button class="btn pri" value="si">{{t "remove.confirm"}}</button></div></form></dialog>
 </body></html>{{end}}
 
 {{define "ask"}}{{template "top" (t "remove.page_title")}}
-<main class="center"><div class="empty"><h1 class="h2">{{t "remove.title"}}</h1>
-<p>{{tn "remove.text" .Used}}</p>
-<form method="post" action="/numero/{{.ID}}/tavolo" class="acts"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="0"><input type="hidden" name="confirm" value="1"><input type="hidden" name="album" value="{{.Album}}">
-<a class="btn ghost" href="{{.Back}}">{{t "common.cancel"}}</a><button class="btn pri" type="submit">{{t "remove.confirm"}}</button></form></div></main></body></html>{{end}}
+<main class="center"><div class="empty"><h1 class="empty-t">{{t "remove.title"}}</h1>
+<p class="empty-s">{{tn "remove.text" .Used}}</p>
+<form method="post" action="/numero/{{.ID}}/tavolo" class="row-acts"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="0"><input type="hidden" name="confirm" value="1"><input type="hidden" name="album" value="{{.Album}}">
+<a class="btn" href="{{.Back}}">{{t "common.cancel"}}</a><button class="btn pri" type="submit">{{t "remove.confirm"}}</button></form></div></main></body></html>{{end}}
 
 {{define "fail"}}{{template "top" .}}
-<main class="center"><div class="empty"><h1 class="h2">{{.}}</h1><div class="acts"><a class="btn pri" href="/">{{t "common.home"}}</a></div></div></main></body></html>{{end}}
+<main class="center"><div class="empty"><h1 class="empty-t">{{.}}</h1><a class="btn pri" href="/">{{t "common.home"}}</a></div></main></body></html>{{end}}
 
 {{define "frame"}}<!doctype html>
-<html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoZine</title>
-<link rel="stylesheet" href="/web/tokens.css"><link rel="stylesheet" href="/web/app.css"><script src="/web/cornice.js" defer></script></head><body>
-<main class="center"><div class="empty"><div class="acts"><button class="btn pri" id="entra" type="button" data-torna="{{.}}">{{t "frame.enter"}}</button></div></div></main></body></html>{{end}}
+<html lang="{{lang}}" class="compatta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoZine</title>
+<link rel="stylesheet" href="/web/pindot/tema.css"><link rel="stylesheet" href="/web/pindot/pindot.css"><link rel="stylesheet" href="/web/tokens.css"><link rel="stylesheet" href="/web/app.css"><script src="/web/cornice.js" defer></script></head><body>
+<main class="center"><div class="empty"><button class="btn pri" id="entra" type="button" data-torna="{{.}}">{{t "frame.enter"}}</button></div></main></body></html>{{end}}
 
 {{define "done"}}<!doctype html>
-<html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoZine</title>
-<link rel="stylesheet" href="/web/tokens.css"><link rel="stylesheet" href="/web/app.css"><script src="/web/finestra.js" defer></script></head><body>
+<html lang="{{lang}}" class="compatta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoZine</title>
+<link rel="stylesheet" href="/web/pindot/tema.css"><link rel="stylesheet" href="/web/pindot/pindot.css"><link rel="stylesheet" href="/web/tokens.css"><link rel="stylesheet" href="/web/app.css"><script src="/web/finestra.js" defer></script></head><body>
 <main class="center"><div class="empty"><p>{{t "frame.done"}}</p></div></main></body></html>{{end}}
 
 {{define "out"}}{{template "top" (t "out.page_title")}}
-<main class="center"><div class="empty"><h1 class="h2">{{t "out.title"}}</h1><p class="note">{{t "out.note"}}</p><div class="acts"><a class="btn pri" href="/accesso">{{t "out.again"}}</a></div></div></main></body></html>{{end}}
+<main class="center"><div class="empty"><h1 class="empty-t">{{t "out.title"}}</h1><p class="empty-s">{{t "out.note"}}</p><a class="btn pri" href="/accesso">{{t "out.again"}}</a></div></main></body></html>{{end}}

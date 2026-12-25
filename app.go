@@ -30,16 +30,19 @@ type server struct {
 	cornice         string // origin of the club's Home that may frame the app, "" = nobody (FOTOZINE_CORNICE)
 }
 
+// icons names the drawing of the library (web/pindot/icone.svg) for each icon of the pages.
 var icons = map[string]string{
-	"back": `<path d="M15 18l-6-6 6-6"/>`, "plus": `<path d="M12 5v14M5 12h14"/>`,
-	"lock":  `<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>`,
-	"check": `<path d="M5 12.5l4.5 4.5L19 7.5"/>`, "arrow": `<path d="M5 12h14M13 6l6 6-6 6"/>`,
-	"group":    `<circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14a5 5 0 0 1 5 5"/>`,
-	"warn":     `<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>`,
-	"trash":    `<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>`,
-	"settings": `<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>`,
-	"img":      `<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/>`,
-	"zoom":     `<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/>`, "next": `<path d="M9 18l6-6-6-6"/>`, "close": `<path d="M6 6l12 12M18 6L6 18"/>`,
+	"back": "chevron-left", "plus": "plus", "lock": "lock", "arrow": "arrow-right", "group": "users",
+	"warn": "triangle-alert", "trash": "trash", "img": "image", "zoom": "search", "next": "chevron-right",
+	"close": "x", "undo": "undo-2", "check": "check",
+}
+
+// svgIcon draws an icon; «settings» is not in the library.
+func svgIcon(name string) template.HTML {
+	if name == "settings" {
+		return `<svg class="ic ic-media" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>`
+	}
+	return template.HTML(`<svg class="ic ic-media" aria-hidden="true"><use href="/web/pindot/icone.svg#` + icons[name] + `"/></svg>`)
 }
 
 // pageCounts: multiples of 4, because every A4 sheet carries four pages (SPEC 3).
@@ -52,9 +55,7 @@ func newServer(db *sql.DB, al *albums, o *oidc, secure bool) (*server, error) {
 	s := &server{db: db, albums: al, oidc: o, secure: secure, tmpl: map[string]*template.Template{}, live: newHub()}
 	for _, lang := range supportedLangs { // one set of pages per language: its words are in its functions
 		funcs := langFuncs(lang)
-		funcs["icon"] = func(name string) template.HTML {
-			return template.HTML(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` + icons[name] + `</svg>`)
-		}
+		funcs["icon"] = svgIcon
 		funcs["thumb"] = thumbURL
 		t, err := template.New("").Funcs(funcs).ParseFS(webFiles, "web/app.html")
 		if err != nil {

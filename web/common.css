@@ -1,24 +1,16 @@
 /* What every screen shares: the menu under the initials and the soft passage between screens. */
-:where(.av) { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; flex: none;
-  font: 500 var(--corpo-segno)/1 var(--carattere-famiglia); color: var(--colore-carta); background: var(--colore-inchiostro); }
 button.av { position: relative; border: 0; padding: 0; cursor: pointer; }
-button.av::after { content: ''; position: absolute; inset: -7px; } /* 44 px to press, the circle stays 30 */
-.io-menu { position: fixed; inset: auto; top: 68px; right: 20px; margin: 0; width: 224px; max-width: calc(100vw - 16px); padding: var(--spazio-piccolo); border: 0; border-radius: var(--pannello-angolo);
-  background: var(--colore-superficie); color: var(--colore-inchiostro); box-shadow: var(--ombra-galleggiante); font: 400 var(--corpo-testo)/1.4 var(--carattere-famiglia); transform-origin: top right; }
-.io-menu p { margin: 0; padding: 6px 10px 10px; font-weight: 500; overflow-wrap: anywhere; }
-.io-menu form { margin: 0; }
-.io-menu button { border: 0; font: 500 var(--corpo-testo)/1 var(--carattere-famiglia); color: var(--colore-inchiostro); background: transparent; cursor: pointer; touch-action: manipulation; }
-.menu-lang { display: flex; gap: var(--spazio-minimo); padding: 3px; margin-bottom: var(--spazio-minimo); border-radius: 21px; background: var(--colore-velo); }
-.menu-lang button { flex: 1; height: 36px; border-radius: var(--pulsante-angolo); }
-.menu-lang button[aria-current] { background: var(--colore-carta); box-shadow: inset 0 0 0 1.5px var(--colore-inchiostro); }
-.menu-out { width: 100%; height: 40px; padding: 0 10px; border-radius: var(--campo-angolo); text-align: left; }
-.io-menu button:focus-visible, button.av:focus-visible { outline: 2px solid var(--colore-inchiostro); outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) { .menu-out:hover, .menu-lang button:not([aria-current]):hover { background: var(--colore-tasto); } }
-@media (pointer: coarse) { .menu-lang button, .menu-out { height: 44px; } .menu-lang { border-radius: 25px; } .menu-lang button { border-radius: 22px; } }
-/* It comes from the initials; it goes at once. */
+button.av::after { content: ''; position: absolute; inset: -7px; } /* 44 px to press */
+/* the menu under the initials: the pieces are the library's, the name is ours. The initials are smaller than the bar around
+   them, so the menu steps down to clear it */
+#io:not(:modal) { margin-top: var(--spazio-2); }
+/* Safari draws the focus ring of a radio as a square: it goes round the whole option instead.
+   data-anello is the library's mark for a radio reached with the arrows, where Safari gives no :focus-visible */
+.opt > input:is(:focus-visible, [data-anello]:focus) { outline: 0; }
+label:has(> .sr:focus-visible),
+.opt:has(> input:is(:focus-visible, [data-anello]:focus)) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.menu .who { margin: 0; padding: var(--spazio-piccolo) var(--spazio-largo); font-weight: var(--peso-risalto); }
 @media (prefers-reduced-motion: no-preference) {
-  .io-menu:popover-open { transition: opacity var(--durata-breve) var(--movimento-curva), transform var(--durata-breve) var(--movimento-curva); }
-  @starting-style { .io-menu:popover-open { opacity: 0; transform: scale(.97); } }
   @view-transition { navigation: auto; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--durata-pressione, 160ms); }
 }

@@ -31,13 +31,11 @@ function el(tag, cls, text) {
   return e;
 }
 
-const ICON_ARROW = '<path d="M5 12h14M13 6l6 6-6 6"/>';
-const ICON_CHECK = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
-function icon(paths) {
+function icon(name) { // an icon of the library's sprite
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('class', 'ic ic-media');
   s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = paths; // a constant of this file
+  s.innerHTML = `<use href="/web/pindot/icone.svg#${name}"/>`;
   return s;
 }
 
@@ -74,12 +72,12 @@ function renderSide() {
 
 function renderLoadError() {
   const list = $('fix-list');
-  if (loadError === 'notfound') return list.replaceChildren(el('p', 'li err', t('error.issue_not_found')));
+  if (loadError === 'notfound') return list.replaceChildren(el('p', 'drow err', t('error.issue_not_found')));
   if (loadError !== 'failed') return;
-  const li = el('div', 'li');
-  const retry = el('button', 'btn', t('esporta.retry'));
+  const li = el('div', 'drow');
+  const retry = el('button', 'btn piccolo', t('esporta.retry'));
   retry.addEventListener('click', load);
-  li.append(el('span', 'what err', t('esporta.load_failed')), retry);
+  li.append(el('span', 'drow-t what err', t('esporta.load_failed')), retry);
   list.replaceChildren(li);
 }
 
@@ -94,8 +92,8 @@ function renderList(problems) {
   $('fix-count').hidden = problems.length === 0;
   $('fix-count').textContent = problems.length;
   if (problems.length === 0) {
-    const li = el('div', 'li');
-    li.append(el('i', 'dot ok'), el('span', 'what', t('esporta.fix.none')));
+    const li = el('div', 'drow');
+    li.append(el('i', 'dot ok'), el('span', 'drow-t what', t('esporta.fix.none')));
     list.append(li);
     return;
   }
@@ -104,15 +102,15 @@ function renderList(problems) {
   for (const n of data.authors) names.append(Object.assign(el('option'), { value: n }));
   list.append(names);
   for (const p of problems) {
-    const li = el('div', 'li');
-    const what = el('span', 'what');
+    const li = el('div', 'drow');
+    const what = el('span', 'drow-t what');
     what.append(el('b', null, t('esporta.page', { n: p.page })), ': ' + problemText(p));
     if (p.file && (p.kind === 'photo_limit' || p.kind === 'photo_no' || p.kind === 'damaged')) what.append(el('span', 'file', p.file));
-    const acts = el('span', 'acts');
+    const acts = el('span', 'drow-b');
     if (p.kind === 'no_author') acts.append(authorForm(p));
-    const go = el('a', 'btn ghost', t('esporta.go_to_page'));
+    const go = el('a', 'btn piccolo', t('esporta.go_to_page'));
     go.href = ROUTES.desk(data.issue.id, p.spread, p.object);
-    go.append(icon(ICON_ARROW));
+    go.append(icon('arrow-right'));
     acts.append(go);
     li.append(el('i', 'dot ' + p.level), what, acts);
     list.append(li);
@@ -121,13 +119,13 @@ function renderList(problems) {
 
 function authorForm(p) {
   const form = el('form', 'author');
-  const input = el('input');
+  const input = el('input', 'inp');
   Object.assign(input, { type: 'text', maxLength: 80, placeholder: t('esporta.author.placeholder'), autocomplete: 'off' });
   input.value = typed.get(p.file) || '';
   input.addEventListener('input', () => typed.set(p.file, input.value));
   input.setAttribute('list', 'authors');
   input.setAttribute('aria-label', t('esporta.author.label', { file: p.file }));
-  const save = el('button', 'btn', t('esporta.author.save'));
+  const save = el('button', 'btn piccolo', t('esporta.author.save'));
   save.type = 'submit';
   const err = el('span', 'err');
   err.hidden = true;
@@ -194,14 +192,14 @@ function renderResult() {
     return box.append(card);
   }
   if (!result) return;
-  const card = el('div', 'card res' + (result.ok ? '' : ' fail'));
+  const card = el('div', 'card res' + (result.ok ? '' : ' err'));
   if (result.ok) {
     const what = el('span', 'what');
     what.append(el('b', null, t('esporta.done')), el('span', 'file', result.name));
     const dl = el('a', 'btn', t('esporta.download'));
     dl.href = result.url;
     dl.setAttribute('download', result.name);
-    card.append(icon(ICON_CHECK), what, dl);
+    card.append(icon('check'), what, dl);
   } else {
     card.append(el('span', 'what', result.message || t('error.export_failed')));
   }
@@ -211,8 +209,8 @@ function renderResult() {
 function setGo() {
   const go = $('go');
   go.disabled = !data;
-  go.setAttribute('aria-disabled', busy); // not disabled while busy: it keeps the keyboard focus
-  go.classList.toggle('busy', busy);
+  go.dataset.attesa = t('common.busy'); // the library's own word is Italian
+  go.setAttribute('aria-busy', busy); // not disabled while busy: it keeps the keyboard focus
   $('go-text').textContent = t(busy ? 'esporta.progress' : 'esporta.action');
 }
 

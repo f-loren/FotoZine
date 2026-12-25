@@ -1,4 +1,5 @@
-// The desk: where the spreads of an issue are laid out, alone or together. The DOM is the one of test/desk-states.html.
+// The desk: where the spreads of an issue are laid out, alone or together. The DOM is the one of test/desk-states.html,
+// with the controls of the library in web/pindot (never edited here).
 // All state lives in S; every change, ours or somebody else's (live.js), goes through apply().
 // Words are in i18n/<lang>.json (through i18n.js), arithmetic in deskmath.js, how an object looks in page.js (the PDF uses the same).
 'use strict';
@@ -12,21 +13,21 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const r2 = (v) => Math.round(v * 100) / 100;
-const IC = { back: '<path d="M15 18l-6-6 6-6"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
-  redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>', dup: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H7a2 2 0 0 0-2 2v8"/>',
+// Icons come from the library's sprite; the ones it does not have are drawn here.
+const LIB_IC = { back: 'chevron-left', check: 'check', undo: 'undo-2', redo: 'redo-2', arrow: 'arrow-right', warn: 'triangle-alert', info: 'info', plus: 'plus', photos: 'images' };
+const IC = { dup: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H7a2 2 0 0 0-2 2v8"/>',
   raise: '<path d="M12 3l8 4.5-8 4.5-8-4.5z" fill="currentColor"/><path d="M4 12l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5"/>', lower: '<path d="M4 7.5L12 3l8 4.5M4 12l8 4.5 8-4.5"/><path d="M12 12l8 4.5-8 4.5-8-4.5z" fill="currentColor"/>',
-  text: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-  warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', noimg: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 4l18 16"/>',
-  minus: '<path d="M6 12h12"/>', plus: '<path d="M6 12h12M12 6v12"/>', guides: '<path d="M8 3v18M16 3v18M3 8h18M3 16h18" stroke-dasharray="2.5 2.5"/>', photos: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 16l5-5 5 5 3-3 5 5"/>',
+  text: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  noimg: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 4l18 16"/>', minus: '<path d="M6 12h12"/>', guides: '<path d="M8 3v18M16 3v18M3 8h18M3 16h18" stroke-dasharray="2.5 2.5"/>',
   shutL: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M16 10l-2 2 2 2"/>', shutR: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16M8 10l2 2-2 2"/>' };
-const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const ic = (n, size = 'ic-media') => `<svg class="ic ${size}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] ?? `<use href="/web/pindot/icone.svg#${LIB_IC[n]}"/>`}</svg>`;
 
 const ID = +(location.pathname.match(/\/numero\/(\d+)/) || [])[1];
 const KEY = 'fotozine.desk.' + ID;
 const URL_G = `/api/numero/${ID}/gesto`;
 const app = $('#app');
 const S = { name: '', pages: 16, me: '', objs: new Map(), fin: [], tray: [], pos: 0, sel: [], guides: true, edit: null, pan: null,
-  undo: [], redo: [], clip: [], swap: null, moved: false, toast: null, epoch: 0, pending: 0, q: Promise.resolve(), k: 1, inspKey: '', offline: false, loaded: false, hiding: false,
+  undo: [], redo: [], clip: [], swap: null, moved: false, epoch: 0, pending: 0, q: Promise.resolve(), k: 1, inspKey: '', offline: false, loaded: false, hiding: false,
   z: 0, fit: 1, shut: {}, // the view: z = 0 the whole spread (then the scale is fit), otherwise the scale, 1 = as large as on paper; shut = the panels put away
   rev: 0, client: '', you: '', peers: [], ghost: new Map(), holding: 0, lost: 0, queued: 0, // live.js
   ahead: new Set() }; // {ids, keys} changed here and not saved yet: what arrives must not take them back
@@ -239,7 +240,7 @@ function setPanels(shut) {
   }
   relayout();
 }
-const shutBtn = (id) => `<button class="round" type="button" data-act="panel" data-panel="${id}" aria-label="${esc(t(`panel.${id}Shut`))}" title="${esc(t(`panel.${id}Shut`))}">${ic(id === 'lib' ? 'shutL' : 'shutR')}</button>`;
+const shutBtn = (id) => `<button class="btn ib piccolo" type="button" data-act="panel" data-panel="${id}" aria-label="${esc(t(`panel.${id}Shut`))}" title="${esc(t(`panel.${id}Shut`))}">${ic(id === 'lib' ? 'shutL' : 'shutR')}</button>`;
 
 // ---- overlay: pixels, never scaled ----
 const GUIDES = () => `<i class="gd gd-bleed"></i><i class="gd gd-safe l"></i><i class="gd gd-safe r"></i><i class="gd gd-fold"></i><span class="gd gd-l b">${esc(t('guide.bleed'))}</span><span class="gd gd-l f">${esc(t('guide.fold'))}</span><span class="gd gd-l s">${esc(t('guide.safe'))}</span>`;
@@ -274,16 +275,17 @@ function drawOv(hits = [], marq = null) {
 function drawBar() {
   const l = D.label(S.pos, S.pages);
   const here = others(), more = here.length - 3;
-  const html = `<div class="grp"><a class="back" href="/" aria-label="${esc(t('bar.back'))}">${ic('back')}</a><span class="ttl" title="${esc(S.name)}">${esc(S.name)}</span><span class="sub" id="spread-name">${esc(l.cover ? t('spread.cover') : t('spread.pages', l.a, l.b))}</span><a class="round" href="/numero/${ID}/impostazioni?da=scrivania" aria-label="${esc(t('settings.title'))}" title="${esc(t('settings.title'))}">${ic('settings')}</a></div>
-<nav class="grp mid" aria-label="${esc(t('bar.steps'))}"><ol class="steps"><li class="done"><a href="/numero/${ID}/foto"><b>${ic('check')}</b>${esc(t('bar.photos'))}</a></li><li class="sep"></li><li class="now"><a href="/numero/${ID}/scrivania" aria-current="step"><b>2</b>${esc(t('bar.layout'))}</a></li><li class="sep"></li><li><a href="/numero/${ID}/esporta"><b>3</b>${esc(t('bar.export'))}</a></li></ol></nav>
-<div class="grp end"><span class="people" id="people"><button type="button" class="av p0" popovertarget="io" data-name="${esc(S.me)}" title="${esc(S.me)}" aria-label="${esc(t('menu.open').replace('{name}', () => S.me))}">${esc(D.initials(S.me))}</button>${here.slice(0, 3).map((p) => avatar(p)).join('')}${more > 0 ? `<span class="av more">+${more}</span>` : ''}</span><a class="btn" href="/numero/${ID}/esporta">${esc(t('bar.export'))}${ic('arrow')}</a></div>`;
+  const step = (href, n, label, now) => `<a class="btn passo" href="/numero/${ID}/${href}"${now ? ' aria-current="step"' : ''}><b>${n}</b>${esc(label)}</a>`;
+  const html = `<div class="bar-nav"><a class="bar-l bar-back" href="/"><span class="sr">${esc(t('bar.back'))}, </span>${ic('back')}<span class="bar-title" title="${esc(S.name)}">${esc(S.name)}</span></a><div class="bar-l sub" id="spread-name">${esc(l.cover ? t('spread.cover') : t('spread.pages', l.a, l.b))}</div></div>
+<nav class="acts" aria-label="${esc(t('bar.steps'))}"><a class="btn ib" href="/numero/${ID}/impostazioni?da=scrivania" aria-label="${esc(t('settings.title'))}" title="${esc(t('settings.title'))}">${ic('settings')}</a>${step('foto', `${ic('check', 'ic-piccola')}<span class="sr">${esc(t('common.step_done'))}</span>`, t('bar.photos'))}${step('scrivania', 2, t('bar.layout'), true)}${step('esporta', 3, t('bar.export'))}<a class="btn go" href="/numero/${ID}/esporta">${esc(t('bar.export'))}${ic('arrow')}</a></nav>
+<div class="bar-stato"><span class="people" id="people"><button type="button" class="av p0" popovertarget="io" data-name="${esc(S.me)}" title="${esc(S.me)}" aria-label="${esc(t('menu.open').replace('{name}', () => S.me))}" aria-haspopup="menu">${esc(D.initials(S.me))}</button>${here.slice(0, 3).map((p) => avatar(p)).join('')}${more > 0 ? `<span class="av more">+${more}</span>` : ''}</span></div>`;
   document.title = `${S.name} · ${t('bar.layout')} · FotoZine`;
   if (html !== barHtml) $('#bar').innerHTML = barHtml = html; // the others' changes must not take the focus off the bar
 }
 let barHtml = '';
 function initTools() {
   const named = (s, key) => `aria-label="${esc(s)}" title="${esc(s)}${key ? ` (${key})` : ''}"`, mod = MOD === '⌘' ? '⌘' : 'Ctrl+';
-  $('#tools').innerHTML = `<button class="btn sq" type="button" data-act="undo" ${named(t('tools.undo'), UNDO)}>${ic('undo')}</button><button class="btn sq" type="button" data-act="redo" ${named(t('tools.redo'), MOD === '⌘' ? '⇧⌘Z' : 'Ctrl+Y')}>${ic('redo')}</button><button class="btn sq" type="button" role="switch" aria-checked="true" data-act="guides" ${named(t('tools.guides'))}>${ic('guides')}</button>
+  $('#tools').innerHTML = `<button class="btn ib" type="button" data-act="undo" ${named(t('tools.undo'), UNDO)}>${ic('undo')}</button><button class="btn ib" type="button" data-act="redo" ${named(t('tools.redo'), MOD === '⌘' ? '⇧⌘Z' : 'Ctrl+Y')}>${ic('redo')}</button><button class="btn ib" type="button" role="switch" aria-checked="true" data-act="guides" ${named(t('tools.guides'))}>${ic('guides')}</button>
 <div class="zoom" role="group" aria-label="${esc(t('zoom.label'))}"><button type="button" data-act="zoom" data-z="out" ${named(t('zoom.out'), mod + '−')}>${ic('minus')}</button><button type="button" id="zoom-now" data-act="zoom" data-z="full" title="${esc(t('zoom.full'))}"></button><button type="button" data-act="zoom" data-z="in" ${named(t('zoom.in'), mod + '+')}>${ic('plus')}</button><button type="button" data-act="zoom" data-z="fit" title="${esc(t('zoom.fitHelp'))} (${mod}0)">${esc(t('zoom.fit'))}</button></div>
 <button class="btn" type="button" data-act="finish" aria-pressed="false" title="${esc(t('tools.finish'))}">${ic('check')}<span class="tx">${esc(t('tools.finish'))}</span></button>`;
   $('#strip').setAttribute('aria-label', t('strip.title'));
@@ -326,23 +328,23 @@ function drawTray() {
 const DIRS = { left: [-1, 0, 180], up: [0, -1, -90], down: [0, 1, 90], right: [1, 0, 0] };
 const panTo = (o, dir) => D.panPhoto(o, 2 * DIRS[dir][0], 2 * DIRS[dir][1]);
 const canPan = (o, dir) => { const p = panTo(o, dir), now = D.panPhoto(o, 0, 0); return Math.abs(p.fx - now.fx) + Math.abs(p.fy - now.fy) > 1e-4; }; // now: what is seen, whatever fx says
-const field = (f, label) => `<div class="fld"><label class="lbl" for="f-${f}">${esc(label)}</label><span class="unit"><input class="inp" id="f-${f}" data-field="${f}" inputmode="decimal" autocomplete="off"><em>${esc(t('insp.mm'))}</em></span></div>`;
+const field = (f, label) => `<div class="fld"><label class="fld-l" for="f-${f}">${esc(label)}</label><span class="fld-u"><input class="inp" id="f-${f}" data-field="${f}" inputmode="decimal" autocomplete="off"><label for="f-${f}">${esc(t('insp.mm'))}</label></span></div>`;
 // Duplica, Porta sopra and Porta sotto sit beside the title (no height added); the colophon can only change place in the pile.
-const iconBtn = (act, key, icon = act) => `<button class="round" type="button" data-act="${act}" aria-label="${esc(t(key))}" title="${esc(t(key))}${act === 'dup' ? ` (${KEYS('D')})` : ''}">${ic(icon)}</button>`;
+const iconBtn = (act, key, icon = act) => `<button class="btn ib piccolo" type="button" data-act="${act}" aria-label="${esc(t(key))}" title="${esc(t(key))}${act === 'dup' ? ` (${KEYS('D')})` : ''}">${ic(icon)}</button>`;
 const pile = (copy = true) => `<span class="pile">${copy ? iconBtn('dup', 'insp.dup') : ''}${iconBtn('front', 'insp.front', 'raise')}${iconBtn('back', 'insp.back', 'lower')}</span>`;
 const swapBtn = () => `<button class="btn" type="button" data-act="swap" aria-pressed="false">${esc(t('insp.swap'))}</button>`;
-const removeBtn = (ghost) => `<button class="btn${ghost ? ' ghost' : ''}" type="button" data-act="remove">${esc(t('insp.remove'))}</button>`;
+const removeBtn = () => `<button class="btn" type="button" data-act="remove">${esc(t('insp.remove'))}</button>`;
 const head = (attrs, title = '', tools = '') => `<div class="head"><h2 class="h3"${attrs}>${esc(title)}</h2>${tools}${shutBtn('insp')}</div>`;
 function inspHtml(mode, o) {
-  if (mode === 'many') return `${head(' id="i-h"', '', pile())}<p class="note">${esc(t('insp.manyHelp'))}</p><div class="acts col">${removeBtn()}</div>`;
+  if (mode === 'many') return `${head(' id="i-h"', '', pile())}<p class="note">${esc(t('insp.manyHelp'))}</p><div class="col">${removeBtn()}</div>`;
   if (mode === 'photo' || mode === 'missing') return `${head('', t('insp.photo'), mode === 'missing' ? '' : pile())}<div class="sema" id="semaforo"></div>${mode === 'missing' ? '' :
-    `<div class="dims">${field('x', t('insp.x'))}${field('y', t('insp.y'))}${field('w', t('insp.w'))}${field('h', t('insp.h'))}</div><div class="fld"><span class="lbl" id="pan-l">${esc(t('insp.pan'))}</span><div class="pair pan-b" role="group" aria-labelledby="pan-l">${Object.keys(DIRS).map((d) => `<button class="btn" type="button" data-act="pan" data-dir="${d}" aria-label="${esc(t('insp.pan.' + d))}" title="${esc(t('insp.pan.' + d))}" style="--giro:${DIRS[d][2]}deg">${ic('arrow')}</button>`).join('')}</div></div><div class="acts col">${swapBtn()}<button class="btn" type="button" data-act="bleed">${esc(t('insp.bleed'))}</button><button class="btn" type="button" data-act="whole">${esc(t('insp.whole'))}</button>${removeBtn(true)}</div>`}${mode === 'missing' ? `<div class="acts col">${swapBtn()}${removeBtn(true)}</div>` : ''}<p class="note small"><span class="fname" id="i-file"></span></p>`;
-  if (mode === 'text') return `${head('', t('insp.text'), pile())}<div class="fld"><label class="lbl" for="f-body">${esc(t('insp.body'))}</label><textarea id="f-body" data-field="body" rows="2" maxlength="5000"></textarea></div>
-<div class="fld"><span class="lbl" id="l-font">${esc(t('insp.font'))}</span><div class="pair" role="group" aria-labelledby="l-font"><button class="chip serif" type="button" data-act="font" data-font="serif">${esc(t('insp.fontSerif'))}</button><button class="chip sans" type="button" data-act="font" data-font="sans">${esc(t('insp.fontSans'))}</button></div></div>
-<div class="fld"><div class="row"><label class="lbl" for="f-size" id="l-size">${esc(t('insp.size'))}</label><span class="unit" title="${esc(t('insp.sizeFree', D.MIN_PT, D.MAX_PT))}"><input class="inp" id="f-size" data-field="size" inputmode="decimal" autocomplete="off"><em>${esc(t('insp.ptUnit'))}</em></span></div><div class="pair" role="group" aria-labelledby="l-size">${[9, 11, 30].map((n) => `<button class="chip" type="button" data-act="size" data-size="${n}" title="${esc(t('insp.pt', n))}">${esc(t('insp.size' + n))}</button>`).join('')}</div></div>
-<div class="row"><span class="lbl" id="l-color">${esc(t('insp.color'))}</span><div class="pair" role="group" aria-labelledby="l-color"><button class="chip" type="button" data-act="color" data-color="black">${esc(t('insp.colorBlack'))}</button><button class="chip" type="button" data-act="color" data-color="white">${esc(t('insp.colorWhite'))}</button></div></div>
-<div class="dims three">${field('x', t('insp.x'))}${field('y', t('insp.y'))}${field('w', t('insp.w'))}</div><div class="acts col">${removeBtn(true)}</div>`;
-  if (mode === 'other') return `${head('', t('insp.colophon'), pile(false))}<p class="note">${esc(t('insp.colophonHelp'))}</p><div class="fld"><label class="lbl" for="f-free">${esc(t('insp.free'))}</label><textarea id="f-free" data-field="free" rows="3" maxlength="200"></textarea></div>`;
+    `<div class="dims">${field('x', t('insp.x'))}${field('y', t('insp.y'))}${field('w', t('insp.w'))}${field('h', t('insp.h'))}</div><div class="fld"><span class="fld-l" id="pan-l">${esc(t('insp.pan'))}</span><div class="pair pan-b" role="group" aria-labelledby="pan-l">${Object.keys(DIRS).map((d) => `<button class="btn" type="button" data-act="pan" data-dir="${d}" aria-label="${esc(t('insp.pan.' + d))}" title="${esc(t('insp.pan.' + d))}" style="--giro:${DIRS[d][2]}deg">${ic('arrow')}</button>`).join('')}</div></div><div class="col">${swapBtn()}<button class="btn" type="button" data-act="bleed">${esc(t('insp.bleed'))}</button><button class="btn" type="button" data-act="whole">${esc(t('insp.whole'))}</button>${removeBtn()}</div>`}${mode === 'missing' ? `<div class="col">${swapBtn()}${removeBtn()}</div>` : ''}<p class="note small"><span class="fname" id="i-file"></span></p>`;
+  if (mode === 'text') return `${head('', t('insp.text'), pile())}<div class="fld"><label class="fld-l" for="f-body">${esc(t('insp.body'))}</label><textarea class="inp" id="f-body" data-field="body" rows="2" maxlength="5000"></textarea></div>
+<div class="fld"><span class="fld-l" id="l-font">${esc(t('insp.font'))}</span><div class="pair" role="group" aria-labelledby="l-font"><button class="btn piccolo serif" type="button" data-act="font" data-font="serif">${esc(t('insp.fontSerif'))}</button><button class="btn piccolo sans" type="button" data-act="font" data-font="sans">${esc(t('insp.fontSans'))}</button></div></div>
+<div class="fld"><div class="row"><label class="fld-l" for="f-size" id="l-size">${esc(t('insp.size'))}</label><span class="fld-u" title="${esc(t('insp.sizeFree', D.MIN_PT, D.MAX_PT))}"><input class="inp" id="f-size" data-field="size" inputmode="decimal" autocomplete="off"><label for="f-size">${esc(t('insp.ptUnit'))}</label></span></div><div class="pair" role="group" aria-labelledby="l-size">${[9, 11, 30].map((n) => `<button class="btn piccolo" type="button" data-act="size" data-size="${n}" title="${esc(t('insp.pt', n))}">${esc(t('insp.size' + n))}</button>`).join('')}</div></div>
+<div class="row"><span class="fld-l" id="l-color">${esc(t('insp.color'))}</span><div class="pair" role="group" aria-labelledby="l-color"><button class="btn piccolo" type="button" data-act="color" data-color="black">${esc(t('insp.colorBlack'))}</button><button class="btn piccolo" type="button" data-act="color" data-color="white">${esc(t('insp.colorWhite'))}</button></div></div>
+<div class="dims three">${field('x', t('insp.x'))}${field('y', t('insp.y'))}${field('w', t('insp.w'))}</div><div class="col">${removeBtn()}</div>`;
+  if (mode === 'other') return `${head('', t('insp.colophon'), pile(false))}<p class="note">${esc(t('insp.colophonHelp'))}</p><div class="fld"><label class="fld-l" for="f-free">${esc(t('insp.free'))}</label><textarea class="inp" id="f-free" data-field="free" rows="3" maxlength="200"></textarea></div>`;
   const keys = ['click', 'drag', 'arrows', 'undo', 'dup', 'menu', 'pages', 'del'].map((n) => `<dt>${esc(t('keys.' + n, MOD, UNDO, '', '', KEYS('D')))}</dt><dd>${esc(t('keys.' + n + 'D', MOD, UNDO, KEYS('C'), KEYS('V')))}</dd>`).join('');
   return `${head(' id="i-h"')}<p class="note" id="i-note"></p><div class="sema" id="semaforo" hidden></div><dl class="keys">${keys}</dl>`;
 }
@@ -395,7 +397,7 @@ function drawStrip() {
   for (let i = 0; i < S.pages / 2; i++) {
     const fin = !!S.fin[i], fix = needsFix(i), there = others(i), l = D.label(i, S.pages);
     const name = esc(spreadLabel(i) + (fin ? t('strip.done') : '') + (fix ? t('strip.fix') : '') + there.map((p) => ', ' + p.name).join(''));
-    h += `<button class="mini${i === S.pos ? ' on' : ''}" type="button" data-act="spread" data-spread="${i}" aria-label="${name}" title="${name}"${i === S.pos ? ' aria-current="true"' : ''}><span class="pp"><span class="pg"></span><span class="pg"></span><span class="lay">${lay(i)}</span><i class="fold"></i>${there.length ? `<span class="who">${there.slice(0, 3).map((p) => avatar(p, 'sm ')).join('')}</span>` : ''}${fin || fix ? `<span class="ics">${fin ? `<span class="ic" title="${esc(t('strip.finished'))}">${ic('check')}</span>` : ''}${fix ? `<span class="ic w" title="${esc(t('strip.warn'))}">${ic('warn')}</span>` : ''}</span>` : ''}</span><span class="mini-l">${esc(l.cover ? t('strip.cover') : t('strip.pages', l.a, l.b))}</span></button>`;
+    h += `<button class="mini${i === S.pos ? ' on' : ''}" type="button" data-act="spread" data-spread="${i}" aria-label="${name}" title="${name}"${i === S.pos ? ' aria-current="true"' : ''}><span class="pp"><span class="pg"></span><span class="pg"></span><span class="lay">${lay(i)}</span><i class="fold"></i>${there.length ? `<span class="who">${there.slice(0, 3).map((p) => avatar(p, 'sm ')).join('')}</span>` : ''}${fin || fix ? `<span class="ics">${fin ? `<span class="flag" title="${esc(t('strip.finished'))}">${ic('check', 'ic-piccola')}</span>` : ''}${fix ? `<span class="flag w" title="${esc(t('strip.warn'))}">${ic('warn', 'ic-piccola')}</span>` : ''}</span>` : ''}</span><span class="mini-l">${esc(l.cover ? t('strip.cover') : t('strip.pages', l.a, l.b))}</span></button>`;
   }
   const strip = $('#strip'), left = strip.scrollLeft, had = strip.contains(document.activeElement) && document.activeElement.dataset.spread;
   if (h !== stripHtml) strip.innerHTML = stripHtml = h; // others' changes must not replace a button under the pointer
@@ -406,13 +408,13 @@ function drawStrip() {
 }
 
 // ---- hint and short notices ----
-let toastTimer, hintTimer, hintHtml = '';
-// entry = the gesture the notice talks about: its Annulla undoes that one, and goes away when another gesture starts.
+let hintTimer, hintHtml = '', said = null; // said = the notice on screen that can still undo
+// entry = the gesture the notice talks about: its ↶ undoes that one, and goes away when another gesture starts.
 function toast(msg, entry) {
-  S.toast = { msg, entry };
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { S.toast = null; drawHint(); }, entry ? 6000 : 4000);
-  drawHint();
+  const el = window.avviso(msg, entry && (() => { if (S.offline) return; flushArrows(); undoLast(entry); }));
+  const b = el.querySelector('button');
+  if (b) { b.dataset.act = 'toast-undo'; b.setAttribute('aria-label', t('toast.undo')); } // the library's own name is Italian
+  said = entry ? el : null;
 }
 function hintText() {
   const sel = selObjs(), all = cur();
@@ -428,9 +430,8 @@ function hintText() {
   return all.some(isText) ? t('hint.done') : t('hint.addText');
 }
 function drawHint() {
-  const h = $('#hint'), m = S.toast;
-  h.classList.toggle('toast', !!m);
-  const html = `${ic('info')}<span>${esc(m ? m.msg : hintText())}</span>${m && m.entry ? `<button class="btn" type="button" data-act="toast-undo">${esc(t('toast.undo'))}</button>` : ''}`;
+  const h = $('#hint');
+  const html = `${ic('info')}<span>${esc(hintText())}</span>`;
   if (html === hintHtml) return;
   h.innerHTML = hintHtml = html;
   h.classList.remove('gone'); // read, it leaves the page free
@@ -515,7 +516,7 @@ function save(build, { undo = true, then, url = URL_G, done, claim } = {}) {
   const free = () => S.ahead.delete(claim);
   if (S.offline) { S.lost++; free(); done?.(); return {}; }
   const ep = S.epoch, pages = S.pages, entry = {};
-  if (S.toast?.entry) { S.toast = null; drawHint(); } // another gesture starts: the notice's Annulla is not about the last one any more
+  if (said) { said.remove(); said = null; } // another gesture starts: the notice's ↶ is not about the last one any more
   S.pending++;
   S.queued++;
   app.dataset.busy = 1;
@@ -801,7 +802,7 @@ app.addEventListener('pointerdown', (e) => {
   if (!g.closest(EDIT) && document.activeElement !== document.body) document.activeElement.blur();
   if (g.closest('.tt')) return startTray(e, g.closest('.tt'));
   if (g.closest('.selbox i')) return startResize(e, g.closest('.selbox i').dataset.h);
-  if (g.closest('.dtools,.hint,.live,button,a')) return;
+  if (g.closest('.dtools,.tip,.live,button,a')) return;
   const el = g.closest('#objects .obj');
   if (el) {
     const o = S.objs.get(+el.dataset.id);
@@ -856,7 +857,6 @@ app.addEventListener('paste', (e) => {
 // ---- buttons ----
 const ACT = {
   undo: () => undoLast(),
-  'toast-undo': () => { const e = S.toast?.entry; S.toast = null; undoLast(e); },
   guides: () => { S.guides = !S.guides; drawTools(); drawOv(); },
   finish: () => { const spread = S.pos, value = !S.fin[spread]; S.fin[spread] = value; save(() => ({ ops: [{ op: 'finished', spread, value }] }), { undo: false }); drawTools(); drawStrip(); },
   'add-text': () => {
@@ -907,7 +907,6 @@ function openSpread(pos) {
 app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (S.offline && !['zoom', 'panel'].includes(b?.dataset.act)) return; // looking is always possible
-  if (b?.closest('#menu')) { if (b.getAttribute('aria-disabled') === 'true') return; closeMenu(true); }
   if (b && !b.disabled) { flushArrows(); return ACT[b.dataset.act]?.(b); }
   const tt = e.target.closest('.tt');
   if (!tt || justDragged) return;
@@ -978,7 +977,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Tab') tabbed = true; }, true
 addEventListener('keyup', (e) => { if (e.key === ' ') fitEl.classList.remove('hand'); });
 addEventListener('blur', () => fitEl.classList.remove('hand'));
 addEventListener('keydown', (e) => {
-  if (small() || e.target.closest?.('#io')) return; // the keys of the menu are its own
+  if (small() || e.target.closest?.('#io,#menu')) return; // the keys of a menu are its own
   if ((e.metaKey || e.ctrlKey) && !e.altKey && ZOOM_KEYS[e.key]) { e.preventDefault(); return zoomTo(ZOOM_KEYS[e.key]); }
   if (e.key === ' ' && !e.target.closest(EDIT) && !(tabbed && e.target.closest('button,a,.obj'))) { // on a button reached with Tab the space bar presses it
     e.preventDefault();
@@ -1040,39 +1039,35 @@ addEventListener('keydown', (e) => {
 
 // ---- menu of the right button (two fingers or ctrl+click on a Mac) ----
 // The same commands as the panel, on the object under the pointer; on the empty page only Incolla.
-const menu = Object.assign(document.createElement('div'), { id: 'menu', className: 'menu', hidden: true });
-menu.setAttribute('role', 'menu');
-app.append(menu);
+// The dialog is the library's menu: it places it, moves in it with the keys and closes it.
+const ctx = Object.assign(document.createElement('dialog'), { id: 'menu', className: 'menu', popover: 'auto' });
+app.append(ctx);
+let pointer = null;
+addEventListener('pointerdown', (e) => { pointer = e.pointerId; }, true);
 function menuItems() {
   const sel = selObjs(), o = sel.length === 1 ? sel[0] : null, can = copyable().length;
-  const item = (act, label, on = true, key = '') => `<button type="button" role="menuitem" data-act="${act}" aria-disabled="${!on}">${esc(label)}${key ? `<kbd>${key}</kbd>` : ''}</button>`;
+  const item = (act, label, on = true, key = '') => `<button type="button" class="menu-v" data-act="${act}" aria-disabled="${!on}">${esc(label)}${key ? `<kbd>${key}</kbd>` : ''}</button>`;
+  const group = (...items) => (items.join('') ? `<div class="menu-g">${items.join('')}</div>` : '');
   const paste_ = item('paste', t('menu.paste'), !!S.clip.length, KEYS('V'));
-  if (!sel.length) return paste_;
-  const rule = '<hr>';
-  return item('dup', t('insp.dup'), !!can, KEYS('D')) + item('copy', t('menu.copy'), !!can, KEYS('C')) + paste_ + rule
-    + item('front', t('insp.front'), !!restacked(true)) + item('back', t('insp.back'), !!restacked(false))
-    + (o && isPhoto(o) ? rule + item('swap', t('insp.swap')) + (isMissing(o) ? '' : item('bleed', t('insp.bleed')) + item('whole', t('insp.whole'))) : '')
-    + (sel.some(deletable) ? rule + item('remove', t('insp.remove'), true, t('menu.del')) : '');
+  if (!sel.length) return group(paste_);
+  return group(item('dup', t('insp.dup'), !!can, KEYS('D')), item('copy', t('menu.copy'), !!can, KEYS('C')), paste_)
+    + group(item('front', t('insp.front'), !!restacked(true)), item('back', t('insp.back'), !!restacked(false)))
+    + (o && isPhoto(o) ? group(item('swap', t('insp.swap')), ...(isMissing(o) ? [] : [item('bleed', t('insp.bleed')), item('whole', t('insp.whole'))])) : '')
+    + (sel.some(deletable) ? group(item('remove', t('insp.remove'), true, t('menu.del'))) : '');
 }
-let menuFrom = null; // where the focus goes back
 function openMenu(x, y) {
-  menuFrom = document.activeElement;
-  menu.setAttribute('aria-label', t('menu.label'));
-  menu.innerHTML = menuItems();
-  menu.hidden = false;
-  // 2 px off the pointer: the press that opened it must not end on a command
-  menu.style.left = Math.max(8, Math.min(x + 2, innerWidth - menu.offsetWidth - 8)) + 'px';
-  menu.style.top = Math.max(8, Math.min(y + 2, innerHeight - menu.offsetHeight - 8)) + 'px';
-  ($('[aria-disabled=false]', menu) || $('button', menu)).focus();
+  ctx.setAttribute('aria-label', t('menu.label'));
+  ctx.innerHTML = menuItems();
+  window.menu.apri({ x, y }, ctx);
+  // from the keyboard the library chooses the first row, even a shut one
+  if (document.activeElement.getAttribute('aria-disabled') === 'true') $('[aria-disabled=false]', ctx)?.focus();
+  // on a Mac the press that opens it has not ended yet: its release must not close the menu
+  if (pointer !== null) try { ctx.setPointerCapture(pointer); } catch { /* the pointer is gone already */ }
 }
-function closeMenu(refocus) {
-  if (menu.hidden) return;
-  menu.hidden = true;
-  if (refocus && menuFrom?.isConnected) menuFrom.focus({ preventScroll: true });
-}
+function closeMenu() { if (ctx.matches(':popover-open')) window.menu.chiudi(); }
 $('#desk').addEventListener('contextmenu', (e) => {
   // while a text is written, and on the bars, the browser's own menu stays
-  if (S.offline || small() || app.classList.contains('is-dragging') || e.target.closest('[contenteditable]:not([contenteditable=false]),.dtools,.hint,.live,.reopen')) return;
+  if (S.offline || small() || app.classList.contains('is-dragging') || e.target.closest('[contenteditable]:not([contenteditable=false]),.dtools,.tip,.live,.reopen')) return;
   e.preventDefault();
   stopWriting();
   const hit = e.target.closest('#objects .obj,.selbox'), id = hit && +hit.dataset.id;
@@ -1086,17 +1081,6 @@ $('#desk').addEventListener('contextmenu', (e) => {
   const r = el?.getBoundingClientRect(); // from the keyboard the event has no pointer
   openMenu(e.clientX || r?.left || 0, e.clientY || r?.top || 0);
 });
-menu.addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey) return;
-  e.stopPropagation(); // the arrows move in the menu, not the objects
-  if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); return closeMenu(true); }
-  const all = $$('button', menu), at = all.indexOf(document.activeElement);
-  const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[e.key];
-  if (to === undefined) return;
-  e.preventDefault();
-  all[(to + all.length) % all.length].focus();
-});
-addEventListener('pointerdown', (e) => { if (!menu.contains(e.target)) closeMenu(); }, true);
 addEventListener('wheel', () => closeMenu(), { capture: true, passive: true });
 addEventListener('resize', () => closeMenu());
 addEventListener('blur', () => closeMenu());

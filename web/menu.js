@@ -11,26 +11,24 @@
     if (r?.status === 401) location.replace('/uscito');
     else location.reload();
   });
-  const menu = document.createElement('div');
+  // The library's menu (dialog.menu): it places itself beside the button and closes by itself.
+  const menu = document.createElement('dialog');
   menu.id = 'io';
-  menu.className = 'io-menu';
+  menu.className = 'menu';
   menu.popover = 'auto';
   menu.innerHTML = `<p class="who"></p>
-<form method="post" action="/lingua"><div class="menu-lang" role="group"><button name="lang" value="it" lang="it">Italiano</button><button name="lang" value="en" lang="en">English</button></div></form>
-<form method="post" action="/esci"><button class="menu-out"></button></form>`;
+<form method="post" action="/lingua"><div class="menu-g" role="group"><button class="menu-v" name="lang" value="it" lang="it">Italiano</button><button class="menu-v" name="lang" value="en" lang="en">English</button></div></form>
+<form method="post" action="/esci"><button class="menu-v menu-out"></button></form>`;
   menu.querySelector(`[value="${fz.lang}"]`)?.setAttribute('aria-current', 'true');
   fz.ready.then(() => {
-    menu.querySelector('.menu-lang').setAttribute('aria-label', fz.t('lang.menu'));
+    menu.querySelector('.menu-g').setAttribute('aria-label', fz.t('lang.menu'));
     menu.querySelector('.menu-out').textContent = fz.t('common.logout');
   });
   document.body.append(menu);
-  // Under the button that opens it: placed on the way down, before the browser shows it.
   addEventListener('click', (e) => {
     const b = e.target.closest?.('[popovertarget=io]');
     if (!b) return;
-    const r = b.getBoundingClientRect();
-    menu.style.top = `${r.bottom + 10}px`;
-    menu.style.right = `${Math.max(8, document.documentElement.clientWidth - r.right - 6)}px`;
     menu.querySelector('.who').textContent = b.dataset.name;
+    menu.setAttribute('aria-label', b.getAttribute('aria-label')); // «Menu di …», not the name of the languages inside
   }, true);
 })();

@@ -976,7 +976,7 @@ func (d *deskAPI) page(w http.ResponseWriter, r *http.Request, _ string) {
 		fail(w, err)
 		return
 	}
-	page = bytes.Replace(page, []byte(`<html lang="it">`), []byte(`<html lang="`+pickLang(r)+`">`), 1)
+	page = bytes.Replace(page, []byte(`<html lang="it"`), []byte(`<html lang="`+pickLang(r)+`"`), 1)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Write(page)

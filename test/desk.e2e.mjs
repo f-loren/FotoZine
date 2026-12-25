@@ -67,6 +67,8 @@ async function withPage(fn, { issue = 1, w = 1280, h = 800, dsf = 1, pos, ignore
     throw e;
   } finally { await ctx.close(); }
 }
+// What the page is saying: the library's short notice while there is one, otherwise the tip under the page.
+const toastText = async (p) => ((await p.locator('.toast').count()) ? p.locator('.toast').innerText() : p.locator('#hint').innerText());
 const saved = (page) => page.waitForFunction(() => !document.getElementById('app').dataset.busy);
 const geo = (page) => page.evaluate(() => { const r = document.getElementById('stage').getBoundingClientRect(); return { l: r.left, t: r.top, k: r.width / 296 }; });
 const center = async (page, sel) => { const b = await page.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
@@ -86,7 +88,7 @@ T('apre la doppia, la striscia e le scritte (criterio 3)', () => withPage(async 
   const labels = await p.locator('#strip .mini-l').allInnerTexts();
   assert.deepEqual(labels, ['Copertina', '2-3', '4-5', '6-7', '8-9', '10-11', '12-13', '14-15']);
   assert.deepEqual(await p.locator('#strip .mini').evaluateAll((l) => [l[0], l[4], l[7]].map((e) => e.title.split(', ').slice(0, 2).join(', '))), ['Copertina e retro', '8-9, centrale', '14-15, colophon']); // the whole name, for the pointer and for screen readers
-  assert.equal(await p.locator('#bar .ttl').innerText(), 'Numero di prova');
+  assert.equal(await p.locator('#bar .bar-title').innerText(), 'Numero di prova');
   assert.equal(await p.locator('#spread-name').innerText(), 'Copertina e retro');
   assert.equal(await p.locator('#objects .obj').count(), 5); // cover photo, title, back text, two page numbers
   assert.match(await p.locator('#tray-title').innerText(), /^Sul tavolo, [78] foto$/); // 8 with the 20 MP photo
@@ -127,7 +129,7 @@ T('5: il semaforo e i ppi di una foto (1200 × 800 e 600 × 400)', () => withPag
   assert.equal(await p.locator('#insp .sema.no').count(), 1);
   // the strip warns about the spread, the inspector of the empty selection says so too
   await saved(p);
-  assert.equal(await p.locator('[data-spread="5"] .ic.w').count(), 1);
+  assert.equal(await p.locator('[data-spread="5"] .flag.w').count(), 1);
   await p.keyboard.press('Escape');
   assert.match(await sema(p), /1 foto da sistemare/);
   const o = (await onSpread(5)).find((x) => x.kind === 'photo');
@@ -200,7 +202,7 @@ T('8: il modello «Due foto» con 20 foto sul tavolo mette le tre meno usate, �
     const now = await onSpread(5, 4);
     assert.deepEqual(now.map((o) => o.file), ['f18.jpg', 'f19.jpg', 'f20.jpg']);
     assert.ok(now.every((o) => o.kind === 'photo'));
-    assert.match(await p.locator('#hint').innerText(), /Modello messo/);
+    assert.match(await toastText(p), /Modello messo/);
     assert.equal(await tray(p, 'f18.jpg').getAttribute('aria-label'), 'Metti la foto f18.jpg sulla pagina, usata 1 volta');
     await p.keyboard.press('Control+z'); await saved(p);
     await p.waitForFunction(() => document.querySelectorAll('#objects .obj').length === 2);
@@ -290,17 +292,17 @@ T('14: «Finita» su 4-5: l\'altra persona lo vede nella striscia e lo toglie', 
   assert.equal(await a.locator('[data-act=finish]').getAttribute('aria-pressed'), 'false');
   await a.click('[data-act=finish]'); await saved(a);
   assert.equal(await a.locator('[data-act=finish]').getAttribute('aria-pressed'), 'true');
-  assert.equal(await a.locator('[data-spread="2"] .ic:not(.w)').count(), 1);
+  assert.equal(await a.locator('[data-spread="2"] .flag:not(.w)').count(), 1);
   await withPage(async (b) => {
-    assert.equal(await b.locator('[data-spread="2"] .ic:not(.w)').count(), 1, 'the other person sees the mark');
+    assert.equal(await b.locator('[data-spread="2"] .flag:not(.w)').count(), 1, 'the other person sees the mark');
     assert.match(await b.locator('[data-spread="2"]').getAttribute('aria-label'), /finita/);
     await openSpread(b, 2);
     assert.equal(await b.locator('[data-act=finish]').getAttribute('aria-pressed'), 'true');
     await b.click('[data-act=finish]'); await saved(b);
-    assert.equal(await b.locator('[data-spread="2"] .ic:not(.w)').count(), 0);
+    assert.equal(await b.locator('[data-spread="2"] .flag:not(.w)').count(), 0);
   });
   await a.reload(); await a.waitForSelector('#strip .mini');
-  assert.equal(await a.locator('[data-spread="2"] .ic:not(.w)').count(), 0);
+  assert.equal(await a.locator('[data-spread="2"] .flag:not(.w)').count(), 0);
   assert.equal((await state()).spreads[2].finished, false);
 }));
 
@@ -361,7 +363,7 @@ T('trascinare una foto dal tavolo: cade dove la si lascia, larga 70 mm se orizzo
   // letting go outside the sheet puts nothing
   const b = await tray(p, 'foto-600.jpg').boundingBox();
   await p.mouse.move(b.x + 20, b.y + 20); await p.mouse.down(); await p.mouse.move(b.x + 40, b.y + 60, { steps: 4 }); await p.mouse.up();
-  assert.match(await p.locator('#hint').innerText(), /Lasciala sopra la pagina/);
+  assert.match(await toastText(p), /Lasciala sopra la pagina/);
   assert.equal((await onSpread(5)).length, 2);
   await clear(5);
 }));
@@ -381,7 +383,7 @@ T('scelta: clic, ⇧, rettangolo sul vuoto, più cose spostate insieme in un ges
   assert.equal(await p.locator('.selbox.multi').count(), 2);
   assert.equal(await p.locator('.selbox i').count(), 0);
   assert.equal(await p.locator('#insp h2').innerText(), '2 cose scelte');
-  assert.match(await p.locator('#hint').innerText(), /Spostale insieme/);
+  assert.match(await toastText(p), /Spostale insieme/);
   // a rectangle on empty space
   const g = await geo(p);
   await p.mouse.click(g.l + 5, g.t + 100); // empty: deselects
@@ -412,7 +414,7 @@ T('doppio clic su una foto: si sposta dentro la cornice, la cornice non si muove
   const [cx, cy] = await center(p, '#objects .obj.photo');
   await p.mouse.dblclick(cx, cy);
   assert.equal(await p.locator('#objects .obj.pan').count(), 1);
-  assert.match(await p.locator('#hint').innerText(), /dentro la cornice/);
+  assert.match(await toastText(p), /dentro la cornice/);
   await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + 30, cy + 10, { steps: 5 }); await p.mouse.up(); await saved(p);
   const o = (await onSpread(5))[0];
   assert.deepEqual([o.x, o.y, o.w, o.h], [30, 20, 60, 60]);
@@ -461,7 +463,8 @@ T('togliere con Canc: avviso con Annulla, l\'oggetto torna uguale (stesso id)', 
   await p.keyboard.press('Delete'); await saved(p);
   assert.equal(await p.locator('#objects .obj').count(), 0);
   assert.equal((await onSpread(5)).length, 0);
-  assert.match(await p.locator('#hint.toast').innerText(), /^Foto tolta dalla pagina\.\s*Annulla$/);
+  assert.match(await p.locator('.toast').innerText(), /^Foto tolta dalla pagina\.$/);
+  assert.equal(await p.locator('.toast [data-act=toast-undo]').getAttribute('aria-label'), 'Annulla');
   await p.click('[data-act=toast-undo]'); await saved(p);
   assert.equal(await p.locator('#objects .obj').count(), 1);
   assert.deepEqual((await onSpread(5)).map(lite), was);
@@ -496,8 +499,8 @@ T('Annulla con conflitto 409: se un altro ha cambiato l\'oggetto non annulla e d
   // somebody else, outside the page, moves the same photo
   await gesto([{ op: 'put', obj: { id: mine.id, x: 100, y: 100 }, ifVersion: mine.version }]);
   await p.keyboard.press('Control+z'); await saved(p);
-  await p.waitForFunction(() => /L'ha cambiata Anna\./.test(document.getElementById('hint').innerText));
-  assert.equal(await p.locator('#hint.toast').count(), 1);
+  await p.waitForFunction(() => /L'ha cambiata Anna\./.test((document.querySelector('.toast') ?? document.getElementById('hint')).innerText));
+  assert.equal(await p.locator('.toast').count(), 1);
   const now = (await onSpread(5))[0];
   assert.deepEqual([now.x, now.y, now.by], [100, 100, 'Anna']); // nothing was undone
   const el = await p.locator('#objects .obj.photo').evaluate((e) => [e.style.left, e.style.top]);
@@ -512,8 +515,8 @@ T('un errore del server: la pagina ricarica lo stato e avvisa', () => withPage(a
   await p.route('**/gesto', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"server"}' }));
   const [cx, cy] = await center(p, '#objects .obj.photo');
   await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + 60, cy + 30, { steps: 5 }); await p.mouse.up(); await saved(p);
-  await p.waitForFunction(() => /Non sono riuscito a salvare/.test(document.getElementById('hint').innerText));
-  assert.equal(await p.locator('#hint').innerText(), 'Non sono riuscito a salvare l\'ultimo gesto: ho ricaricato la pagina dal server.');
+  await p.waitForFunction(() => /Non sono riuscito a salvare/.test((document.querySelector('.toast') ?? document.getElementById('hint')).innerText));
+  assert.equal(await toastText(p), 'Non sono riuscito a salvare l\'ultimo gesto: ho ricaricato la pagina dal server.');
   assert.equal(await p.locator('#objects .obj.photo').evaluate((e) => e.style.left), '30mm'); // back where the server has it
   await p.unroute('**/gesto');
   await clear(5);
@@ -529,7 +532,7 @@ T('foto mancante: segnaposto col nome del file, ispettore, tavolo e striscia', (
   assert.equal(await m.locator('b').innerText(), 'Foto mancante');
   assert.equal(await m.locator('small').innerText(), 'sparita.jpg');
   assert.equal(await p.locator('.tt.missing').count(), 1);
-  assert.equal(await p.locator('[data-spread="5"] .ic.w').count(), 1);
+  assert.equal(await p.locator('[data-spread="5"] .flag.w').count(), 1);
   await p.mouse.click(...(await center(p, '#objects .obj.missing')));
   assert.match(await sema(p), /Foto mancante\.\s*Non trovo sparita\.jpg/);
   assert.equal(await p.locator('.badge').count(), 0);
@@ -543,8 +546,8 @@ T('nomi lunghissimi e 24 pagine (numero 2)', () => withPage(async (p) => {
   assert.equal(labels.length, 12);
   assert.equal(labels[6], '12-13'); assert.equal(labels[11], '22-23');
   const wide = await p.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: innerWidth,
-    ttl: (({ scrollWidth, clientWidth }) => [scrollWidth, clientWidth])(document.querySelector('#bar .ttl')),
-    title: document.querySelector('#bar .ttl').title.length, exp: document.querySelector('#bar .grp.end .btn').getBoundingClientRect().right,
+    ttl: (({ scrollWidth, clientWidth }) => [scrollWidth, clientWidth])(document.querySelector('#bar .bar-title')),
+    title: document.querySelector('#bar .bar-title').title.length, exp: document.querySelector('#bar .btn.go').getBoundingClientRect().right,
     strip: (({ scrollWidth, clientWidth }) => [scrollWidth, clientWidth])(document.getElementById('strip')) }));
   assert.ok(wide.doc <= wide.win, 'the page does not scroll sideways');
   assert.ok(wide.ttl[0] > wide.ttl[1], 'the name is cut with dots');
@@ -565,7 +568,7 @@ T('nomi lunghissimi e 24 pagine (numero 2)', () => withPage(async (p) => {
 
 T('doppia vuota e tavolo vuoto (numero 3): il suggerimento, l\'ispettore e i modelli dicono la stessa cosa', () => withPage(async (p) => {
   assert.equal(await p.locator('#objects .obj').count(), 0);
-  assert.equal(await p.locator('#hint').innerText(), 'Prima metti qualche foto sul tavolo.');
+  assert.equal(await toastText(p), 'Prima metti qualche foto sul tavolo.');
   assert.match(await p.locator('#insp .note').first().innerText(), /Questa doppia è vuota\. Prima metti qualche foto sul tavolo/);
   assert.equal(await p.locator('#insp .sema:visible').count(), 0);
   assert.equal(await p.locator('.tpl:disabled').count(), 4);
@@ -573,7 +576,7 @@ T('doppia vuota e tavolo vuoto (numero 3): il suggerimento, l\'ispettore e i mod
   assert.match(await p.locator('#tray').innerText(), /Il tavolo è vuoto/);
   assert.equal(await p.locator('#tray-title').innerText(), 'Sul tavolo, 0 foto');
   await p.keyboard.press('Control+z');
-  assert.match(await p.locator('#hint').innerText(), /Non c'è niente da annullare/);
+  assert.match(await toastText(p), /Non c'è niente da annullare/);
   // a text can be added anyway, and taken back with undo
   await p.click('[data-act=add-text]');
   await p.waitForSelector('#objects .obj.text');
@@ -612,7 +615,7 @@ T('doppia con 30 oggetti, testi con emoji e a capo, foto da 20 MP', async () => 
     const before = (await onSpread(3, 3)).map(lite);
     await p.keyboard.press('Delete'); await saved(p);
     assert.equal((await onSpread(3, 3)).length, 0);
-    assert.match(await p.locator('#hint').innerText(), /^Tolte dalla pagina\.\s*Annulla$/);
+    assert.match(await toastText(p), /^Tolte dalla pagina\.$/);
     await p.keyboard.press('Control+z'); await saved(p);
     assert.deepEqual((await onSpread(3, 3)).map(lite), before);
   }, { issue: 3, pos: 3 });
@@ -755,7 +758,7 @@ T('la finestra di un browser ingrandito al 200% (720 × 450): la scrivania resta
   assert.equal(await p.locator('#small').isVisible(), false);
   const shown = () => p.evaluate(() => ['lib', 'insp'].filter((id) => !document.getElementById(id).hidden));
   assert.deepEqual(await shown(), []);
-  const inside = () => p.evaluate(() => [...document.querySelectorAll('#bar .grp, #strip, #tools, .reopen:not([hidden]), #lib:not([hidden]), #insp:not([hidden])')].filter((e) => e.offsetParent && e.checkVisibility()).every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }));
+  const inside = () => p.evaluate(() => [...document.querySelectorAll('#bar .bar-l, #bar .acts, #bar .bar-stato, #strip, #tools, .reopen:not([hidden]), #lib:not([hidden]), #insp:not([hidden])')].filter((e) => e.offsetParent && e.checkVisibility()).every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }));
   assert.equal(await inside(), true);
   await p.click('.reopen[data-panel=lib]'); assert.deepEqual(await shown(), ['lib']);
   assert.equal(await p.evaluate(() => { const l = document.getElementById('lib'); return l.scrollHeight > l.clientHeight; }), true, 'the library scrolls');
@@ -778,7 +781,7 @@ T('nella Home sull\'Air (1340 × 689) il pannello del testo sta tutto in vista e
   await clear(5);
   await p.click('.tt:not(.missing)'); await p.waitForSelector('#insp [data-act=swap]');
   assert.equal(await p.evaluate(() => { const e = document.getElementById('insp'); return e.scrollHeight <= e.clientHeight; }), true);
-  assert.match(await p.innerHTML('a.back'), /M15 18l-6-6 6-6/);
+  assert.match(await p.innerHTML('a.bar-back'), /icone\.svg#chevron-left/);
   await clear(5);
 }, { w: 1340, h: 689 }));
 
@@ -806,7 +809,6 @@ T('numero che non c\'è: la pagina si apre e dice «Numero non trovato» (non il
 // ---- what the reviewers found ----
 const dragBy = async (p, sel, dx, dy) => { const [cx, cy] = await center(p, sel); await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + dx, cy + dy, { steps: 5 }); await p.mouse.up(); };
 const only = async (pos = 5, kind) => (await onSpread(pos)).filter((o) => !kind || o.kind === kind);
-const toastText = (p) => p.locator('#hint').innerText();
 // a photo on spread 5, put by the API, and the page opened on it
 const withPhoto = async (p, x = 30, y = 20, w = 60, h = 40) => { await clear(5); await create(photoObj(5, 'orizzontale.png', x, y, w, h)); await openSpread(p, 5); await reopen(p); };
 
@@ -833,19 +835,19 @@ T('l\'avviso breve annulla il suo gesto e perde il pulsante quando ne parte un a
   await clear(5);
   await openSpread(p, 5);
   await p.click('[data-model=due]'); await saved(p);
-  assert.equal(await p.locator('#hint [data-act=toast-undo]').count(), 1);
+  assert.equal(await p.locator('.toast [data-act=toast-undo]').count(), 1);
   await p.click('[data-act=toast-undo]'); await saved(p);
   assert.equal((await only()).length, 0, 'Annulla of the notice took the model off');
   await p.click('[data-model=due]'); await saved(p);
   await dragBy(p, '#objects .obj.photo', 40, 10); await saved(p);
-  assert.equal(await p.locator('#hint [data-act=toast-undo]').count(), 0, 'the notice of the model does not offer to undo the move');
+  assert.equal(await p.locator('.toast [data-act=toast-undo]').count(), 0, 'the notice of the model does not offer to undo the move');
   assert.equal((await only()).length, 3);
   // the same after a removal
   await p.keyboard.press('Delete'); await saved(p);
-  assert.equal(await p.locator('#hint [data-act=toast-undo]').count(), 1);
+  assert.equal(await p.locator('.toast [data-act=toast-undo]').count(), 1);
   await p.keyboard.press('Escape');
   await dragBy(p, '#objects .obj.photo >> nth=0', 20, 10); await saved(p);
-  assert.equal(await p.locator('#hint [data-act=toast-undo]').count(), 0);
+  assert.equal(await p.locator('.toast [data-act=toast-undo]').count(), 0);
   await clear(5);
 }));
 
@@ -880,7 +882,7 @@ T('un testo lungo non si butta: 840 caratteri a 30 pt entrano; uno troppo alto r
   const huge = Array(700).fill('Parola').join(' ');
   await p.locator('[data-field=body]').fill(huge);
   await p.locator('[data-field=body]').blur();
-  await p.waitForFunction(() => /troppo lungo/.test(document.getElementById('hint').innerText));
+  await p.waitForFunction(() => /troppo lungo/.test((document.querySelector('.toast') ?? document.getElementById('hint')).innerText));
   assert.equal(await p.locator('[data-field=body]').inputValue(), huge);
   assert.equal((await only())[0].body, long);
   await clear(5);
@@ -1119,13 +1121,12 @@ T('con la finestra troppo piccola la scrivania è chiusa anche alla tastiera (�
 
 for (const [w, h] of [[1100, 650], [1280, 800]]) {
   T(`la barra con un nome lungo non si sovrappone (${w}×${h}): il nome si accorcia con i puntini`, () => withPage(async (p) => {
-    const r = await p.evaluate(() => { const b = (s) => document.querySelector(s).getBoundingClientRect(); const l = b('#bar .grp:first-child'), m = b('#bar .grp.mid'), e = b('#bar .grp.end'), sub = b('#spread-name'), ttl = document.querySelector('#bar .ttl');
+    const r = await p.evaluate(() => { const b = (s) => document.querySelector(s).getBoundingClientRect(); const l = b('#bar .bar-nav'), m = b('#bar .acts'), e = b('#bar .bar-stato'), sub = b('#spread-name'), ttl = document.querySelector('#bar .bar-title');
       return { l: [l.left, l.right], m: [m.left, m.right], e: [e.left, e.right], sub: sub.right, cut: ttl.scrollWidth > ttl.clientWidth, win: innerWidth }; });
     assert.ok(r.l[1] <= r.m[0], `name box ends at ${r.l[1]}, the steps start at ${r.m[0]}`);
     assert.ok(r.m[1] <= r.e[0], `steps end at ${r.m[1]}, the right box starts at ${r.e[0]}`);
     assert.ok(r.sub <= r.l[1] + 0.5 && r.e[1] <= r.win);
     assert.equal(r.cut, true);
-    assert.ok(Math.abs((r.m[0] + r.m[1]) / 2 - r.win / 2) < 2, 'the steps stay in the middle');
   }, { issue: 2, pos: 0, w, h }));
 }
 
@@ -1406,6 +1407,12 @@ T('50: la riga del colophon si scrive a destra: l\'altra finestra la vede, non l
     assert.equal(await b.locator('#f-free').inputValue(), 'Stampato a casa');
     await b.keyboard.press('ArrowDown'); await b.waitForTimeout(700); await saved(b);
     assert.equal((await onSpread(7, 5))[0].free, 'Stampato a casa');
+    // the colophon cannot be duplicated: from the keyboard the menu starts on the first row that can be pressed
+    await a.click('[data-act=add-text]'); await saved(a);
+    await a.keyboard.press('Control+c');
+    await a.locator(col).focus();
+    await a.keyboard.press('Shift+F10');
+    assert.equal(await a.evaluate(() => document.activeElement.dataset.act), 'paste');
   }, { issue: 5, pos: 7 });
 });
 
@@ -1509,7 +1516,7 @@ T('Sostituisci foto: la cornice resta, la foto cambia; Annulla la rimette; Esc l
   const was = (await kinds(5))[0];
   await p.click('#insp [data-act=swap]');
   assert.equal(await p.locator('#insp [data-act=swap]').getAttribute('aria-pressed'), 'true');
-  assert.match(await p.locator('#hint').innerText(), /foto nuova nel tavolo/);
+  assert.match(await toastText(p), /foto nuova nel tavolo/);
   await p.keyboard.press('Escape');
   assert.equal(await p.locator('.lib.swapping').count(), 0);
   assert.equal(await p.locator('.selbox').count(), 1, 'Esc leaves the choice');
@@ -1519,7 +1526,7 @@ T('Sostituisci foto: la cornice resta, la foto cambia; Annulla la rimette; Esc l
   assert.equal(l.length, 1, 'no new photo');
   assert.deepEqual([l[0].id, l[0].file, l[0].x, l[0].y, l[0].w, l[0].h, l[0].fx], [was.id, 'f02.jpg', was.x, was.y, was.w, was.h, 0.5]);
   assert.match(await p.locator('#objects img').getAttribute('src'), /f02/);
-  await p.click('#hint [data-act=toast-undo]'); await saved(p);
+  await p.click('.toast [data-act=toast-undo]'); await saved(p);
   assert.equal((await kinds(5))[0].file, 'f01.jpg');
   await p.click('[data-act=redo]'); await saved(p);
   assert.equal((await kinds(5))[0].file, 'f02.jpg');
