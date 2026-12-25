@@ -9,14 +9,16 @@
   - [x] Controllo in contesto pulito: 4 rilievi (parole italiane sulle pagine inglesi, passo corrente cliccabile, fuoco del menu su una voce spenta, nome del menu delle iniziali), corretti senza un secondo giro
   - [x] Seconda passata (25/12, chiesta da Lorenzo): campi con unità della scrivania (`fld-u`), colonna dei fogli in Esporta (`pannello`) e avviso al telefono (`messaggio`) sono pezzi della libreria; con nomi lunghissimi, album vuoti e numeri da 24 pagine a 1280 e 800 px niente esce dalla pagina; corretti «Senza autore» che andava a capo male e le schede dei numeri strette al telefono. Non riviste in contesto pulito (solo stile e marcatura, prove verdi)
   - [ ] «Unisci» di Lorenzo, poi messaggio a FrameClub tecnico (database e impostazioni non cambiano)
-  - [ ] Prova in Safari sul Mac mini: tasto destro, menu, avvisi, «Indietro» dopo «Esci»
+  - [x] Prova in Safari sul Mac mini (dati finti, anche col mouse): gesti della scrivania, menu, avvisi, anello del fuoco a posto; corretti i tre difetti estetici trovati. Non provati: PDF, telefono vero, tasto destro tenuto premuto, suggerimento al passaggio sopra i pulsanti
+  - [ ] Lorenzo: una decina di tasti destri su una foto e un clic sul vuoto col suo mouse (col mouse simulato, se Safari perde un rilascio, il menu trattiene i clic: `desk.js`, `setPointerCapture` in `openMenu`)
 - Già verificato (non rileggere): `docs/PEZZI.md` di PindotUI → pezzi usati come descritti
 - Decisioni nuove: 58 in `docs/INTENZIONI.md`
 - Proposte aperte (in attesa del sì): nessuna
 - Cambia a video rispetto a prima: superfici bianche; avvisi brevi con la durata della libreria; comandi della barra al centro (a destra se il nome è lungo); «Pagine» in scelte piccole; righe dei menu più alte.
 - Da fare quando capita: `.impeccable/design.json` è quello di prima della libreria (rigenerarlo con `impeccable document`); `TestChooseBrowser` fallisce a volte, anche su `main` prima di questo lavoro.
 - Al deploy: nessuna impostazione nuova, il database non cambia.
-- Prossimo passo: prova sul Mac mini.
+- Da decidere a parte: dopo «Esci», tornando indietro più volte, scrivania ed Esporta rientrano se l'accesso del club è ancora aperto (anche su `main`: vanno al login invece che a «Sei uscito»).
+- Prossimo passo: «unisci» di Lorenzo.
 
 ## Consegna 2026-12-23 (stesso thread, misure in un elenco unico) · UNITA
 - Stato: colori e misure in `docs/tokens.json`, `web/tokens.css` generato e caricato da tutte le schermate (decisione 57). Niente cambia a video. PR 50 unita il 23/12 su «unisci» di Lorenzo (commit 4e2ad57), da installare dal FrameClub tecnico.
