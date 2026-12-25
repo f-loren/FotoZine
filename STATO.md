@@ -1,15 +1,17 @@
 # Stato
 
-## Consegna 2026-12-25 (thread «Aggiornare FotoZine alla nuova PindotUI») · da unire
-- Stato: `web/pindot/` è la 2026.12.7 (da 2026.12.5); ramo `claude/project-thread-0fo5rv`. L'unione aspetta l'«unisci» di Lorenzo.
+## Consegna 2026-12-25 (thread «Aggiornare FotoZine alla nuova PindotUI») · UNITA
+- Stato: `web/pindot/` è la 2026.12.7 (da 2026.12.5); PR 54 unita il 25/12 su «unisci» di Lorenzo (commit a1e1c70), da installare dal FrameClub tecnico.
 - Tolte le correzioni dell'app che la libreria rende inutili: icone disegnate in `desk.js`, `app.go` ed `esporta.html`; regole di fuoco, menu e opzioni in `common.css` ed `esporta.css`; parole italiane corrette a mano (ora `window.pindotParole` in `web/i18n.js`, che si carica prima di `pindot.js`).
 - Cambia a video: campi e menu più bassi (32 col mouse, anche nei pannelli della scrivania, erano 40), pulsanti 32 e 36, testo più leggero, spento più leggibile, opzioni dentro una scheda, icone nuove.
 - Non adottata la testata piena `bar fissa`: `DESIGN.md` vuole la barra che galleggia. Si può adottare se Lorenzo la vuole (sotto i 760 px serve qualche regola dell'app).
 - Controlli: prove Go con Chromium e `deskmath` verdi; schermate prima e dopo a 1280, 700 e 390 px, in italiano e in inglese; controllo in contesto pulito, un solo rilievo (il mockup `test/desk-states.html`), corretto.
 - Al deploy: nessuna impostazione nuova, il database non cambia.
 - Prova in Safari sul Mac mini (25/12, 1440×900, italiano, senza mouse): icone, opzioni nella scheda, anello del fuoco, pannelli della scrivania a posto; creati i due PDF da tastiera (per farlo `TestDev` vuole un Chromium: `FOTOZINE_CHROME`). Maiusc+F10 non apre il menu di un oggetto in Safari (Ctrl+Invio sì); la PR non tocca quell'apertura.
-- Prossimo passo: l'«unisci», poi il commit a FrameClub tecnico e una riga a PindotUI (dal coordinatore).
-- Restano aperti: tasto destro e trascinamento col mouse vero, telefono vero, «Esci» + Indietro.
+- Prova col mouse (simulato) in Safari su main: menu del tasto destro dieci volte su dieci, voci del menu, trascinamento e ridimensionamento, guide, suggerimento, Annulla, menu delle iniziali: a posto. «Scarica» non completato: Safari chiede il permesso di scaricare da 127.0.0.1 (annullato); l'indirizzo restituisce il PDF giusto.
+- Sul Mac `TestTags` e `TestPublishLongNameAndMode` falliscono, anche prima della PR 54; nel cloud passano. Da guardare quando capita.
+- Restano aperti: telefono vero, «Esci» + Indietro, Maiusc+F10 in Safari.
+- Prossimo passo: l'installazione, quando Lorenzo la chiede a FrameClub tecnico.
 
 ## Consegna 2026-12-25 (thread «Portare l'interfaccia di FotoZine su PindotUI») · UNITA
 - Stato: PR 52 unita il 25/12 su «unisci» di Lorenzo (commit 3c8c206), da installare dal FrameClub tecnico. Tutte le schermate, scrivania compresa, usano PindotUI 2026.12.5 con l'aspetto compatto (decisione 58). `web/pindot/` è la copia della libreria e non si modifica: lo controlla `pindot_test.go`.
