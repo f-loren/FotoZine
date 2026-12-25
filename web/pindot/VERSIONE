@@ -1,4 +1,27 @@
-2026.12.5
+2026.12.7
+
+2026.12.7
+- Corretto: con la barra la pagina non scorre più di 12 px: il body è flow-root. Togli il display:flow-root messo dall'app.
+- Corretto: con bar-stato i comandi della barra non vanno più a capo fra 760 e 794 px: al nome restano 160 invece di 240. Togli le regole dell'app che stringevano il nome.
+- Aggiunto: pannello alto, a tutta altezza anche con poco contenuto. Togli l'altezza messa dall'app.
+- Cambiato: una tabella senza thead non ha il filo sopra la prima riga. Togli la regola dell'app che lo levava.
+- Cambiato: nel messaggio i comandi accanto al testo stanno al centro in verticale. Togli l'align-self dell'app.
+- Cambiato: in opzione e casella l'anello del fuoco sta attorno a tutta l'etichetta. In una card senza pieno sta dentro. Togli le regole dell'app sul fuoco del controllo.
+- Aggiunto: un btn con role="radio" e aria-checked="true" ha l'aspetto di acceso. Togli lo stile dell'app per la voce scelta.
+- Corretto: il menu aperto da un comando della barra non copre il bordo della pillola.
+- Corretto: aperto da tastiera, il menu parte dalla prima voce che si può usare.
+- Aggiunto: window.pindotParole, per cambiare le parole scritte da pindot.js; va definito prima dello script.
+- Aggiunto: icone sliders-horizontal, copy, bring-to-front, send-to-back, minus, image-off, type, grid-3x3, panel-left-close, panel-right-close. Togli i simboli aggiunti dall'app.
+
+2026.12.6
+- Cambiato: con compatta pulsanti, ⋯, campi, voci di menu, righe di tabella e caselle sono più bassi e i testi un poco più leggeri; col dito le altezze restano da dito. Togli le regole dell'app che li abbassavano o alleggerivano.
+- Cambiato: con compatta ciò che è spento si legge meglio, e la voce scelta di un menu o di un'opzione ha solo il fondo, senza ombra; l'opzione non scelta non ha fondo. Metti le opzioni su una scheda e togli i ritocchi dell'app.
+- Cambiato: le cifre stanno in colonna solo in cifra, tendina-n, srow-a, avanzamento e nelle celle n di una tabella. Metti class="n" sulle colonne di numeri.
+- Cambiato: menu e riquadro hanno il fondo pieno, senza sfocatura.
+- Aggiunto: foglio ampio, la finestra larga per due colonne. Togli la larghezza messa dall'app.
+- Aggiunto: nudo, per un pulsante o una tendina senza fondo dentro una riga. Togli le regole dell'app che glielo levavano.
+- Aggiunto: casella, casella e pallino con la loro etichetta, senza scheda. Metti class="casella" sulla label e togli lo stile dell'app.
+- Aggiunto: bar fissa, la testata piena per le app da computer. Togli la testata disegnata dall'app.
 
 2026.12.5
 - Cambiato: con compatta pulsanti, scelte, interruttore, ⋯ e passi hanno misure loro e i pesi sono più leggeri; col dito le altezze restano da dito. Togli le regole dell'app che li rimpicciolivano o alleggerivano.

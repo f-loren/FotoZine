@@ -1,7 +1,7 @@
 {{define "top"}}<!doctype html>
 <html lang="{{lang}}" class="compatta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.}} · FotoZine</title>
-<link rel="stylesheet" href="/web/pindot/tema.css"><link rel="stylesheet" href="/web/pindot/pindot.css"><link rel="stylesheet" href="/web/tokens.css"><link rel="stylesheet" href="/web/app.css"><link rel="stylesheet" href="/web/common.css"><script src="/web/pindot/pindot.js" defer></script><script src="/web/i18n.js" defer></script><script src="/web/menu.js" defer></script><script src="/web/app.js" defer></script></head><body><div class="messaggio tinta-arancio phone" role="note">{{icon "warn"}}<div class="messaggio-t"><p>{{t "common.phone"}}</p></div></div>{{end}}
+<link rel="stylesheet" href="/web/pindot/tema.css"><link rel="stylesheet" href="/web/pindot/pindot.css"><link rel="stylesheet" href="/web/tokens.css"><link rel="stylesheet" href="/web/app.css"><link rel="stylesheet" href="/web/common.css"><script src="/web/i18n.js" defer></script><script src="/web/pindot/pindot.js" defer></script><script src="/web/menu.js" defer></script><script src="/web/app.js" defer></script></head><body><div class="messaggio tinta-arancio phone" role="note">{{icon "warn"}}<div class="messaggio-t"><p>{{t "common.phone"}}</p></div></div>{{end}}
 
 {{define "person"}}<button type="button" class="av" popovertarget="io" data-name="{{.Name}}" aria-haspopup="menu" aria-label="{{t "menu.open" "name" .Name}}">{{.Initials}}</button>{{end}}
 
@@ -40,10 +40,10 @@
 <fieldset class="fld"><legend class="fld-l">{{t "new.pages"}}</legend><div class="chips pages">
 {{range .Pages}}<label><input type="radio" name="pages" value="{{.N}}"{{if .On}} checked{{end}}><span>{{.N}} <small>{{t "new.sheets" "n" (print .Sheets)}}</small></span></label>{{end}}
 </div></fieldset>
-<fieldset class="fld"><legend class="fld-l">{{t "new.who"}}</legend>
+<fieldset class="fld"><legend class="fld-l">{{t "new.who"}}</legend><div class="card pieno">
 <label class="opt"><input type="radio" name="who" value="group"{{if not .Mine}} checked{{end}}><span><strong>{{t "new.group"}}</strong><span>{{t "new.group_note"}}</span></span></label>
 <label class="opt"><input type="radio" name="who" value="me"{{if .Mine}} checked{{end}}><span><strong>{{t "new.me"}}</strong><span>{{t "new.me_note"}}</span></span></label>
-</fieldset>
+</div></fieldset>
 </div><div>
 <span class="fld-l block">{{t "new.albums"}}</span>
 {{if .Albums}}<div class="al-list">
@@ -67,10 +67,10 @@
 <fieldset class="fld"><legend class="fld-l">{{t "new.pages"}}</legend><div class="chips pages">
 {{range .Pages}}<label><input type="radio" name="pages" value="{{.N}}"{{if .On}} checked{{end}}><span>{{.N}} <small>{{t "new.sheets" "n" (print .Sheets)}}</small></span></label>{{end}}
 </div><span class="hint">{{t "settings.pages_note"}}</span></fieldset>
-{{if .Mine}}<fieldset class="fld"><legend class="fld-l">{{t "new.who"}}</legend>
+{{if .Mine}}<fieldset class="fld"><legend class="fld-l">{{t "new.who"}}</legend><div class="card pieno">
 <label class="opt"><input type="radio" name="who" value="me"{{if not .ToGroup}} checked{{end}}><span><strong>{{t "new.me"}}</strong><span>{{t "new.me_note"}}</span></span></label>
 <label class="opt"><input type="radio" name="who" value="group"{{if .ToGroup}} checked{{end}}><span><strong>{{t "settings.to_group"}}</strong><span>{{t "settings.to_group_note"}}</span></span></label>
-</fieldset>{{else}}<div class="fld"><span class="fld-l">{{t "new.who"}}</span><span>{{t "new.group"}}</span></div>{{end}}
+</div></fieldset>{{else}}<div class="fld"><span class="fld-l">{{t "new.who"}}</span><span>{{t "new.group"}}</span></div>{{end}}
 </div><div role="group" aria-labelledby="album-l">
 <span class="fld-l block" id="album-l">{{t "new.albums"}}</span>
 {{if .Albums}}<div class="al-list">
@@ -100,7 +100,7 @@
 {{if not .Photos}}<p class="note">{{t "choose.no_photos"}}</p>{{end}}
 <div class="grid">{{range .Photos}}<figure class="tw{{if .On}} on{{end}}">
 <form method="post" action="/numero/{{$.ID}}/tavolo"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><input type="hidden" name="album" value="{{$.Only}}">
-<button class="th" type="submit" data-attesa="{{t "common.busy"}}" aria-pressed="{{if .On}}true{{else}}false{{end}}"><span class="sr">{{.Name}}</span><img src="{{thumb .Path}}" alt="" loading="lazy" width="400" height="267">
+<button class="th" type="submit" aria-pressed="{{if .On}}true{{else}}false{{end}}"><span class="sr">{{.Name}}</span><img src="{{thumb .Path}}" alt="" loading="lazy" width="400" height="267">
 <span class="chk">{{icon "check"}}</span>{{if .Used}}<span class="cnt">{{tn "choose.used" .Used}}</span>{{end}}</button></form>
 <button class="lens" type="button" data-big hidden aria-label="{{t "big.open"}} · {{.Name}}" title="{{t "big.open"}}">{{icon "zoom"}}</button>
 <figcaption class="cap">{{if .Author}}<b title="{{.Author}}">{{.Author}}</b>{{else}}<button type="button" data-author="{{.Path}}">{{t "choose.no_author"}}<span class="sr"> · {{.Name}}</span></button>{{end}}<span class="when">{{.Date}}</span></figcaption></figure>{{end}}</div>{{end}}

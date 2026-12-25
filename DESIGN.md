@@ -76,7 +76,7 @@ Rifiutati da Lorenzo per FrameClub: ogni richiamo alla fotografia a pellicola (p
 - Il fondo a puntini di PindotUI, superfici bianche con ombra morbida, mai bordi spessi.
 - Barra, pannelli e striscia delle pagine galleggiano a 12 px dai bordi.
 - Un solo giallo, solo per il comando principale.
-- Jost in due pesi: 400 per il testo, 500 per ciò che va in risalto.
+- Jost in due pesi: quello del testo di PindotUI (350 nella compatta), 500 per ciò che va in risalto.
 - Ciò che non si stampa (guide, piega, calamita) è viola.
 
 ## Colors
@@ -117,7 +117,7 @@ Di FotoZine: **titolo di pannello** (500, 17px: «Foto», «Testo», «Sul tavol
 - **Larghezza**: si disegna a 1280 × 800 (un computer portatile). Sotto i 1100 px di larghezza i pannelli della scrivania partono chiusi e se ne apre uno alla volta; sotto gli 800 px stanno sopra la pagina; sotto i 600 × 320 px la scrivania chiede una finestra più grande. Così resta aperta anche con il browser ingrandito al 200%; il telefono non c'è nella 0.1 (`docs/SPEC.md`, sezione 1; decisione 41).
 
 ## Elevation & Depth, Shapes, Classi
-Ombre, angoli e misure dei pezzi comuni sono di PindotUI (pulsante 36, piccolo 35, grande 44; campo 44; scheda 20; foglio 26). Di FotoZine: angolo della pagina 4 px (solo agli angoli esterni della doppia), pannelli della scrivania 20 px, campo sulla scrivania 40 px, campo del nome del numero 56 px; i pannelli galleggianti usano la superficie al 90% con sfocatura 20 px, piena con «trasparenza ridotta».
+Ombre, angoli e misure dei pezzi comuni sono di PindotUI (col mouse: pulsante 32, piccolo 28, principale 36, campo 32, anche sulla scrivania; scheda 20; foglio 26). Di FotoZine: angolo della pagina 4 px (solo agli angoli esterni della doppia), pannelli della scrivania 20 px, campo del nome del numero 56 px; i pannelli galleggianti usano la superficie al 90% con sfocatura 20 px, piena con «trasparenza ridotta».
 
 ## Components
 - **Barra galleggiante** (PindotUI): a sinistra Indietro con il nome del numero (sulla scrivania anche la doppia aperta); al centro Impostazioni, i passi (Scegli le foto · Impagina · Esporta) e il comando che porta avanti; a destra le persone presenti. Se il nome è lungo, i comandi vanno a destra.

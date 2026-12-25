@@ -34,14 +34,11 @@ type server struct {
 var icons = map[string]string{
 	"back": "chevron-left", "plus": "plus", "lock": "lock", "arrow": "arrow-right", "group": "users",
 	"warn": "triangle-alert", "trash": "trash", "img": "image", "zoom": "search", "next": "chevron-right",
-	"close": "x", "undo": "undo-2", "check": "check",
+	"close": "x", "undo": "undo-2", "check": "check", "settings": "sliders-horizontal",
 }
 
-// svgIcon draws an icon; «settings» is not in the library.
+// svgIcon draws an icon.
 func svgIcon(name string) template.HTML {
-	if name == "settings" {
-		return `<svg class="ic ic-media" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>`
-	}
 	return template.HTML(`<svg class="ic ic-media" aria-hidden="true"><use href="/web/pindot/icone.svg#` + icons[name] + `"/></svg>`)
 }
 

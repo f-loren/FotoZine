@@ -13,14 +13,10 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const r2 = (v) => Math.round(v * 100) / 100;
-// Icons come from the library's sprite; the ones it does not have are drawn here.
-const LIB_IC = { back: 'chevron-left', check: 'check', undo: 'undo-2', redo: 'redo-2', arrow: 'arrow-right', warn: 'triangle-alert', info: 'info', plus: 'plus', photos: 'images' };
-const IC = { dup: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H7a2 2 0 0 0-2 2v8"/>',
-  raise: '<path d="M12 3l8 4.5-8 4.5-8-4.5z" fill="currentColor"/><path d="M4 12l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5"/>', lower: '<path d="M4 7.5L12 3l8 4.5M4 12l8 4.5 8-4.5"/><path d="M12 12l8 4.5-8 4.5-8-4.5z" fill="currentColor"/>',
-  text: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-  noimg: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 4l18 16"/>', minus: '<path d="M6 12h12"/>', guides: '<path d="M8 3v18M16 3v18M3 8h18M3 16h18" stroke-dasharray="2.5 2.5"/>',
-  shutL: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M16 10l-2 2 2 2"/>', shutR: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16M8 10l2 2-2 2"/>' };
-const ic = (n, size = 'ic-media') => `<svg class="ic ${size}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] ?? `<use href="/web/pindot/icone.svg#${LIB_IC[n]}"/>`}</svg>`;
+// Icons come from the library's sprite.
+const IC = { back: 'chevron-left', check: 'check', undo: 'undo-2', redo: 'redo-2', arrow: 'arrow-right', warn: 'triangle-alert', info: 'info', plus: 'plus', photos: 'images',
+  dup: 'copy', raise: 'bring-to-front', lower: 'send-to-back', text: 'type', settings: 'sliders-horizontal', noimg: 'image-off', minus: 'minus', guides: 'grid-3x3', shutL: 'panel-left-close', shutR: 'panel-right-close' };
+const ic = (n, size = 'ic-media') => `<svg class="ic ${size}" aria-hidden="true"><use href="/web/pindot/icone.svg#${IC[n]}"/></svg>`;
 
 const ID = +(location.pathname.match(/\/numero\/(\d+)/) || [])[1];
 const KEY = 'fotozine.desk.' + ID;
@@ -285,7 +281,7 @@ function drawBar() {
 let barHtml = '';
 function initTools() {
   const named = (s, key) => `aria-label="${esc(s)}" title="${esc(s)}${key ? ` (${key})` : ''}"`, mod = MOD === '⌘' ? '⌘' : 'Ctrl+';
-  $('#tools').innerHTML = `<button class="btn ib" type="button" data-act="undo" ${named(t('tools.undo'), UNDO)}>${ic('undo')}</button><button class="btn ib" type="button" data-act="redo" ${named(t('tools.redo'), MOD === '⌘' ? '⇧⌘Z' : 'Ctrl+Y')}>${ic('redo')}</button><button class="btn ib" type="button" role="switch" aria-checked="true" data-act="guides" ${named(t('tools.guides'))}>${ic('guides')}</button>
+  $('#tools').innerHTML = `<button class="btn ib" type="button" data-act="undo" ${named(t('tools.undo'), UNDO)}>${ic('undo')}</button><button class="btn ib" type="button" data-act="redo" ${named(t('tools.redo'), MOD === '⌘' ? '⇧⌘Z' : 'Ctrl+Y')}>${ic('redo')}</button><button class="btn ib" type="button" aria-pressed="true" data-act="guides" ${named(t('tools.guides'))}>${ic('guides')}</button>
 <div class="zoom" role="group" aria-label="${esc(t('zoom.label'))}"><button type="button" data-act="zoom" data-z="out" ${named(t('zoom.out'), mod + '−')}>${ic('minus')}</button><button type="button" id="zoom-now" data-act="zoom" data-z="full" title="${esc(t('zoom.full'))}"></button><button type="button" data-act="zoom" data-z="in" ${named(t('zoom.in'), mod + '+')}>${ic('plus')}</button><button type="button" data-act="zoom" data-z="fit" title="${esc(t('zoom.fitHelp'))} (${mod}0)">${esc(t('zoom.fit'))}</button></div>
 <button class="btn" type="button" data-act="finish" aria-pressed="false" title="${esc(t('tools.finish'))}">${ic('check')}<span class="tx">${esc(t('tools.finish'))}</span></button>`;
   $('#strip').setAttribute('aria-label', t('strip.title'));
@@ -300,7 +296,7 @@ function initTools() {
 function drawTools() {
   $('[data-act=undo]').disabled = !S.undo.length && !S.pending; // a gesture on its way is on the stack by the time Annulla's turn comes
   $('[data-act=redo]').disabled = !S.redo.length;
-  $('[data-act=guides]').setAttribute('aria-checked', S.guides);
+  $('[data-act=guides]').setAttribute('aria-pressed', S.guides);
   $('[data-act=finish]').setAttribute('aria-pressed', !!S.fin[S.pos]);
 }
 let trayKey = '';
@@ -413,7 +409,7 @@ let hintTimer, hintHtml = '', said = null; // said = the notice on screen that c
 function toast(msg, entry) {
   const el = window.avviso(msg, entry && (() => { if (S.offline) return; flushArrows(); undoLast(entry); }));
   const b = el.querySelector('button');
-  if (b) { b.dataset.act = 'toast-undo'; b.setAttribute('aria-label', t('toast.undo')); } // the library's own name is Italian
+  if (b) b.dataset.act = 'toast-undo';
   said = entry ? el : null;
 }
 function hintText() {
@@ -1059,8 +1055,6 @@ function openMenu(x, y) {
   ctx.setAttribute('aria-label', t('menu.label'));
   ctx.innerHTML = menuItems();
   window.menu.apri({ x, y }, ctx);
-  // from the keyboard the library chooses the first row, even a shut one
-  if (document.activeElement.getAttribute('aria-disabled') === 'true') $('[aria-disabled=false]', ctx)?.focus();
   // on a Mac the press that opens it has not ended yet: its release must not close the menu
   if (pointer !== null) try { ctx.setPointerCapture(pointer); } catch { /* the pointer is gone already */ }
 }
