@@ -7,6 +7,7 @@
   - [x] Copia della libreria, tema, pagine, Esporta, scrivania
   - [x] Prove Go con Chromium e `deskmath` verdi; prove del browser allineate ai pezzi nuovi
   - [x] Controllo in contesto pulito: 4 rilievi (parole italiane sulle pagine inglesi, passo corrente cliccabile, fuoco del menu su una voce spenta, nome del menu delle iniziali), corretti senza un secondo giro
+  - [x] Seconda passata (25/12, chiesta da Lorenzo): campi con unità della scrivania (`fld-u`), colonna dei fogli in Esporta (`pannello`) e avviso al telefono (`messaggio`) sono pezzi della libreria; con nomi lunghissimi, album vuoti e numeri da 24 pagine a 1280 e 800 px niente esce dalla pagina; corretti «Senza autore» che andava a capo male e le schede dei numeri strette al telefono. Non riviste in contesto pulito (solo stile e marcatura, prove verdi)
   - [ ] «Unisci» di Lorenzo, poi messaggio a FrameClub tecnico (database e impostazioni non cambiano)
   - [ ] Prova in Safari sul Mac mini: tasto destro, menu, avvisi, «Indietro» dopo «Esci»
 - Già verificato (non rileggere): `docs/PEZZI.md` di PindotUI → pezzi usati come descritti

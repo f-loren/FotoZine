@@ -1,7 +1,7 @@
 {{define "top"}}<!doctype html>
 <html lang="{{lang}}" class="compatta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.}} · FotoZine</title>
-<link rel="stylesheet" href="/web/pindot/tema.css"><link rel="stylesheet" href="/web/pindot/pindot.css"><link rel="stylesheet" href="/web/tokens.css"><link rel="stylesheet" href="/web/app.css"><link rel="stylesheet" href="/web/common.css"><script src="/web/pindot/pindot.js" defer></script><script src="/web/i18n.js" defer></script><script src="/web/menu.js" defer></script><script src="/web/app.js" defer></script></head><body><p class="phone" role="note">{{t "common.phone"}}</p>{{end}}
+<link rel="stylesheet" href="/web/pindot/tema.css"><link rel="stylesheet" href="/web/pindot/pindot.css"><link rel="stylesheet" href="/web/tokens.css"><link rel="stylesheet" href="/web/app.css"><link rel="stylesheet" href="/web/common.css"><script src="/web/pindot/pindot.js" defer></script><script src="/web/i18n.js" defer></script><script src="/web/menu.js" defer></script><script src="/web/app.js" defer></script></head><body><div class="messaggio tinta-arancio phone" role="note">{{icon "warn"}}<div class="messaggio-t"><p>{{t "common.phone"}}</p></div></div>{{end}}
 
 {{define "person"}}<button type="button" class="av" popovertarget="io" data-name="{{.Name}}" aria-haspopup="menu" aria-label="{{t "menu.open" "name" .Name}}">{{.Initials}}</button>{{end}}
 

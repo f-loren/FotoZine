@@ -8,7 +8,7 @@ h1, h2, h3, p, figure, fieldset, legend { margin: 0; padding: 0; border: 0; }
 ul { list-style: none; margin: 0; padding: 0; }
 ::selection { background: var(--colore-giallo); color: var(--colore-inchiostro); }
 label:has(> .sr:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
-.phone { display: none; margin: 0; padding: 10px var(--spazio-grande); background: var(--colore-avviso-velo); color: var(--colore-avviso-testo); font-size: var(--corpo-secondario); }
+.phone { display: none; margin: var(--spazio-medio) var(--spazio-grande); }
 
 /* corpo */
 .bar { max-width: 1280px; }
@@ -29,6 +29,7 @@ label:has(> .sr:focus-visible) { outline: 3px solid var(--focus); outline-offset
 .issue { display: flex; gap: 18px; width: 400px; max-width: 100%; padding: var(--scheda-spazio); border-radius: var(--scheda-angolo); background: var(--colore-superficie); box-shadow: var(--ombra-bassa); }
 .issue:hover { box-shadow: var(--ombra-alta); }
 .pg { position: relative; display: block; width: 118px; flex: none; aspect-ratio: 148/210; background: var(--colore-carta); border-radius: var(--pagina-angolo); box-shadow: var(--ombra-bassa); overflow: hidden; }
+@media (max-width: 420px) { .pg { width: 84px; } } /* room for the name beside the cover */
 .pg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pg .t { position: absolute; left: 10%; right: 10%; bottom: 9%; font: 500 var(--corpo-secondario)/1.15 'Newsreader', Georgia, serif; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .pg.photo .t { color: var(--colore-carta); text-shadow: 0 1px 6px var(--colore-ombra-scritta); }
@@ -99,6 +100,7 @@ label:has(> .sr:focus-visible) { outline: 3px solid var(--focus); outline-offset
 .cap b { font-weight: var(--peso-risalto); color: var(--colore-inchiostro); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .cap button { padding: 0; border: 0; background: none; font-weight: var(--peso-risalto); color: var(--colore-inchiostro); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .cap .when { white-space: nowrap; }
+.cap:has(button) { flex-wrap: wrap; } /* «Senza autore» and the date on a narrow tile */
 .gone { max-width: 640px; margin-bottom: var(--spazio-piccolo); }
 
 /* la foto in grande: intera su fondo scuro, i comandi ai bordi */
@@ -119,7 +121,7 @@ label:has(> .sr:focus-visible) { outline: 3px solid var(--focus); outline-offset
 .center { min-height: 70vh; display: grid; place-items: center; padding: var(--spazio-ampio); }
 .center .empty > .btn, .center .row-acts { margin-top: var(--spazio-piccolo); }
 .msg { margin-bottom: var(--spazio-grande); }
-@media (max-width: 700px) { .phone { display: block; }
+@media (max-width: 700px) { .phone { display: flex; }
   .foot { flex-wrap: wrap; height: auto; padding: var(--spazio-ampio) var(--spazio-grande) var(--spazio-medio); } .foot .note { order: -1; flex-basis: 100%; }
   .body:has(+ .foot) { padding-bottom: 180px; } html:has(.foot) { scroll-padding-bottom: 140px; } }
 @media (max-height: 520px) { .foot { position: static; } .body:has(+ .foot) { padding-bottom: var(--spazio-ampio); } html:has(.foot) { scroll-padding-bottom: 0; } } /* a low window (or a zoomed one): the bar would cover the fields */

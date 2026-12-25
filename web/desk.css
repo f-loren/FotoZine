@@ -50,9 +50,7 @@ body.desk-page:has(#bar) { padding-bottom: 0; }
 .insp textarea.inp { height: 80px; min-height: 80px; }
 .scr .err { margin: 0; }
 .col { display: flex; flex-direction: column; align-items: stretch; gap: var(--spazio-piccolo); }
-.unit { position: relative; display: block; }
-.unit .inp { padding-right: 38px; }
-.unit em { position: absolute; right: 12px; top: 0; height: var(--campo-scrivania-altezza); display: grid; place-items: center; font-style: normal; font-size: var(--corpo-piccolo); color: var(--colore-grigio); pointer-events: none; }
+.fld-u > label { font-size: var(--corpo-piccolo); }
 
 .head, .row { display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-piccolo); }
 .head .btn.pri { flex: 1; --fianco: var(--spazio-minimo); }
@@ -96,13 +94,13 @@ body.desk-page:has(#bar) { padding-bottom: 0; }
 .sema[hidden] { display: none; } /* an empty spread has nothing to say about photos */
 .dims { display: grid; grid-template-columns: 1fr 1fr; gap: 10px var(--spazio-piccolo); }
 .dims.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; } /* a text: x, y and width on one line */
-.scr .dims.three .unit .inp { padding: 0 22px 0 var(--spazio-piccolo); font-size: var(--corpo-secondario); }
-.dims.three .unit em { right: 7px; font-size: 11px; }
+.scr .dims.three .fld-u > .inp { padding: 0 0 0 var(--spazio-piccolo); font-size: var(--corpo-secondario); }
+.dims.three .fld-u > label { padding-right: 7px; font-size: 11px; }
 .pair { display: flex; gap: 6px; }
 .pair .btn { flex: 1; min-width: 0; padding-inline: var(--spazio-1); overflow-wrap: normal; }
 .row .pair .btn { flex: none; min-width: max-content; }
 .row .pair { flex: none; }
-.row .unit { width: 84px; }
+.row .fld-u { width: 84px; }
 .pair .serif { font-family: Newsreader, serif; font-size: var(--corpo-campo-dito); } .pair .sans { font-family: 'Instrument Sans', sans-serif; } /* each in its own face, as on the page */
 .pan-b .btn { flex: 1; padding: 0; }
 .pan-b .ic { transform: rotate(var(--giro)); }
