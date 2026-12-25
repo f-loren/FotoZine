@@ -7,8 +7,9 @@
 - Non adottata la testata piena `bar fissa`: `DESIGN.md` vuole la barra che galleggia. Si può adottare se Lorenzo la vuole (sotto i 760 px serve qualche regola dell'app).
 - Controlli: prove Go con Chromium e `deskmath` verdi; schermate prima e dopo a 1280, 700 e 390 px, in italiano e in inglese; controllo in contesto pulito, un solo rilievo (il mockup `test/desk-states.html`), corretto.
 - Al deploy: nessuna impostazione nuova, il database non cambia.
-- Prossimo passo: prova in Safari sul Mac mini (`TestDev`), poi l'«unisci».
-- Restano aperti dalla consegna di prima: tasto destro col mouse vero, PDF, telefono vero, «Esci» + Indietro.
+- Prova in Safari sul Mac mini (25/12, 1440×900, italiano, senza mouse): icone, opzioni nella scheda, anello del fuoco, pannelli della scrivania a posto; creati i due PDF da tastiera (per farlo `TestDev` vuole un Chromium: `FOTOZINE_CHROME`). Maiusc+F10 non apre il menu di un oggetto in Safari (Ctrl+Invio sì); la PR non tocca quell'apertura.
+- Prossimo passo: l'«unisci», poi il commit a FrameClub tecnico e una riga a PindotUI (dal coordinatore).
+- Restano aperti: tasto destro e trascinamento col mouse vero, telefono vero, «Esci» + Indietro.
 
 ## Consegna 2026-12-25 (thread «Portare l'interfaccia di FotoZine su PindotUI») · UNITA
 - Stato: PR 52 unita il 25/12 su «unisci» di Lorenzo (commit 3c8c206), da installare dal FrameClub tecnico. Tutte le schermate, scrivania compresa, usano PindotUI 2026.12.5 con l'aspetto compatto (decisione 58). `web/pindot/` è la copia della libreria e non si modifica: lo controlla `pindot_test.go`.
