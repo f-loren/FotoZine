@@ -1,14 +1,14 @@
 # Stato
 
-## Consegna 2026-12-25 (thread «Portare l'interfaccia di FotoZine su PindotUI») · IN ATTESA DEL SÌ
-- Stato: ramo `claude/project-thread-lwm8zg`, PR aperta verso `main`. Tutte le schermate, scrivania compresa, usano PindotUI 2026.12.5 con l'aspetto compatto (decisione 58). `web/pindot/` è la copia della libreria e non si modifica: lo controlla `pindot_test.go`.
+## Consegna 2026-12-25 (thread «Portare l'interfaccia di FotoZine su PindotUI») · UNITA
+- Stato: PR 52 unita il 25/12 su «unisci» di Lorenzo (commit 3c8c206), da installare dal FrameClub tecnico. Tutte le schermate, scrivania compresa, usano PindotUI 2026.12.5 con l'aspetto compatto (decisione 58). `web/pindot/` è la copia della libreria e non si modifica: lo controlla `pindot_test.go`.
 - Nasce da: «Riscrivere l'interfaccia con PindotUI»
 - Checklist:
   - [x] Copia della libreria, tema, pagine, Esporta, scrivania
   - [x] Prove Go con Chromium e `deskmath` verdi; prove del browser allineate ai pezzi nuovi
   - [x] Controllo in contesto pulito: 4 rilievi (parole italiane sulle pagine inglesi, passo corrente cliccabile, fuoco del menu su una voce spenta, nome del menu delle iniziali), corretti senza un secondo giro
   - [x] Seconda passata (25/12, chiesta da Lorenzo): campi con unità della scrivania (`fld-u`), colonna dei fogli in Esporta (`pannello`) e avviso al telefono (`messaggio`) sono pezzi della libreria; con nomi lunghissimi, album vuoti e numeri da 24 pagine a 1280 e 800 px niente esce dalla pagina; corretti «Senza autore» che andava a capo male e le schede dei numeri strette al telefono. Non riviste in contesto pulito (solo stile e marcatura, prove verdi)
-  - [ ] «Unisci» di Lorenzo, poi messaggio a FrameClub tecnico (database e impostazioni non cambiano)
+  - [x] «Unisci» di Lorenzo; commit e prove passati al coordinatore per FrameClub tecnico; mancanze della libreria nella issue 1 di f-loren/PindotUI
   - [x] Prova in Safari sul Mac mini (dati finti, anche col mouse): gesti della scrivania, menu, avvisi, anello del fuoco a posto; corretti i tre difetti estetici trovati. Non provati: PDF, telefono vero, tasto destro tenuto premuto, suggerimento al passaggio sopra i pulsanti
   - [ ] Lorenzo: una decina di tasti destri su una foto e un clic sul vuoto col suo mouse (col mouse simulato, se Safari perde un rilascio, il menu trattiene i clic: `desk.js`, `setPointerCapture` in `openMenu`)
 - Già verificato (non rileggere): `docs/PEZZI.md` di PindotUI → pezzi usati come descritti
@@ -18,7 +18,7 @@
 - Da fare quando capita: `.impeccable/design.json` è quello di prima della libreria (rigenerarlo con `impeccable document`); `TestChooseBrowser` fallisce a volte, anche su `main` prima di questo lavoro.
 - Al deploy: nessuna impostazione nuova, il database non cambia.
 - Da decidere a parte: dopo «Esci», tornando indietro più volte, scrivania ed Esporta rientrano se l'accesso del club è ancora aperto (anche su `main`: vanno al login invece che a «Sei uscito»).
-- Prossimo passo: «unisci» di Lorenzo.
+- Prossimo passo: dopo l'installazione, il controllo del tasto destro qui sopra e le prove non fatte.
 
 ## Consegna 2026-12-23 (stesso thread, misure in un elenco unico) · UNITA
 - Stato: colori e misure in `docs/tokens.json`, `web/tokens.css` generato e caricato da tutte le schermate (decisione 57). Niente cambia a video. PR 50 unita il 23/12 su «unisci» di Lorenzo (commit 4e2ad57), da installare dal FrameClub tecnico.
