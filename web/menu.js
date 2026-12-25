@@ -21,13 +21,14 @@
 <form method="post" action="/esci"><button class="menu-v menu-out"></button></form>`;
   menu.querySelector(`[value="${fz.lang}"]`)?.setAttribute('aria-current', 'true');
   fz.ready.then(() => {
-    menu.setAttribute('aria-label', fz.t('lang.menu'));
     menu.querySelector('.menu-g').setAttribute('aria-label', fz.t('lang.menu'));
     menu.querySelector('.menu-out').textContent = fz.t('common.logout');
   });
   document.body.append(menu);
   addEventListener('click', (e) => {
     const b = e.target.closest?.('[popovertarget=io]');
-    if (b) menu.querySelector('.who').textContent = b.dataset.name;
+    if (!b) return;
+    menu.querySelector('.who').textContent = b.dataset.name;
+    menu.setAttribute('aria-label', b.getAttribute('aria-label')); // «Menu di …», not the name of the languages inside
   }, true);
 })();

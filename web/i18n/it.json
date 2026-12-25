@@ -1,7 +1,8 @@
 {
  "album_n.one": "{n} album",
  "album_n.other": "{n} album",
- "author.label": "Nome dell'autore",
+ "author.err_name": "Scrivi il nome dell'autore.",
+"author.label": "Nome dell'autore",
  "author.note": "Lo scrivi una volta sola: vale in tutti i numeri.",
  "author.title": "Chi ha scattato questa foto?",
  "bar.back": "Indietro",

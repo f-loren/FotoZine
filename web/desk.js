@@ -1059,6 +1059,8 @@ function openMenu(x, y) {
   ctx.setAttribute('aria-label', t('menu.label'));
   ctx.innerHTML = menuItems();
   window.menu.apri({ x, y }, ctx);
+  // from the keyboard the library chooses the first row, even a shut one
+  if (document.activeElement.getAttribute('aria-disabled') === 'true') $('[aria-disabled=false]', ctx)?.focus();
   // on a Mac the press that opens it has not ended yet: its release must not close the menu
   if (pointer !== null) try { ctx.setPointerCapture(pointer); } catch { /* the pointer is gone already */ }
 }

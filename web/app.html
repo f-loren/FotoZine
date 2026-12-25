@@ -63,7 +63,7 @@
 <div class="guide"><h1 class="h1">{{t "settings.title"}}</h1><p class="lead">{{t "settings.lead"}}</p></div>
 {{range .Errors}}<p class="err msg" role="alert">{{.}}</p>{{end}}
 <div class="setup"><div>
-<div class="fld"><label class="fld-l" for="nome">{{t "new.name"}}</label><input class="inp" id="nome" name="name" type="text" value="{{.Name}}" maxlength="120" required autocomplete="off" aria-describedby="nome-n"><span class="hint" id="nome-n">{{t "settings.name_note"}}</span></div>
+<div class="fld"><label class="fld-l" for="nome">{{t "new.name"}}</label><input class="inp" id="nome" name="name" type="text" value="{{.Name}}" maxlength="120" required data-vuoto="{{t "settings.err_name"}}" autocomplete="off" aria-describedby="nome-n"><span class="hint" id="nome-n">{{t "settings.name_note"}}</span></div>
 <fieldset class="fld"><legend class="fld-l">{{t "new.pages"}}</legend><div class="chips pages">
 {{range .Pages}}<label><input type="radio" name="pages" value="{{.N}}"{{if .On}} checked{{end}}><span>{{.N}} <small>{{t "new.sheets" "n" (print .Sheets)}}</small></span></label>{{end}}
 </div><span class="hint">{{t "settings.pages_note"}}</span></fieldset>
@@ -86,7 +86,7 @@
 {{define "choose"}}{{template "top" .Name}}
 <header class="bar"><div class="bar-nav"><a class="bar-l bar-back" href="/"><span class="sr">{{t "common.back"}}, </span>{{icon "back"}}<span class="bar-title">{{.Name}}</span></a></div>
 <div class="acts"><a class="btn ib" href="/numero/{{.ID}}/impostazioni?da=foto" aria-label="{{t "settings.title"}}" title="{{t "settings.title"}}">{{icon "settings"}}</a>
-<a class="btn passo" href="/numero/{{.ID}}/foto" aria-current="step"><b>1</b>{{t "choose.step1"}}</a><a class="btn passo" href="/numero/{{.ID}}/scrivania"><b>2</b>{{t "choose.step2"}}</a><a class="btn passo" href="/numero/{{.ID}}/esporta"><b>3</b>{{t "choose.step3"}}</a>
+<a class="btn passo" aria-current="step"><b>1</b>{{t "choose.step1"}}</a><a class="btn passo" href="/numero/{{.ID}}/scrivania"><b>2</b>{{t "choose.step2"}}</a><a class="btn passo" href="/numero/{{.ID}}/esporta"><b>3</b>{{t "choose.step3"}}</a>
 <a class="btn pri" href="/numero/{{.ID}}/scrivania">{{t "choose.step2"}}{{icon "arrow"}}</a></div>
 <div class="bar-stato"><span class="tray-n" id="tavolo" data-n="{{.Tray}}">{{tn "choose.tray" .Tray}}</span>{{template "person" .Me}}</div></header>
 <main class="body" data-issue="{{.ID}}">
@@ -114,7 +114,7 @@
 <dialog class="foglio" id="autore" aria-labelledby="autore-t"><form method="post" action="/numero/{{.ID}}/autore"><h2 class="sh-t" id="autore-t">{{t "author.title"}}</h2>
 <div class="sh-body"><p class="note">{{t "author.note"}}</p>
 <input type="hidden" name="file" value=""><input type="hidden" name="album" value="{{.Only}}">
-<div class="fld"><label class="fld-l" for="autore-nome">{{t "author.label"}}</label><input class="inp" id="autore-nome" type="text" name="name" list="persone" maxlength="80" required autocomplete="off"></div><datalist id="persone">{{range .People}}<option value="{{.}}">{{end}}</datalist></div>
+<div class="fld"><label class="fld-l" for="autore-nome">{{t "author.label"}}</label><input class="inp" id="autore-nome" type="text" name="name" list="persone" maxlength="80" required data-vuoto="{{t "author.err_name"}}" autocomplete="off"></div><datalist id="persone">{{range .People}}<option value="{{.}}">{{end}}</datalist></div>
 <div class="sh-foot"><button class="btn" type="button" data-chiudi>{{t "common.cancel"}}</button><button class="btn pri" type="submit">{{t "common.save"}}</button></div></form></dialog>
 <dialog class="foglio" id="togli" role="alertdialog" aria-labelledby="togli-h" aria-describedby="togli-t"><form method="dialog"><h2 class="sh-t" id="togli-h">{{t "remove.title"}}</h2><div class="sh-body"><p id="togli-t"></p></div>
 <div class="sh-foot"><button class="btn" value="no" autofocus>{{t "common.cancel"}}</button><button class="btn pri" value="si">{{t "remove.confirm"}}</button></div></form></dialog>

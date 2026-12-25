@@ -1407,6 +1407,12 @@ T('50: la riga del colophon si scrive a destra: l\'altra finestra la vede, non l
     assert.equal(await b.locator('#f-free').inputValue(), 'Stampato a casa');
     await b.keyboard.press('ArrowDown'); await b.waitForTimeout(700); await saved(b);
     assert.equal((await onSpread(7, 5))[0].free, 'Stampato a casa');
+    // the colophon cannot be duplicated: from the keyboard the menu starts on the first row that can be pressed
+    await a.click('[data-act=add-text]'); await saved(a);
+    await a.keyboard.press('Control+c');
+    await a.locator(col).focus();
+    await a.keyboard.press('Shift+F10');
+    assert.equal(await a.evaluate(() => document.activeElement.dataset.act), 'paste');
   }, { issue: 5, pos: 7 });
 });
 

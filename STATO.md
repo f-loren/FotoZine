@@ -1,5 +1,22 @@
 # Stato
 
+## Consegna 2026-12-25 (thread «Portare l'interfaccia di FotoZine su PindotUI») · IN ATTESA DEL SÌ
+- Stato: ramo `claude/project-thread-lwm8zg`, PR aperta verso `main`. Tutte le schermate, scrivania compresa, usano PindotUI 2026.12.5 con l'aspetto compatto (decisione 58). `web/pindot/` è la copia della libreria e non si modifica: lo controlla `pindot_test.go`.
+- Nasce da: «Riscrivere l'interfaccia con PindotUI»
+- Checklist:
+  - [x] Copia della libreria, tema, pagine, Esporta, scrivania
+  - [x] Prove Go con Chromium e `deskmath` verdi; prove del browser allineate ai pezzi nuovi
+  - [x] Controllo in contesto pulito: 4 rilievi (parole italiane sulle pagine inglesi, passo corrente cliccabile, fuoco del menu su una voce spenta, nome del menu delle iniziali), corretti senza un secondo giro
+  - [ ] «Unisci» di Lorenzo, poi messaggio a FrameClub tecnico (database e impostazioni non cambiano)
+  - [ ] Prova in Safari sul Mac mini: tasto destro, menu, avvisi, «Indietro» dopo «Esci»
+- Già verificato (non rileggere): `docs/PEZZI.md` di PindotUI → pezzi usati come descritti
+- Decisioni nuove: 58 in `docs/INTENZIONI.md`
+- Proposte aperte (in attesa del sì): nessuna
+- Cambia a video rispetto a prima: superfici bianche; avvisi brevi con la durata della libreria; comandi della barra al centro (a destra se il nome è lungo); «Pagine» in scelte piccole; righe dei menu più alte.
+- Da fare quando capita: `.impeccable/design.json` è quello di prima della libreria (rigenerarlo con `impeccable document`); `TestChooseBrowser` fallisce a volte, anche su `main` prima di questo lavoro.
+- Al deploy: nessuna impostazione nuova, il database non cambia.
+- Prossimo passo: prova sul Mac mini.
+
 ## Consegna 2026-12-23 (stesso thread, misure in un elenco unico) · UNITA
 - Stato: colori e misure in `docs/tokens.json`, `web/tokens.css` generato e caricato da tutte le schermate (decisione 57). Niente cambia a video. PR 50 unita il 23/12 su «unisci» di Lorenzo (commit 4e2ad57), da installare dal FrameClub tecnico.
 - Lo studio di adeguamento è chiuso: ogni punto è su `main` (PR 42, 44, 46, 47, 49, 50).

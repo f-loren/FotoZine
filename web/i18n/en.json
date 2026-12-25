@@ -1,7 +1,8 @@
 {
  "album_n.one": "{n} album",
  "album_n.other": "{n} albums",
- "author.label": "Author's name",
+ "author.err_name": "Enter the author's name.",
+"author.label": "Author's name",
  "author.note": "You write it once: it holds in every issue.",
  "author.title": "Who took this photo?",
  "bar.back": "Back",

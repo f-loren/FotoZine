@@ -24,7 +24,7 @@ body.desk-page:has(#bar) { padding-bottom: 0; }
 .scr .bar { position: absolute; left: 0; right: 0; top: 0; height: var(--testata-altezza); max-width: none; margin: 0; padding: 0 var(--griglia-bordo); z-index: var(--livello-barra-scrivania); }
 .scr .bar::before, .scr .bar::after { display: none; }
 .scr .bar > .acts { position: static; width: auto; margin: 0 0 0 auto; }
-.scr .bar > .bar-stato { margin-left: 0; }
+@media (max-width: 759px) { .scr .bar > .bar-stato { margin-left: 0; } }
 .sub { flex: none; color: var(--colore-grigio); font-size: var(--corpo-secondario); white-space: nowrap; }
 .people { display: flex; padding-left: var(--spazio-2); }
 .people .av { margin-left: -6px; color: var(--colore-superficie); background: var(--colore-grigio); box-shadow: 0 0 0 2px var(--colore-superficie); }
