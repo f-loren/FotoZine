@@ -18,6 +18,6 @@
   - `.impeccable/design.json` è di prima di PindotUI: rigenerarlo con `/impeccable document`
 - Già verificato (non rileggere): online non c'è una scansione libera a 16 bit con profilo → prova dei colori già fatta (PR 21); `pdfcpu booklet` gira le pagine → il libretto lo compone Chromium (42)
 - Decisioni nuove: nessuna (l'ultima è la 58 in `docs/INTENZIONI.md`)
-- Proposte aperte (in attesa del sì): aggiornare PindotUI alla 2026.12.11, saltando la 2026.12.10; correggere «Esci»; se un altro sostituisce la foto che ho spostato, ⌘Z tiene la foto nuova ma non annulla lo spostamento: va bene così?
+- Proposte aperte (in attesa del sì): aggiornare PindotUI alla 2026.12.12; correggere «Esci»; se un altro sostituisce la foto che ho spostato, ⌘Z tiene la foto nuova ma non annulla lo spostamento: va bene così?
 - Rami aperti: «Installare FotoZine sul Mac», per ora solo un piano
 - Prossimo passo: le risposte di Lorenzo alle proposte, poi l'installazione e le prove qui sopra
