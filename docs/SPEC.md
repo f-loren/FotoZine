@@ -1,4 +1,4 @@
-Specifica del 14/12/2026, con le decisioni 1-41. I numeri fra parentesi sono le decisioni di `docs/INTENZIONI.md`, l'unico registro: qui se ne cita il numero, non il testo. **Proposta** vuol dire scelta fatta da Claude, che vale finché Lorenzo non dice altro.
+Specifica del 14/12/2026, aggiornata con le decisioni prese dopo (l'ultima che tocca il comportamento è la 56). I numeri fra parentesi sono le decisioni di `docs/INTENZIONI.md`, l'unico registro: qui se ne cita il numero, non il testo. **Proposta** vuol dire scelta fatta da Claude, che vale finché Lorenzo non dice altro.
 
 Altri documenti che questa specifica dà per letti: `docs/PERCORSO.md` (passi e schermate), `DESIGN.md` (aspetto e misure dell'interfaccia), i mockup approvati in `docs/mockup/aspetto-scelto-2026-12-14/` e la prova guidata in `docs/prova-guidata/` (33), che mostra come funziona la scrivania. Dove dicono cose diverse vale quest'ordine: questa specifica, poi la prova guidata, poi i mockup, poi il percorso. Per esempio la schermata «Doppie pagine» del percorso è diventata la striscia delle pagine della scrivania, e le «caselle» del percorso e dei mockup vengono dalla decisione 26, superata dalla 29.
 
@@ -9,7 +9,7 @@ Altri documenti che questa specifica dà per letti: `docs/PERCORSO.md` (passi e 
 - **Chi la usa.** I membri di un gruppo fotografico, sul server del gruppo, con il login del club (4). Una installazione serve un gruppo solo (proposta).
 - **Carico.** 5-10 persone, pochi numeri all'anno, 8-24 pagine e 12-40 foto per numero, al massimo 3-4 persone insieme sullo stesso numero. Le uniche cose pesanti sono le anteprime degli originali (una volta per foto) e il PDF finale.
 - **Dove.** Un computer con un browser recente. Le schermate sono disegnate a 1280 × 800 (`DESIGN.md`, Layout); la scrivania si adatta alla finestra fino a 600 × 320 px, anche quando il browser è ingrandito, e sotto un avviso chiede una finestra più grande (52). Il telefono no: da lì FotoZine dice di aprirla dal computer (41).
-- **Fuori dalla 0.1.** Ciò che la Destinazione di INTENZIONI mette nella 0.2, nella 0.3 e «più avanti», e il Fuori perimetro (34). In più, proposte: riordinare le doppie pagine trascinandole; condividere un numero personale con una persona sola (nella 0.1 lo si passa al gruppo intero); ingrandire una foto dentro la sua cornice; comandi per portare un oggetto sopra o sotto un altro.
+- **Fuori dalla 0.1.** Ciò che la Destinazione di INTENZIONI mette nella 0.2, nella 0.3 e «più avanti», e il Fuori perimetro (34). In più, proposte: riordinare le doppie pagine trascinandole; condividere un numero personale con una persona sola (nella 0.1 lo si passa al gruppo intero); ingrandire una foto dentro la sua cornice.
 
 ## 2. Flusso
 

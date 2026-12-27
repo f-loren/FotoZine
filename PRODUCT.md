@@ -37,7 +37,7 @@ Le foto stanno già sul server del gruppo, negli album condivisi, e si leggono s
 
 ## Brand Commitments
 
-Nome FotoZine (7). Aspetto: la Tela di FrameClub con il contrasto morbido di «Mostra» (31); regole in `DESIGN.md` (32).
+Nome FotoZine (7). Aspetto: i pezzi di PindotUI in versione compatta (58), nati dalla Tela di FrameClub (31); regole in `DESIGN.md` (32).
 
 ## Evidence on Hand
 
