@@ -47,7 +47,6 @@ body.desk-page:has(#bar) { padding-bottom: 0; }
 .scr .fld-l { padding: 0; }
 .insp textarea.inp { height: 80px; min-height: 80px; }
 .scr .err { margin: 0; }
-.col { display: flex; flex-direction: column; align-items: stretch; gap: var(--spazio-piccolo); }
 .fld-u > label { font-size: var(--corpo-piccolo); }
 
 .head, .row { display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-piccolo); }

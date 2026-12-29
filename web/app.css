@@ -82,18 +82,9 @@ ul { list-style: none; margin: 0; padding: 0; }
 .tools { display: flex; gap: var(--spazio-piccolo); align-items: center; flex-wrap: wrap; margin-bottom: var(--spazio-piccolo); }
 .tools .chips { min-width: 0; }
 .tools .ord { margin-left: auto; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 14px var(--spazio-medio); }
+.miniature { --mini-lato: 124px; --mini-forma: 3/2; } /* the grid and the tick are the library's */
 .tw { position: relative; margin: 0; min-width: 0; }
 .tw form { margin: 0; }
-.th { position: relative; display: block; width: 100%; aspect-ratio: 3/2; padding: 0; border: 0; border-radius: var(--miniatura-angolo); overflow: hidden; background: var(--colore-foto-fondo); cursor: pointer; }
-.th img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tw.on .th { outline: 3px solid var(--colore-inchiostro); outline-offset: 2px; }
-.tw .th:focus-visible { outline: 3px dashed var(--colore-inchiostro); outline-offset: 5px; }
-.chk { position: absolute; left: 6px; top: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--colore-carta-velata); border: 1.5px solid var(--colore-contorno-foto); display: grid; place-items: center; color: var(--colore-carta); }
-.chk .ic { width: 13px; height: 13px; opacity: 0; }
-.tw.on .chk { background: var(--colore-inchiostro); border-color: var(--colore-carta); }
-.tw.on .chk .ic { opacity: 1; }
-.cnt { position: absolute; right: 5px; bottom: 5px; font: 500 var(--corpo-segno)/1 var(--carattere-famiglia); background: var(--colore-conto); color: var(--colore-carta); padding: 3px 6px; border-radius: var(--pagina-angolo); }
 .cap { display: flex; justify-content: space-between; gap: 6px; padding: var(--spazio-minimo) 2px 0; font-size: var(--corpo-didascalia); color: var(--colore-grigio); }
 .cap b { font-weight: var(--peso-risalto); color: var(--colore-inchiostro); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .cap button { padding: 0; border: 0; background: none; font-weight: var(--peso-risalto); color: var(--colore-inchiostro); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }

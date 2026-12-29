@@ -122,6 +122,8 @@ Ombre, angoli e misure dei pezzi comuni sono di PindotUI (col mouse: pulsante 32
 ## Components
 - **Barra galleggiante** (PindotUI): a sinistra Indietro con il nome del numero (sulla scrivania anche la doppia aperta); al centro Impostazioni, i passi (Scegli le foto · Impagina · Esporta) e il comando che porta avanti; a destra le persone presenti. Se il nome è lungo, i comandi vanno a destra.
 - **Comandi**: i `btn` di PindotUI (`pri`, `ib`, `piccolo`, `ampio`, `passo`). Scelta accesa (`aria-pressed`): fondo chiaro e contorno scuro, mai un riempimento nero (decisione 52).
+- **Comandi dell'ispettore**: in riga senza fondo, con icona e parola (`comandi` di PindotUI).
+- **Foto da scegliere**: le `miniature` di PindotUI in 3:2; la scelta ha contorno e spunta in alto a sinistra, «usata N volte» in basso.
 - **Zoom**: in un comando `tasto` meno, la percentuale (100% = grande come sulla carta), più, «Adatta».
 - **Opzione grande** (Il gruppo / Solo io, A casa / In copisteria, gli album): scheda con icona su `tasto`, titolo e una riga di spiegazione, spunta tonda in alto a destra; scelta = contorno `inchiostro` da 2 px.
 - **Libreria delle foto**: miniature 3:2 in due colonne, con il numero di cuori su un fondo nero al 66%; trascinate sulla pagina dove si vuole.

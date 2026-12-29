@@ -23,29 +23,50 @@
     errore: "Errore: ",
     nonInviato: "Il modulo non è stato inviato",
     azioni: "Azioni",
-    annulla: "Annulla"
+    annulla: "Annulla",
+    togli: "Togli «{nome}»",
+    aggiunta: "Aggiunta «{nome}»",
+    tolta: "Tolta «{nome}»",
+    nessunaScelta: "Nessuna scelta",
+    unaScelta: "1 scelta",
+    scelte: "{n} scelte"
   }, window.pindotParole);
 
   var voce = document.createElement("div"); // l'unica regione che parla ai lettori di schermo
   voce.className = "sr";
   voce.setAttribute("aria-live", "polite");
+  voce.setAttribute("data-pindot-voce", ""); // le linguette ignorano questa, non le zone aria-live dell'app
   document.body.appendChild(voce);
 
   function ferma(e) { e.preventDefault(); e.stopImmediatePropagation(); }
 
   // e.pindotDoppio: il clic è il seguito di un gesto (doppio clic o tocco). Safari e Firefox col dito danno detail 1
   // a tutti e due: conta anche quanto è vicino al clic di prima. Col mouse il conto c'è e vale solo quello.
-  // detail 0 (tastiera, script) non conta mai. Il seguito che cade in un'altra finestra, menu o avviso (o ne esce) si ferma:
-  // il primo ha aperto o chiuso qualcosa, e lì sotto c'è ciò che non si è ancora visto.
+  // detail 0 (tastiera, script) non conta mai. Il seguito che cade in un'altra finestra, menu, avviso o nella barra (o ne esce) si ferma:
+  // il primo ha aperto o chiuso qualcosa, e lì sotto c'è ciò che non si è ancora visto. Le barre sono un posto solo, anche riscritte.
+  // Dentro la barra, che fra due schermate resta, il seguito preme solo un comando che all'inizio del gesto stava già lì con lo stesso
+  // nome, o uno col nome di quello premuto (l'app che la riscrive a ogni clic: ↶ o «Successiva» premuti svelti). Le cifre non contano:
+  // «Annulla (9)» e «Annulla (8)» sono lo stesso comando
   // Su window in cattura e per primo: lo leggono gli altri ascoltatori del clic
   var ultimo = null, tipo = ""; // tipo: di quando il dito si appoggia, perché Safari può chiamare «mouse» il clic di un tocco
+  var COMANDI = "a,button,summary,label,[role=button]";
+  function nomeComando(c) { return ((c.getAttribute("aria-label") || "") + c.textContent).replace(/[\s\d]+/g, ""); }
+  function fermoLi(r, c) { var o = c.getBoundingClientRect(); return Math.hypot(o.left - r.left, o.top - r.top) < SPOSTA_MAX; } // quello accanto può scivolare sotto il dito
   window.addEventListener("pointerdown", function (e) { tipo = e.pointerType; }, true);
   window.addEventListener("click", function (e) {
     if (!e.detail) return;
-    e.pindotDoppio = e.detail > 1 || tipo !== "mouse" && !!ultimo && e.timeStamp - ultimo.t < DOPPIO_MS && Math.hypot(e.clientX - ultimo.x, e.clientY - ultimo.y) < DOPPIO_PX;
-    var dove = e.target.closest && e.target.closest("dialog,.toast"), altrove = e.pindotDoppio && ultimo && dove !== ultimo.dove;
-    if (e.pindotDoppio && ultimo) dove = ultimo.dove; // tutto il gesto conta da dove è cominciato
-    ultimo = { t: e.timeStamp, x: e.clientX, y: e.clientY, dove: dove };
+    // lontano dal clic di prima il gesto è un altro: il suo primo clic si è perso, perché l'app ha riscritto il comando alla pressione
+    if (ultimo && Math.hypot(e.clientX - ultimo.x, e.clientY - ultimo.y) >= DOPPIO_PX) ultimo = null;
+    e.pindotDoppio = e.detail > 1 || tipo !== "mouse" && !!ultimo && e.timeStamp - ultimo.t < DOPPIO_MS;
+    var dove = e.target.closest && e.target.closest("dialog,.toast,.bar,.riquadro"), comando = e.target.closest && e.target.closest(COMANDI);
+    var barra = !!dove && dove.matches(".bar"), altrove = false, nome = comando && nomeComando(comando), cera = new Map();
+    if (barra) dove = "barra";
+    if (e.pindotDoppio && ultimo) {
+      var prima = ultimo.cera.get(comando);
+      altrove = dove !== ultimo.dove || barra && !!comando && ultimo.nome !== nome && !(prima && prima.nome === nome && fermoLi(prima.r, comando));
+      dove = ultimo.dove; nome = ultimo.nome; cera = ultimo.cera; // tutto il gesto conta da dove è cominciato
+    } else if (barra) document.querySelectorAll(".bar :is(" + COMANDI + ")").forEach(function (c) { if (c.getClientRects().length) cera.set(c, { nome: nomeComando(c), r: c.getBoundingClientRect() }); });
+    ultimo = { t: e.timeStamp, x: e.clientX, y: e.clientY, dove: dove, nome: nome, cera: cera };
     if (altrove) ferma(e);
   }, true);
 
@@ -75,10 +96,10 @@
     e.setAttribute("aria-hidden", "true");
     e.textContent = testo;
     if (e.showPopover) e.popover = "manual"; // nel livello più alto: si vede anche sopra una finestra aperta
-    document.body.appendChild(e);
+    ((!e.showPopover && window.pindot.inCima && window.pindot.inCima()) || document.body).appendChild(e);
     etichetta = { el: e, da: da, nome: nome, t: ms && setTimeout(togliEtichetta, ms) };
     // chiudendo un menu il browser ridà il fuoco mentre ancora non lascia aprire un popover: si riprova un giro dopo
-    if (e.popover) try { e.showPopover(); } catch (x) { setTimeout(function () { if (e.isConnected) { e.showPopover(); piazza(); } }); }
+    if (e.popover) try { e.showPopover(); } catch (x) { setTimeout(function () { if (e.isConnected) try { e.showPopover(); piazza(); } catch (y) {} }); }
     piazza();
   }
 
@@ -139,13 +160,14 @@
     clearTimeout(a.parla);
     rimettiNodi(a);
     el.classList.remove("conferma");
+    if (el.closest(".bar")) window.pindot.barre(); // armata non si riordinava; la misura arriva al fotogramma dopo
     ATTRIBUTI.forEach(function (nome, i) {
       if (a.prima[i] === null) el.removeAttribute(nome);
       else el.setAttribute(nome, a.prima[i]);
     });
     STILI.forEach(function (nome, i) { el.style[nome] = a.stile[i]; });
     if (etichetta && etichetta.da === el) togliEtichetta();
-    voce.textContent = "";
+    if (voce.textContent === a.testo) voce.textContent = "";
   }
 
   function arma(el) {
@@ -335,7 +357,9 @@
     if (!el.validity || !TESTI.test(el.type)) return;
     var mio = messi.get(el);
     if (el.validity.customError && el.validationMessage !== mio) return;
-    if (el.required && el.value && !el.value.trim()) {
+    // nella ricerca con le parole value non dice gli spazi: ci sono se al browser il campo non sembra vuoto
+    var pieno = el.value || el.pindotVoci && el.willValidate && !el.validity.valueMissing;
+    if (el.required && pieno && !el.value.trim()) {
       var m = testo(el, "data-vuoto") || PAROLE.spazi;
       el.setCustomValidity(m);
       messi.set(el, m);
@@ -384,8 +408,15 @@
     var gruppo = el.type === "radio" && el.closest("fieldset");
     var l = gruppo ? gruppo.querySelector("legend") : el.labels && el.labels[0];
     var copia = l && l.cloneNode(true);
-    if (copia) copia.querySelectorAll("select,textarea,.hint,.err,.sr").forEach(function (x) { x.remove(); });
-    return copia && copia.textContent.replace(PAROLE.facoltativo, "").trim() || el.getAttribute("aria-label") || el.name;
+    if (copia) copia.querySelectorAll("select,textarea,.hint,.err,.sr,.parole").forEach(function (x) { x.remove(); });
+    var daEtichetta = copia && copia.textContent.replace(PAROLE.facoltativo, "").trim();
+    if (daEtichetta) return daEtichetta;
+    var lb = el.getAttribute("aria-labelledby");
+    if (lb) {
+      var daId = lb.split(/\s+/).map(function (id) { var n = id && document.getElementById(id); return n ? n.textContent.trim() : ""; }).filter(Boolean).join(" ").replace(PAROLE.facoltativo, "").trim();
+      if (daId) return daId;
+    }
+    return el.getAttribute("aria-label") || el.name;
   }
 
   // split e join: nel nome «$&» resta com'è
@@ -410,7 +441,7 @@
       riga.id = "pd-errore-" + ++numero; // non dall'id del campo: con uno spazio non si potrebbe citare
       riga.dataset.nostra = "";
       var fld = el.closest(".fld");
-      if (!fld) (el.closest(".fld-u,.fld-riga,label") || el).after(riga);
+      if (!fld) (el.closest(".fld-u,.parole,.fld-riga,label") || el).after(riga);
       else if (fld.tagName === "LABEL") fld.after(riga);
       else fld.append(riga);
     }
@@ -541,6 +572,9 @@
     if (!el.validity) return;
     spazi(el);
     daRivedere.add(el);
+    // lo slider scrive nel campo accanto senza eventi: si rivede anche quello
+    var riga = el.matches("input.slider") && el.closest(".slider-riga"), campo = riga && riga.querySelector("input.inp");
+    if (campo) daRivedere.add(campo);
     setTimeout(rivedi);
   }
   document.addEventListener("input", cambiato, true);
@@ -574,7 +608,13 @@
     if (meta && !meta.matches("input,select,textarea,button")) meta = meta.querySelector("input:checked:enabled") || meta.querySelector("input:enabled:not([type=hidden]),select:enabled,textarea:enabled");
     if (!meta) return;
     e.preventDefault();
-    for (var d = meta.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+    for (var d = meta.closest("details"); d; d = d.parentElement.closest("details")) {
+      // si apre di colpo: mentre l'altezza cresce (pindot.css) lo scorrimento qui sotto si fermerebbe a metà
+      d.style.interpolateSize = "numeric-only";
+      d.open = true;
+      d.offsetHeight;
+      d.style.interpolateSize = "";
+    }
     meta.focus({ preventScroll: true });
     if (riquadroDi(meta)) {
       // «nearest»: la pagina dietro resta ferma. Prima la riga d'errore, poi il campo: non restano sotto il piede
@@ -617,14 +657,15 @@
   // ========== barra: «lunga» quando il nome non ci sta coi comandi al centro, il nome intero nel title se restano i puntini, le altezze per velo e fuoco ==========
   var giroBarre = 0;
   function misuraBarre() {
-    var radice = document.documentElement.style;
-    document.querySelectorAll(".bar").forEach(function (barra, n) {
+    var radice = document.documentElement.style, prima = false;
+    document.querySelectorAll(".bar").forEach(function (barra) {
       var nome = barra.querySelector(".bar-title"), comandi = barra.querySelector(":scope > .acts");
+      var fissaGrande = barra.matches(".fissa") && matchMedia("(min-width:760px)").matches;
       if (nome) {
         // a conferma armata la barra non si riordina: il secondo tocco deve cadere dove è caduto il primo
         if (!barra.querySelector(".conferma")) {
           barra.classList.remove("lunga");
-          if (nome.scrollWidth > nome.clientWidth) barra.classList.add("lunga");
+          if (!fissaGrande && nome.scrollWidth > nome.clientWidth) barra.classList.add("lunga");
         }
         // un title scritto dall'app resta com'è
         if (nome.scrollWidth > nome.clientWidth && (!nome.title || nome.dataset.tagliato)) {
@@ -643,27 +684,54 @@
       }).length >= 3);
       var alti = comandi && comandi.offsetHeight;
       if (alti) barra.style.setProperty("--comandi-alti", alti + "px");
-      if (n) return; // per la pagina vale la prima barra
+      if (prima || !barra.offsetHeight) return; // per la pagina vale la prima barra visibile
+      prima = true;
       // la zona sicura in alto la aggiunge chi usa --barra-alta: nella barra fissa sta dentro (padding: 8 e la zona sopra, 7 e il filo sotto)
-      var st = getComputedStyle(barra), sicura = barra.matches(".fissa") && matchMedia("(min-width:760px)").matches
+      var st = getComputedStyle(barra), sicura = fissaGrande
         ? parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - parseFloat(st.borderBottomWidth) : 0;
       radice.setProperty("--barra-alta", barra.offsetHeight - sicura + "px");
       if (alti) radice.setProperty("--comandi-alti", alti + "px");
     });
+    if (!prima && document.querySelector(".bar")) radice.setProperty("--barra-alta", "0px"); // tutte nascoste
+    // il riepilogo che resta in alto: lo spazio che copre, per il fuoco
+    var fermo = Array.prototype.find.call(document.querySelectorAll(".riepilogo"), function (r) { return r.offsetHeight; });
+    if (fermo) document.documentElement.style.setProperty("--riepilogo-alto", fermo.offsetHeight + "px");
   }
   // una volta per fotogramma, senza rimandare: chi cambia la pagina a ogni fotogramma non la ferma
   function pianificaBarre() {
     if (!giroBarre) giroBarre = requestAnimationFrame(function () { giroBarre = 0; misuraBarre(); });
   }
   var occhioBarre = new ResizeObserver(pianificaBarre);
+  window.pindot.barre = pianificaBarre; // per disarma()
   function guardaBarre() {
-    document.querySelectorAll(".bar, .bar > .acts, .bar-title").forEach(function (el) { occhioBarre.observe(el); });
+    document.querySelectorAll(".bar, .bar > .acts, .bar-title, .riepilogo").forEach(function (el) { occhioBarre.observe(el); });
     pianificaBarre();
   }
   // anche le barre nate dopo e i comandi cambiati
-  new MutationObserver(guardaBarre).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
+  var SELB = ".bar,.riepilogo";
+  function toccaBarra(n) { return n.nodeType === 1 && (n.matches(SELB) || !!n.querySelector(SELB)); }
+  new MutationObserver(function (cambi) {
+    if (cambi.some(function (c) {
+      var el = c.target.nodeType === 1 ? c.target : c.target.parentElement;
+      if (el && el.closest(SELB)) return true;
+      if (c.type === "attributes") return !!el && toccaBarra(el);
+      return c.type === "childList" && (Array.from(c.addedNodes).some(toccaBarra) || Array.from(c.removedNodes).some(toccaBarra));
+    })) guardaBarre();
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
   guardaBarre();
   document.fonts.ready.then(pianificaBarre);
+
+  // WebKitGTK 2.52 non ricalcola «:has(… :empty)» quando cambia il testo del figlio (lo stato nella barra, l'errore dell'avanzamento):
+  // a ogni testo nuovo il figlio commuta data-mosso, che pindot.css nomina, e i conti si rifanno. Sempre, non secondo vuoto o pieno
+  new MutationObserver(function (cambi) {
+    var figli = new Set(); // una volta per figlio: due commutazioni si annullerebbero
+    cambi.forEach(function (c) {
+      var el = c.target.nodeType === 1 ? c.target : c.target.parentElement;
+      var figlio = el && el.closest(".bar-stato>*,.avanzamento>*");
+      if (figlio) figli.add(figlio);
+    });
+    figli.forEach(function (f) { f.toggleAttribute("data-mosso"); });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 
 // ========== opzione e interruttore ==========
@@ -748,7 +816,7 @@
   var apriNativo = Finestra.prototype.showModal;
   Finestra.prototype.showModal = function () {
     var d = this;
-    if (!d.classList.contains("foglio") || d.open) return apriNativo.apply(d, arguments);
+    if (!d.classList.contains("foglio") || d.open || !d.isConnected) return apriNativo.apply(d, arguments);
     var prima = document.activeElement;
     var da = origine(comando || (prima && prima !== document.body ? prima : cliccato), d);
     var catena = [];
@@ -758,7 +826,11 @@
     var fermo = !scelto && dito && !tasti;
     if (fermo) { d.tabIndex = -1; d.setAttribute("autofocus", ""); }
     if (innerWidth > radice.clientWidth) radice.style.scrollbarGutter = "stable"; // la pagina non si sposta quando si blocca
-    apriNativo.apply(d, arguments);
+    try { apriNativo.apply(d, arguments); } catch (e) {
+      if (fermo) d.removeAttribute("autofocus");
+      if (!document.querySelector("dialog.foglio:modal")) radice.style.scrollbarGutter = "";
+      throw e;
+    }
     sepolte(d);
     aperte.set(d, { da: da, prima: prima, catena: catena });
     var su = da && da.closest && da.closest("dialog.foglio");
@@ -819,8 +891,10 @@
     if (!d || !d.matches("dialog.foglio")) return;
     e.preventDefault(); // una strada sola anche dove il browser capisce command
     if (d.open) return;
+    window.pindot.svela(d); // in un pannello di linguette chiuso sarebbe modale e invisibile
     comando = apre;
     try { d.showModal(); } finally { comando = null; }
+    if (!d.getClientRects().length) d.close(); // linguetta spenta o sezione chiusa: modale e invisibile bloccherebbe la pagina
   });
 
   // Il conto della tastiera è di Basecoat 1.5.2 (drawer.js), Copyright (c) 2025 Ronan Berder, licenza MIT.
@@ -833,6 +907,7 @@
       if (valori) d.style.setProperty("--finestra-" + n, valori[n] + "px");
       else d.style.removeProperty("--finestra-" + n);
     });
+    window.pindot.tirabile(d);
   }
   function segui() { document.querySelectorAll("dialog.foglio[open]").forEach(misura); }
   if (vista) {
@@ -857,6 +932,142 @@
       d.showModal();
     });
   });
+})();
+
+// ========== foglio dal basso: si chiude trascinandolo in giù ==========
+// La finestra dal titolo, il menu da tutta la sua superficie, dove c'è data-tira: lo mette e lo toglie solo tirabile(). Vale come Esc.
+// Sta prima del menu: il suo ascoltatore del clic deve arrivare prima.
+(function () {
+  "use strict";
+  // PARTE: quanto scende il dito prima che sia un trascinamento; STRAPPO in px/ms, contato sugli ultimi ULTIMI_MS
+  var PARTE = 10, STRAPPO = .5, ULTIMI_MS = 100, QUOTA = 1 / 3, CLIC_MS = 450;
+  var telefono = matchMedia("(max-width:519.98px)"), grosso = matchMedia("(pointer:coarse)"), ridotto = matchMedia("(prefers-reduced-motion:reduce)");
+  var tiro = null, uscita = null, trascinato = false;
+
+  function pulisci(d) {
+    if (!d.pindotMosso) return;
+    d.pindotMosso = false;
+    d.style.transform = d.style.transition = "";
+  }
+
+  // preventDefault sul movimento di un dito solo: senza, dopo uno strappo Chromium si mangia il tocco successivo.
+  // Con due dita no: ingrandiscono. E il testo lungo di un avviso dentro il menu continua a scorrere
+  // Entro PARTE nemmeno: in Safari un movimento annullato toglie il clic al dito che trema
+  function tieni(e) {
+    var t = e.touches[0];
+    if (!e.cancelable || e.touches.length !== 1 || e.target.closest(".toast") || e.target.closest("dialog") !== e.currentTarget.closest("dialog")) return;
+    if (!tiro || Math.hypot(t.clientX - tiro.x, t.clientY - tiro.y) > PARTE) e.preventDefault();
+  }
+
+  // una superficie che scorre resta al dito che la scorre, e a pagina ingrandita il dito la sposta
+  function tirabile(d) {
+    if ((!tiro || tiro.d !== d) && (!uscita || uscita.d !== d)) pulisci(d); // riaperta dopo un «movimento ridotto»: niente resti
+    var titolo = d.matches(".foglio") && d.querySelector(":scope>.sh-t,:scope>form>.sh-t"), menu = d.matches(".menu");
+    var vv = window.visualViewport, intera = !(vv && vv.scale > 1.01);
+    d.toggleAttribute("data-tira", intera && (menu ? d.matches("[data-modo=foglio][open]")
+      : !!titolo && d.matches(":modal") && d.getAttribute("role") !== "alertdialog" && telefono.matches && grosso.matches));
+    // si misura con la maniglia addosso: è anche lei a poter far scorrere il menu. La finestra intera scorre sugli schermi bassi
+    if (d.scrollHeight > d.clientHeight || titolo && titolo.scrollHeight > titolo.clientHeight) d.removeAttribute("data-tira");
+    var superficie = menu ? d : titolo;
+    if (superficie) superficie[d.hasAttribute("data-tira") ? "addEventListener" : "removeEventListener"]("touchmove", tieni, { passive: false });
+  }
+  window.pindot.tirabile = tirabile; // per la finestra, il menu e l'avviso
+
+  function ricalcola() { document.querySelectorAll("dialog.foglio[open],dialog.menu[open]").forEach(tirabile); }
+  window.addEventListener("resize", ricalcola);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", ricalcola); // l'ingrandimento con le dita
+
+  // il gesto cade: la finestra si è chiusa o è stata tolta intanto
+  function molla() {
+    if (tiro) pulisci(tiro.d);
+    tiro = null;
+  }
+
+  // come Esc: l'app può trattenerla
+  function chiudi(d) {
+    if (d.requestClose) return d.requestClose();
+    if (d.dispatchEvent(new Event("cancel", { cancelable: true }))) d.close();
+  }
+
+  document.addEventListener("pointerdown", function (e) {
+    // un secondo dito ingrandisce la pagina, anche senza pointercancel: il foglio torna su.
+    // Uno primo nuovo: il gesto di prima è rimasto senza fine
+    molla();
+    if (!e.isPrimary || !e.target.closest) return;
+    trascinato = false;
+    var d = e.target.closest("dialog");
+    if (!d || !d.matches(".foglio,.menu") || uscita && uscita.d === d) return;
+    tirabile(d); // il contenuto può essere cambiato a dialog aperto
+    if (e.pointerType === "mouse" || !d.hasAttribute("data-tira") || e.target.closest(".toast") || d.matches(".foglio") && !e.target.closest(".sh-t")) return;
+    var r = d.getBoundingClientRect(); // anche il velo ha per bersaglio il dialog
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    tiro = { d: d, id: e.pointerId, x: e.clientX, y: e.clientY, base: null, ora: 0, passi: [{ t: e.timeStamp, y: e.clientY }] };
+  }, true);
+
+  document.addEventListener("pointermove", function (e) {
+    var g = tiro;
+    if (!g || e.pointerId !== g.id) return;
+    if (!g.d.open || !g.d.isConnected) return molla();
+    g.passi.push({ t: e.timeStamp, y: e.clientY });
+    var giu = e.clientY - g.y;
+    if (g.base === null) {
+      if (giu <= PARTE || Math.abs(e.clientX - g.x) > giu) return; // un tocco, o un gesto di lato
+      // da dove il foglio è, anche mentre sta ancora entrando o tornando su: niente salti
+      // meno la soglia e basta: un primo passo lungo (uno strappo) non lascia il foglio indietro
+      g.base = new DOMMatrix(getComputedStyle(g.d).transform).m42 - PARTE;
+      g.d.style.transition = "none";
+      g.d.pindotMosso = true;
+    }
+    g.ora = Math.max(0, g.base + giu);
+    g.d.style.transform = "translateY(" + g.ora + "px)";
+  }, true);
+
+  function lascia(e) {
+    var g = tiro;
+    if (!g || e.pointerId !== g.id) return;
+    var d = g.d;
+    if (g.base === null || !d.open || !d.isConnected) return molla();
+    tiro = null;
+    trascinato = true;
+    setTimeout(function () { trascinato = false; }, CLIC_MS); // il clic, se arriva, arriva subito
+    var p = g.passi.filter(function (x) { return e.timeStamp - x.t < ULTIMI_MS; });
+    var v = p.length > 1 ? (p[p.length - 1].y - p[0].y) / (p[p.length - 1].t - p[0].t || 1) : 0;
+    // oltre la quota torna su solo chi la rimanda indietro: un tremolio al rilascio non conta
+    var chiude = e.type === "pointerup" && (v > STRAPPO || v > -STRAPPO && g.ora > d.offsetHeight * QUOTA);
+    function via() {
+      uscita = null;
+      d.offsetHeight; // la transizione riparte da dov'è il dito
+      d.style.transition = "";
+      if (chiude && d.open) chiudi(d);
+      if (d.open || !ridotto.matches) pulisci(d); // col movimento ridotto svanisce da dov'è
+    }
+    if (!chiude || ridotto.matches || CSS.supports("overlay", "auto")) return via();
+    // senza «overlay» (Safari, Firefox) chiusa sparirebbe di colpo: prima scende, poi si chiude
+    d.style.transform = "translateY(100%)";
+    uscita = { d: d, a: d.animate([{ transform: "translateY(" + g.ora + "px)" }, { transform: "translateY(100%)" }], {
+      duration: window.pindot.durata(d, "--durata-normale", 240), easing: getComputedStyle(d).getPropertyValue("--movimento-curva-foglio").trim() || "ease" }) };
+    uscita.a.onfinish = via;
+  }
+  document.addEventListener("pointerup", lascia, true);
+  document.addEventListener("pointercancel", lascia, true);
+
+  // chiusa da altri (Esc, Indietro, l'app) a metà del gesto o della discesa
+  document.addEventListener("close", function (e) {
+    if (tiro && tiro.d === e.target) molla();
+    if (!uscita || uscita.d !== e.target) return;
+    uscita.a.cancel();
+    pulisci(uscita.d);
+    uscita = null;
+  }, true);
+
+  // dopo un trascinamento il clic non è un tocco: non deve azionare la voce da cui si è partiti.
+  // E sul foglio che sta scendendo per chiudersi non si preme più niente
+  window.addEventListener("click", function (e) {
+    if (!(uscita && uscita.d.contains(e.target)) && !(trascinato && e.detail)) return;
+    trascinato = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
 })();
 
 // ========== menu ==========
@@ -929,6 +1140,7 @@
     if (tocco && innerWidth > document.documentElement.clientWidth) document.documentElement.style.scrollbarGutter = "stable";
     if (tocco) m.showModal(); else m.showPopover();
     window.pindot.sepolte(m);
+    window.pindot.tirabile(m);
     m.pindotDa = da;
     aperto = { m: m, ancora: ancora, da: da, prima: prima };
     comandiDi(m).concat(da && da.matches && da.matches("[aria-haspopup]") ? da : []).forEach(function (c) { c.setAttribute("aria-expanded", "true"); });
@@ -991,7 +1203,7 @@
     eraAperto = c && aperto && aperto.m.id === c.getAttribute("popovertarget") ? c : null;
     // si guarda ora: sul Mac il clic destro seleziona la parola prima di «contextmenu»
     var s = getSelection();
-    scelto = !s.isCollapsed && s.rangeCount > 0 && Array.from(s.getRangeAt(0).getClientRects()).some(function (r) { return dentro(r, e.clientX, e.clientY); });
+    scelto = !!s && !s.isCollapsed && s.rangeCount > 0 && Array.from(s.getRangeAt(0).getClientRects()).some(function (r) { return dentro(r, e.clientX, e.clientY); });
     if (modo === "mouse" || e.isPrimary === false) return;
     var og = oggetto(e.target);
     if (!og || iconaDentro(e.target, og)) return;
@@ -1257,8 +1469,12 @@
       // sopra, l'avviso sta a --spazio-2 dal foglio: deve starci anche lo stacco
       if (f.offsetTop >= t.offsetHeight + parseFloat(getComputedStyle(t).getPropertyValue("--spazio-2"))) {
         f.style.removeProperty("--avviso-posto");
+        window.pindot.tirabile(f); // prima di misurare: la maniglia cambia l'altezza
         t.style.setProperty("--sotto", Math.max(sotto, innerHeight - f.offsetTop) + "px");
-      } else f.style.setProperty("--avviso-posto", parseFloat(getComputedStyle(t).bottom) + t.offsetHeight + "px");
+      } else {
+        f.style.setProperty("--avviso-posto", parseFloat(getComputedStyle(t).bottom) + t.offsetHeight + "px");
+        window.pindot.tirabile(f); // il menu può cominciare a scorrere
+      }
       return;
     }
     if (!piede || !piede.offsetHeight) return;
@@ -1288,6 +1504,7 @@
       if (prima && prima.isConnected) prima.focus({ preventScroll: true });
     }
     t.remove();
+    document.querySelectorAll("dialog.menu[open]").forEach(window.pindot.tirabile); // senza avviso il menu può smettere di scorrere
     if (t === attuale) { vita.cancel(); attuale = null; attese.forEach(clearTimeout); }
   }
 
@@ -1404,9 +1621,21 @@
 // con name il browser chiude l'altra senza muovere la pagina: se era lunga e stava sopra, il titolo toccato finisce fuori schermo
 (function () {
   "use strict";
+  var fine = 0;
+  // chi scorre o scrive comanda: non si riporta più il titolo in vista
+  ["wheel", "touchmove", "keydown"].forEach(function (tipo) { addEventListener(tipo, function () { fine = 0; }, { capture: true, passive: true }); });
   document.addEventListener("click", function (e) { // il clic, non «toggle»: al caricamento la pagina non si sposta
     var s = e.target.closest && e.target.closest("details.sezione[name]>summary");
-    if (s) setTimeout(function () { if (s.parentNode.open) s.scrollIntoView({ block: "nearest" }); });
+    if (!s) return;
+    var sezione = s.parentNode; // il titolo può sparire dal documento mentre si segue
+    var altra = document.querySelector('details[open][name="' + CSS.escape(sezione.getAttribute("name")) + '"]'); // prima che il browser la chiuda
+    fine = altra && altra !== sezione ? performance.now() + window.pindot.durata(s, "--durata-normale", 240) : 0;
+    // l'altra si richiude in un movimento (pindot.css): il titolo si tiene in vista finché dura
+    setTimeout(function segui() {
+      if (!sezione.open) return;
+      s.scrollIntoView({ block: "nearest" });
+      if (performance.now() < fine) requestAnimationFrame(function () { if (fine) segui(); });
+    });
   });
 })();
 
@@ -1568,12 +1797,16 @@
   });
   document.addEventListener("pointerdown", function (e) { if (filo && !filo.contains(e.target)) filo = null; }, true); // è andato altrove
 
-  // un collegamento a qualcosa in un pannello chiuso (anche dall'elenco degli errori) lo apre prima di tutti gli altri ascoltatori
-  window.addEventListener("click", function (e) {
+  // un collegamento a qualcosa in un pannello chiuso: quelli dell'elenco degli errori lo aprono subito (prima di campi),
+  // gli altri dopo pulsante e app (in risalita), così valgono aria-disabled, aria-busy, data-conferma e preventDefault()
+  function apriPerAncora(e, soloErrori) {
     var a = e.target.closest && e.target.closest('a[href^="#"]');
-    if (!a || a.parentNode.matches(GRUPPO) || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (!a || !a.parentNode || !a.parentNode.matches || a.parentNode.matches(GRUPPO) || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (soloErrori ? !a.closest(".err.blocco") || a.closest('[aria-disabled="true"],[aria-busy="true"]') : e.defaultPrevented || a.closest(".err.blocco")) return;
     if (svela(meta(a.getAttribute("href")))) setTimeout(annota); // dopo il salto, nella voce nuova: quella di prima resta com'era
-  }, true);
+  }
+  window.addEventListener("click", function (e) { apriPerAncora(e, true); }, true);
+  window.addEventListener("click", function (e) { apriPerAncora(e, false); });
 
   // un campo non valido in un pannello chiuso non può prendere il fuoco, e l'invio si fermerebbe in silenzio: si apre quello del primo.
   // shortcut: anche checkValidity() chiamato dall'app apre il pannello (come l'elenco degli errori); per chiedere senza aprire, form.matches(":invalid")
@@ -1607,7 +1840,16 @@
     annota();
   });
 
-  new MutationObserver(sistema).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-viste", "href", "aria-disabled"] });
+  function toccaViste(n) { return n.nodeType === 1 && (n.matches(GRUPPO) || !!n.querySelector(GRUPPO)); }
+  new MutationObserver(function (cambi) {
+    var ci = !!document.querySelector(GRUPPO);
+    if (cambi.some(function (c) {
+      var el = c.target.nodeType === 1 ? c.target : c.target.parentElement;
+      if (el && el.closest("[data-pindot-voce],.toast,.etichetta")) return false;
+      if (ci) return true;
+      return c.type === "attributes" && c.attributeName === "data-viste" || Array.from(c.addedNodes).some(toccaViste);
+    })) sistema();
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-viste", "href", "aria-disabled"] });
   sistema();
 })();
 
@@ -1674,7 +1916,7 @@
     m.pindotPrima = document.activeElement; // al clic WebKit dà il fuoco a chi contiene il comando: se è ancora lì, nessuno l'ha spostato
     m.pindotDa = e.source || comandoDi(m); // subito: «toggle» arriva dopo, e intanto si può già aprire una finestra
   }, true);
-  function comandoDi(m) { return document.querySelector('[popovertarget="' + CSS.escape(m.id) + '"]:not([popovertargetaction=hide])'); }
+  function comandoDi(m) { return m.id && document.querySelector('[popovertarget="' + CSS.escape(m.id) + '"]:not([popovertargetaction=hide])'); }
   document.addEventListener("toggle", function (e) {
     var m = riquadro(e);
     if (!m) return;
@@ -1698,9 +1940,444 @@
     var a = e.target.closest && e.target.closest('.err.blocco a[href^="#"]');
     var meta = a && document.getElementById(window.pindot.decodifica(a.getAttribute("href").slice(1)));
     var m = meta && meta.closest(".riquadro[popover]");
-    var c = m && !m.matches(":popover-open") && comandoDi(m);
+    var c = m && m.showPopover && !m.matches(":popover-open") && comandoDi(m);
     if (!c) return;
     c.scrollIntoView({ block: "nearest" }); // il riquadro sta col comando: in vista ci va lui
     c.click();
   }, true);
+})();
+
+// ========== miniature: la scelta ==========
+// .miniature[data-scelta]: lo stato sta in aria-pressed o nella casella, come senza script; qui i gesti del computer, del dito e della
+// tastiera, e a ogni gesto che cambia qualcosa un evento «scelta» che risale dalla griglia
+(function () {
+  "use strict";
+  var PAROLE = window.pindot.parole;
+  var VOCE = ".miniature[data-scelta] .miniatura";
+  var tipo = "", da = new WeakMap(); // di ogni griglia, l'ultima scelta senza ⇧
+  var mia = false; // le caselle che cambio io non sono un gesto in più
+
+  function casella(m) { return m.localName === "label" ? m.querySelector("input[type=checkbox]") : null; }
+  // si sceglie un pulsante con aria-pressed che non invia un modulo, o un'etichetta con la casella
+  function adatta(m) { return m.localName === "label" ? !!casella(m) : m.localName === "button" && m.hasAttribute("aria-pressed") && !(m.type === "submit" && m.form); }
+  function scelta(m) { var c = casella(m); return c ? c.checked : m.getAttribute("aria-pressed") === "true"; }
+  function spenta(m) { return (casella(m) || m).matches(":disabled") || m.getAttribute("aria-disabled") === "true"; }
+  function tutte(g) { return Array.from(g.querySelectorAll(".miniatura")).filter(function (m) { return m.closest(".miniature") === g; }); }
+  function libere(g) { return tutte(g).filter(function (m) { return adatta(m) && !spenta(m) && m.getClientRects().length; }); }
+
+  function finito(g) {
+    var scelte = tutte(g).filter(function (m) { return adatta(m) && scelta(m); }), n = scelte.length;
+    g.dispatchEvent(new CustomEvent("scelta", { bubbles: true, detail: { scelte: scelte } }));
+    window.pindot.parla(g, n === 0 ? PAROLE.nessunaScelta : n === 1 ? PAROLE.unaScelta : PAROLE.scelte.split("{n}").join(n));
+  }
+  // porta ogni voce allo stato voluto e avvisa una volta sola
+  function applica(g, lista, voluta) {
+    var cambiata = false;
+    lista.forEach(function (m) {
+      var si = voluta(m), c = casella(m);
+      if (scelta(m) === si) return;
+      cambiata = true;
+      if (!c) return m.setAttribute("aria-pressed", String(si));
+      c.checked = si;
+      mia = true;
+      ["input", "change"].forEach(function (t) { c.dispatchEvent(new Event(t, { bubbles: true })); });
+      mia = false;
+    });
+    if (cambiata) finito(g);
+  }
+
+  // Safari può chiamare «mouse» il clic nato da un tocco: vale come si è appoggiato
+  document.addEventListener("pointerdown", function (e) { tipo = e.pointerType; }, true);
+  document.addEventListener("click", function (e) {
+    var m = e.target.closest && e.target.closest(VOCE);
+    if (!m || e.defaultPrevented || !adatta(m)) return;
+    if (e.target === casella(m)) return spenta(m) ? e.preventDefault() : undefined; // la casella fa da sé, e lo dice «change»
+    if (casella(m)) e.preventDefault(); // se no il clic sull'etichetta la commuta
+    if (spenta(m)) return;
+    if (!m.contains(document.activeElement)) (casella(m) || m).focus({ preventScroll: true, focusVisible: !e.detail }); // per i tasti: l'etichetta fermata e Safari non lo danno
+    var g = m.closest(".miniature"), mouse = e.detail && tipo === "mouse"; // detail 0: tastiera, lettore di schermo, script
+    if (mouse && e.shiftKey) {
+      var lista = libere(g), primo = lista.indexOf(da.get(g)), qui = lista.indexOf(m);
+      if (primo >= 0) return applica(g, lista.slice(Math.min(primo, qui), Math.max(primo, qui) + 1), function () { return true; });
+    }
+    da.set(g, m);
+    if (mouse && !e.ctrlKey && !e.metaKey) applica(g, tutte(g).filter(function (x) { return adatta(x) && !spenta(x); }), function (x) { return x === m; });
+    else applica(g, [m], function () { return !scelta(m); });
+  });
+  document.addEventListener("change", function (e) {
+    var c = e.target, m = !mia && c.type === "checkbox" && c.closest(VOCE);
+    if (!m) return;
+    var g = m.closest(".miniature");
+    da.set(g, m);
+    finito(g);
+  });
+
+  // con un menu, un riquadro o una finestra aperti Esc è loro
+  function aperto() {
+    try { return !!document.querySelector("dialog:modal,[popover]:not([popover=manual]):popover-open"); } catch (x) { return false; }
+  }
+  document.addEventListener("keydown", function (e) {
+    var g = !e.defaultPrevented && e.target.closest && e.target.closest(".miniature[data-scelta]");
+    if (!g || e.altKey || e.target.matches("textarea,select,input:not([type=checkbox])")) return;
+    var comando = e.ctrlKey || e.metaKey;
+    if (comando && !e.shiftKey && e.key.toLowerCase() === "a") {
+      e.preventDefault();
+      return applica(g, libere(g), function () { return true; });
+    }
+    if (comando || e.shiftKey) return;
+    if (e.key === "Escape") {
+      // dentro una finestra o un riquadro Esc chiude, e la scelta resta
+      if (g.closest("dialog,[popover]") || aperto()) return;
+      var via = tutte(g).filter(function (m) { return adatta(m) && !spenta(m) && scelta(m); });
+      if (via.length) e.preventDefault();
+      return applica(g, via, function () { return false; });
+    }
+    var m = e.target.closest(".miniatura");
+    if (!m) return;
+    if (e.key === "Enter" && e.target === casella(m)) { // Invio sulla casella invierebbe il modulo
+      e.preventDefault();
+      if (!e.repeat) e.target.click();
+      return;
+    }
+    var passo = { ArrowLeft: -1, ArrowRight: 1 }[e.key], verso = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+    if (!passo && !verso) return;
+    var lista = tutte(g).filter(function (x) { return x.getClientRects().length && !(casella(x) || x).matches(":disabled"); });
+    var meta = lista[lista.indexOf(m) + (passo || 0)];
+    if (verso) {
+      // la riga più vicina da quella parte, com'è disposta davvero; lì la foto più vicina di lato
+      var r = m.getBoundingClientRect(), meglio = null;
+      lista.forEach(function (x) {
+        var q = x.getBoundingClientRect(), giu = (q.top - r.top) * verso, lato = Math.abs(q.left - r.left);
+        if (giu > 2 && (!meglio || giu < meglio.giu - 2 || giu < meglio.giu + 2 && lato < meglio.lato)) meglio = { x: x, giu: giu, lato: lato };
+      });
+      meta = meglio && meglio.x;
+    }
+    if (!meta) return;
+    e.preventDefault();
+    (casella(meta) || meta).focus();
+  });
+})();
+
+// ========== ricerca con le parole ==========
+// input[data-parole]: le parole confermate diventano pillole davanti al campo, che resta quello della pagina (name, etichetta, errori).
+// Il suo value è tutto, «a, b, c», e si legge e si scrive come sempre. Nel modulo lo mette «formdata»; reset riparte dal value della pagina
+(function () {
+  "use strict";
+  var PAROLE = window.pindot.parole;
+  var NATIVO = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+  // x di icone.svg, in linea come sopra
+  var ICONA = '<svg class="ic ic-piccola" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+  var numero = 0;
+
+  function leggi(el) { return NATIVO.get.call(el); }
+  function scrivi(el, v) { NATIVO.set.call(el, v); }
+  // aggiunge le parole di «testo», senza vuoti né doppioni (maiuscole comprese); torna quelle nuove
+  function aggiungi(lista, testo) {
+    return testo.split(",").map(function (p) { return p.trim(); }).filter(function (p) {
+      if (!p || lista.some(function (q) { return q.toLowerCase() === p.toLowerCase(); })) return false;
+      lista.push(p);
+      return true;
+    });
+  }
+  function nomina(frase, p) { return frase.split("{nome}").join(p); }
+
+  // spento e sola lettura valgono per «Togli»; obbligatorio solo finché non c'è una parola
+  function stato(el) {
+    var fermo = el.matches(":disabled") || el.readOnly;
+    el.pindotBox.querySelectorAll(".parole-x").forEach(function (b) { if (b.disabled !== fermo) b.disabled = fermo; });
+    el.toggleAttribute("required", el.pindotObbligo && !el.pindotVoci.length);
+    el.dataset.parole = el.pindotObbligo ? "pronto obbligo" : "pronto"; // una copia del campo riparte da qui
+  }
+  function obbligo(el, si) { el.pindotObbligo = si; stato(el); }
+  function disegna(el) {
+    var box = el.pindotBox;
+    if (el.parentNode !== box) {
+      if (!el.parentNode) return; // staccato: si ridisegna quando torna nella pagina
+      el.before(box); // l'app ha spostato solo il campo: la scatola lo segue
+      box.appendChild(el);
+    }
+    box.querySelectorAll(":scope > .pill").forEach(function (p) { p.remove(); });
+    el.pindotVoci.forEach(function (p) {
+      var pill = document.createElement("span"), x = document.createElement("button");
+      pill.className = "pill";
+      pill.textContent = p;
+      x.type = "button";
+      x.className = "parole-x";
+      x.setAttribute("aria-label", nomina(PAROLE.togli, p));
+      x.innerHTML = ICONA;
+      pill.appendChild(x);
+      box.insertBefore(pill, el);
+    });
+    stato(el);
+  }
+  function cambiato(el, eventi, frase, p) {
+    if (frase) window.pindot.parla(el, nomina(frase, p));
+    eventi.forEach(function (t) { el.dispatchEvent(new Event(t, { bubbles: true })); });
+  }
+
+  function monta(el) {
+    if (!el.parentNode || el.parentNode.nodeType !== 1) return;
+    if (el.pindotVoci) return el.parentNode === el.pindotBox ? undefined : disegna(el);
+    var box = document.createElement("div"), fuoco = document.activeElement === el, l = el.closest("label"), testo = leggi(el);
+    var vecchia = el.parentNode.matches(".parole") && el.parentNode; // campo clonato, o messo al posto di un altro
+    el.pindotVoci = [];
+    el.pindotObbligo = el.required || el.dataset.parole === "pronto obbligo";
+    el.pindotBox = box;
+    if (!el.enterKeyHint) el.enterKeyHint = "enter"; // se no con un altro campo dopo il tasto del telefono è «Avanti», e la parola non si conferma
+    box.className = "parole";
+    if (vecchia && el.dataset.parole && (!testo || testo === el.defaultValue)) { // clonato: le sue parole sono le pillole, se l'app non ne ha scritte altre
+      testo = "";
+      vecchia.querySelectorAll(":scope > .pill").forEach(function (p) { aggiungi(el.pindotVoci, p.textContent); });
+    }
+    (vecchia || el).before(box);
+    box.appendChild(el);
+    if (vecchia) vecchia.remove();
+    if (l) l.htmlFor = el.id || (el.id = "pd-parole-" + ++numero); // se no il clic sull'etichetta andrebbe al primo «Togli»
+    aggiungi(el.pindotVoci, testo);
+    scrivi(el, "");
+    var partenza = []; // dalla pagina, non da ciò che c'è: dopo Indietro il browser ci ha già rimesso le parole di prima
+    aggiungi(partenza, el.defaultValue);
+    el.defaultValue = partenza.join(", "); // nella stessa forma di value: se no «a,b» scritto dal server sembra già cambiato
+    Object.defineProperty(el, "value", {
+      configurable: true,
+      get: function () { var l = el.pindotVoci.slice(); aggiungi(l, leggi(el)); return l.join(", "); },
+      set: function (v) { el.pindotVoci = []; aggiungi(el.pindotVoci, v == null ? "" : String(v)); scrivi(el, ""); disegna(el); }
+    });
+    Object.defineProperty(el, "required", {
+      configurable: true,
+      get: function () { return el.pindotObbligo; },
+      set: function (si) { obbligo(el, !!si); }
+    });
+    disegna(el);
+    if (fuoco) el.focus();
+  }
+  function cerca(dove) { dove.querySelectorAll("input[data-parole]").forEach(monta); }
+
+  // la virgola: dal tasto, dalla tastiera del telefono (che non dice quale tasto è) o incollando
+  function digita(e) {
+    var el = e.target;
+    if (!el.pindotVoci || e.isComposing || el.readOnly || leggi(el).indexOf(",") < 0) return;
+    var pezzi = leggi(el).split(","), resto = /^insertFrom/.test(e.inputType) ? "" : pezzi.pop();
+    var nuove = aggiungi(el.pindotVoci, pezzi.join(","));
+    scrivi(el, resto.replace(/^\s+/, ""));
+    disegna(el);
+    if (nuove.length) cambiato(el, ["change"], PAROLE.aggiunta, nuove.join(", "));
+  }
+  document.addEventListener("input", digita, true); // in cattura: l'app legge già il valore a posto
+  document.addEventListener("compositionend", digita, true);
+  function togli(el, i) {
+    var p = el.pindotVoci.splice(i, 1)[0];
+    disegna(el);
+    cambiato(el, ["input", "change"], PAROLE.tolta, p);
+  }
+  document.addEventListener("keydown", function (e) {
+    var el = e.target;
+    // le tastiere dei telefoni compongono ogni parola: lì Invio la conferma. Col 229 Invio è della composizione (giapponese, cinese)
+    if (!el.pindotVoci || e.keyCode === 229 || e.isComposing && e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey || el.readOnly) return;
+    if (e.key === "Enter") {
+      if (e.repeat) return e.preventDefault(); // tenuto giù, il secondo invierebbe il modulo
+      if (!leggi(el).trim()) return; // a campo vuoto Invio fa quello di sempre
+      e.preventDefault();
+      var nuove = aggiungi(el.pindotVoci, leggi(el));
+      scrivi(el, "");
+      disegna(el);
+      if (nuove.length) cambiato(el, ["input", "change"], PAROLE.aggiunta, nuove.join(", "));
+    } else if (e.key === "Backspace" && !leggi(el) && !e.repeat && el.pindotVoci.length) {
+      e.preventDefault();
+      togli(el, el.pindotVoci.length - 1);
+    }
+  });
+  // premendo una pillola o il bordo il fuoco resta nel campo: sul telefono la tastiera non va giù e su
+  document.addEventListener("mousedown", function (e) {
+    var box = e.target.closest && e.target.closest(".parole"), el = box && box.querySelector(":scope > input");
+    if (!el || e.target === el) return;
+    e.preventDefault();
+    if (e.target === box) el.focus();
+  });
+  document.addEventListener("click", function (e) {
+    var x = e.target.closest && e.target.closest(".parole-x");
+    if (!x || x.disabled) return;
+    var pill = x.parentNode, el = pill.parentNode.querySelector(":scope > input");
+    e.preventDefault();
+    if (!el) return;
+    togli(el, Array.from(pill.parentNode.querySelectorAll(":scope > .pill")).indexOf(pill));
+    el.focus({ preventScroll: true });
+  });
+  // quante voci manda un altro campo del modulo
+  function quante(c) {
+    if (c.matches(":disabled,fieldset,output,object,button,input:is([type=submit],[type=button],[type=reset],[type=image])")) return 0;
+    if (/^(checkbox|radio)$/.test(c.type)) return +c.checked;
+    if (c.localName === "select") return Array.from(c.selectedOptions).filter(function (o) { return !o.matches(":disabled"); }).length;
+    return c.type === "file" ? c.files.length || 1 : 1;
+  }
+  document.addEventListener("formdata", function (e) {
+    Array.from(e.target.elements).forEach(function (el, qui, tutti) {
+      if (!el.pindotVoci || !el.name || el.matches(":disabled")) return;
+      // altri campi possono avere lo stesso name: si cambia solo la voce di questo, al suo posto
+      var voci = e.formData.getAll(el.name);
+      var i = tutti.slice(0, qui).reduce(function (n, c) { return c.name === el.name ? n + quante(c) : n; }, 0);
+      if (voci[i] !== leggi(el)) i = voci.indexOf(leggi(el));
+      voci[i < 0 ? voci.length : i] = el.value;
+      e.formData.delete(el.name);
+      voci.forEach(function (v) { e.formData.append(el.name, v); });
+    });
+  });
+  // con Indietro il browser rimette ciò che c'era scritto nel campo: uscendo ci si scrive tutto, con una virgola in fondo che fa da segno
+  function campi() { return Array.from(document.querySelectorAll(".parole > input")).filter(function (el) { return el.pindotVoci; }); }
+  window.addEventListener("pagehide", function () { campi().forEach(function (el) { scrivi(el, el.value + ","); }); });
+  window.addEventListener("pageshow", function () {
+    campi().forEach(function (el) { if (leggi(el).indexOf(",") >= 0) el.value = leggi(el); });
+  });
+  document.addEventListener("reset", function (e) {
+    var form = e.target;
+    if (e.defaultPrevented) return;
+    setTimeout(function () { Array.from(form.elements).forEach(function (el) { if (el.pindotVoci) el.value = leggi(el); }); }); // l'evento arriva prima dei valori
+  });
+  // anche i campi nati dopo, e chi viene spento o messo in sola lettura
+  new MutationObserver(function (cambi) {
+    cambi.forEach(function (c) {
+      if (c.type === "attributes") {
+        var el = c.target;
+        if (c.attributeName !== "required") { if (el.matches("input,fieldset")) campi().forEach(stato); }
+        else if (el.pindotVoci && el.hasAttribute("required") !== (el.pindotObbligo && !el.pindotVoci.length)) obbligo(el, el.hasAttribute("required"));
+        return;
+      }
+      c.addedNodes.forEach(function (n) {
+        if (n.nodeType !== 1) return;
+        if (n.matches("input[data-parole]")) monta(n);
+        cerca(n);
+      });
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "readonly", "required"] });
+  cerca(document);
+})();
+
+// ========== slider ==========
+// .slider: la parte percorsa (--p, da 0 a 1). In una .slider-riga lo slider e il campo accanto hanno lo stesso numero. I limiti sono quelli
+// dello slider: min, max e step li tiene il browser, decimali compresi. Comanda quello dei due che ha il name (se nessuno, il campo).
+// Il campo scritto a mano si corregge al «change», non mentre si scrive. L'app che cambia un valore da script lancia «change» sul comando.
+// Un solo stato, sui due comandi: pindotPrima, il loro ultimo valore a posto. Il campo si riscrive se è stato scritto o se lo slider si è mosso da lì.
+// [data-passo] nella riga (meno e più): muove lo slider di tanti passi, e l'app sente «input» e «change» come col gesto
+(function () {
+  "use strict";
+  // [slider, campo] di cui el è uno dei due (il campo manca se lo slider è da solo); null per tutto il resto
+  function coppia(el) {
+    var riga = el.closest && el.closest(".slider-riga"), s = el.matches && el.matches("input.slider") ? el : riga && riga.querySelector("input.slider");
+    var campo = riga && riga.querySelector("input.inp");
+    return s && (el === s || el === campo) ? [s, campo] : null;
+  }
+  var PASSO = ".slider-riga>[data-passo]";
+  function numero(v) { return v.trim() !== "" && isFinite(v); }
+  function riempi(s) {
+    var min = +s.min || 0, max = s.max === "" ? 100 : +s.max;
+    s.style.setProperty("--p", max > min ? (s.value - min) / (max - min) : 0);
+  }
+  function segna(s, campo) {
+    s.pindotPrima = s.value;
+    if (campo) campo.pindotPrima = campo.value;
+    riempi(s);
+  }
+  // scritto: il campo l'ha cambiato qualcuno, e vale lui. Vuoto torna com'era; se il numero si corregge l'app risente «input»
+  function sistema(s, campo, scritto) {
+    if (!campo) return segna(s);
+    var era = campo.value, noto = campo.pindotPrima !== undefined, torna = scritto && noto && !numero(era);
+    if (torna) campo.value = campo.pindotPrima;
+    if (scritto || !s.name) {
+      if (numero(campo.value)) s.value = campo.value;
+      else if (s.pindotPrima) s.value = s.pindotPrima; // un numero a metà, poi cancellato, l'aveva mosso
+    }
+    var mosso = noto && numero(campo.value) && s.value !== s.pindotPrima; // un valore salvato e mai toccato resta, anche fuori passo
+    if ((s.name || scritto && !torna || mosso) && !(numero(campo.value) && +campo.value === +s.value)) campo.value = s.value; // «2,50» resta com'è scritto
+    segna(s, campo);
+    if (scritto && campo.value !== era) campo.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  // all'avvio e quando l'app cambia qualcosa. Il campo in cui si sta non si tocca: ci si pensa uscendo
+  function guarda(s) {
+    var campo = coppia(s)[1];
+    if (campo && campo === document.activeElement && campo.pindotPrima !== undefined) riempi(s);
+    else sistema(s, campo);
+  }
+  function tutti(dove) { dove.querySelectorAll("input.slider").forEach(guarda); }
+  // si lascia il campo, o si invia da lì: true se il numero è cambiato
+  function lascia(el) {
+    var p = el && coppia(el), era = el && el.value;
+    if (!p || el !== p[1]) return false;
+    sistema(p[0], el, era !== el.pindotPrima);
+    return el.value !== era;
+  }
+
+  // in cattura: l'app legge già il valore a posto
+  function cambiato(e) {
+    var el = e.target, p = coppia(el);
+    if (!p) return;
+    var s = p[0], campo = p[1];
+    if (el === s) {
+      if (campo) campo.value = s.value;
+      return segna(s, campo);
+    }
+    if (e.type === "change") return sistema(s, campo, true);
+    // mentre si scrive vale solo un numero già dentro i limiti, e il campo non si tocca
+    var min = +s.min || 0, max = s.max === "" ? 100 : +s.max;
+    if (!numero(el.value) || +el.value < min || +el.value > max) return;
+    s.value = el.value;
+    riempi(s);
+  }
+  document.addEventListener("input", cambiato, true);
+  document.addEventListener("change", cambiato, true);
+  // un valore scritto dall'app senza eventi: vuoto si torna a quello
+  document.addEventListener("focusin", function (e) {
+    var p = coppia(e.target);
+    if (p && e.target === p[1]) e.target.pindotPrima = e.target.value;
+  });
+  // limiti o valori cambiati mentre si stava nel campo, e nessun «change» (non se esce solo la finestra)
+  document.addEventListener("focusout", function (e) { if (e.target !== document.activeElement) lascia(e.target); }, true);
+  // requestSubmit() dell'app col fuoco nel campo: il «change» non c'è ancora stato
+  document.addEventListener("submit", function (e) {
+    var el = document.activeElement;
+    if (el && el.form === e.target) lascia(el);
+  }, true);
+  // un Invio che corregge ciò che si vede corregge e basta: il secondo invia (tenuto giù, invierebbe subito la correzione)
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.repeat && e.target.closest && e.target.closest(PASSO)) return e.preventDefault(); // tenuto giù non si ripete
+    var el = e.target, p = e.key === "Enter" && !e.defaultPrevented && !e.isComposing && e.keyCode !== 229 && coppia(el);
+    if (p && el === p[1] && el.form && (e.repeat || lascia(el))) e.preventDefault();
+  });
+  document.addEventListener("reset", function (e) {
+    var form = e.target;
+    setTimeout(function () { // l'evento arriva prima dei valori
+      Array.from(form.elements).forEach(function (el) {
+        var p = coppia(el);
+        if (!p || el !== p[0]) return;
+        if (p[1] && !e.defaultPrevented) el.pindotPrima = p[1].pindotPrima = undefined; // si riparte, anche nel campo in cui si sta
+        guarda(el);
+      });
+    });
+  });
+  window.addEventListener("pageshow", function () { tutti(document); }); // con Indietro il browser rimette i valori di prima
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(PASSO), s = b && !e.defaultPrevented && b.parentNode.querySelector("input.slider");
+    if (!s || s.matches(":disabled")) return;
+    var era = s.value, quanti = +b.dataset.passo || 0;
+    if (s.step === "any") s.value = +era + quanti; else s.stepUp(quanti); // con «any» stepUp() lancia un errore
+    if (s.value === era) return;
+    s.dispatchEvent(new Event("input", { bubbles: true }));
+    s.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  // nascono «hidden»: senza script non farebbero niente
+  function scopri(dove) {
+    if (dove.matches && dove.matches(PASSO)) dove.hidden = false;
+    dove.querySelectorAll(PASSO).forEach(function (b) { b.hidden = false; });
+  }
+  // anche gli slider nati dopo, e i limiti cambiati dall'app
+  new MutationObserver(function (cambi) {
+    cambi.forEach(function (c) {
+      (c.type === "attributes" ? [c.target] : c.addedNodes).forEach(function (n) {
+        var p = coppia(n);
+        if (p) guarda(p[0]);
+        if (c.type === "childList" && n.nodeType === 1) { tutti(n); scopri(n); }
+      });
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["min", "max", "step", "value"] });
+  tutti(document);
+  scopri(document);
 })();
