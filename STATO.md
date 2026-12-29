@@ -1,14 +1,15 @@
 # Stato
 
 ## Consegna 2026-12-29 (thread «Aggiornare FotoZine a PindotUI 2026.12.14»)
-- Stato: la 0.1 è costruita (PR 1-57). L'interfaccia è su PindotUI 2026.12.14 (PR 58, unita il 29/12). La prova in Safari ha trovato le didascalie di «Scegli le foto» che salgono sulle foto stringendo la finestra: la correzione è nella PR successiva, da unire prima di installare. Sul server del gruppo gira 605b433 (23/12); la versione con PindotUI è da installare, senza impostazioni nuove né cambi al database.
+- Stato: la 0.1 è costruita (PR 1-57). L'interfaccia è su PindotUI 2026.12.14 (PR 58 e la correzione 59, unite il 29/12, provate in Safari 27.0.1 anche col mouse). Sul server del gruppo gira 605b433 (23/12); la versione con PindotUI è da installare, senza impostazioni nuove né cambi al database.
 - Checklist:
   - [x] Copia della 2026.12.14 e adattamenti: miniature della libreria in «Scegli le foto», comandi in riga nell'ispettore, foto mancante in rosa → `go test ./...` e `deskmath` verdi, schermate prima e dopo a 1280×800
 - Da provare:
-  - [ ] Safari col mouse vero (trascinamenti, passaggio sopra le foto, barra spaziatrice col puntatore); Firefox, telefono vero
+  - [ ] Firefox, telefono vero; in Safari il file scaricato con «Scarica» (chiede un permesso) e il PDF per la copisteria
+  - [ ] Viste una volta sola in Safari, con clic simulati: una foto della scrivania ha seguito il mouse dopo un clic fermo appena caricata la pagina; il primo clic su una foto appena messa l'ha deselezionata
   - [ ] Stampa piegata di un libretto: pagine in ordine e allineate (Lorenzo; i PDF sono nei file del progetto, `fotozine/prima-fetta/`)
   - [ ] In due sul server vero, anche i gesti nuovi (sostituisci foto, Ripeti); lettore di schermo
-  - [ ] Safari nella Home: pizzico, dissolvenza, trascinamento con spazio; «Scarica» in Esporta (chiede un permesso)
+  - [ ] Safari nella Home: pizzico, dissolvenza, trascinamento con spazio
   - [ ] Tempi dei PDF sul server del gruppo
   - [ ] Segnalati prima di PindotUI, da riguardare: a 390 px in «Nuovo numero» il riepilogo copriva i riquadri 20 e 24; in «Scegli le foto» il nome cambiato in un'altra scheda non si aggiorna
 - Difetti noti:
@@ -23,4 +24,4 @@
 - Decisioni nuove: nessuna (l'ultima è la 58 in `docs/INTENZIONI.md`)
 - Proposte aperte (in attesa del sì): correggere «Esci»; se un altro sostituisce la foto che ho spostato, ⌘Z tiene la foto nuova ma non annulla lo spostamento: va bene così?
 - Rami aperti: «Installare FotoZine sul Mac», per ora solo un piano
-- Prossimo passo: l'«unisci» di Lorenzo sulla correzione, poi l'installazione (FrameClub tecnico) e le prove qui sopra
+- Prossimo passo: l'installazione (FrameClub tecnico, main 399f5c1) e le prove qui sopra
