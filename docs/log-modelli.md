@@ -16,3 +16,4 @@
 - 2026-12-23 · «Indietro» dopo «Esci», salti fra schermate, riallineamento alla PR 47 · 2 → Sonnet (thread), revisione in contesto pulito · nessuna · test verdi salvo una prova instabile già su main, 1 rilievo corretto · non misurato
 - 2026-12-23 · misure e colori in un elenco unico, `tokens.json` (decisione 57) · 1 → Sonnet (thread), revisione in contesto pulito · nessuna · test verdi, 4 rilievi corretti · non misurato
 - 2026-12-25 · interfaccia sui pezzi di PindotUI, scrivania compresa (decisione 58) · 2 → Sonnet (thread), revisione in contesto pulito · nessuna · test verdi, 4 rilievi corretti · non misurato
+- 2026-12-29 · PindotUI 2026.12.14: copia e adattamenti · 1 → Sonnet (thread) · nessuna · test verdi, confronto delle schermate, senza revisione separata · non misurato

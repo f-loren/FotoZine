@@ -34,7 +34,7 @@ if (main) {
     f.closest('.tw').classList.toggle('on', turnedOn);
     one('.th', f).setAttribute('aria-pressed', turnedOn);
     f.elements.on.value = turnedOn ? '0' : '1';
-    if (!turnedOn) one('.cnt', f)?.remove();
+    if (!turnedOn) one('.pill', f)?.remove();
     tray.textContent = fz.n('choose.tray', n);
     if (big.open) paint();
   };

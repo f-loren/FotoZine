@@ -1,4 +1,55 @@
-2026.12.7
+2026.12.14
+
+2026.12.14
+- Aggiunto: comandi in riga, div.comandi di btn nudo in un pannello o in una card pieno. Togli le liste di comandi dell'app; in ogni pannello resta un solo pulsante pieno.
+- Aggiunto: segmenti con legenda, barre e valori (dl.valori con variazione e nota), senza script. Togli i grafici a barre e i riquadri dei totali dell'app.
+- Aggiunto: slider e slider-riga col campo; pindot.js li tiene uguali. Meno e più facoltativi (data-passo sui pulsanti della riga). Togli lo slider dell'app e lo script che lo legava al campo; ascolta input e change sulla riga o sul modulo.
+- Aggiunto: srighe stati, lo stato accanto all'importo: l'etichetta per le eccezioni, hint per ciò che è a posto. Togli la regola dell'app che la spostava.
+- Aggiunto: sezione piana, per le sezioni dentro un pannello. Togli la regola dell'app che toglieva fondo e ombra.
+- Cambiato: la sezione che si apre cresce e si richiude anche in altezza. Togli il movimento dell'app; chi apre da script e subito scorre mette d.style.interpolateSize="numeric-only"; d.open=true; d.offsetHeight; d.style.interpolateSize="".
+- Cambiato: le tinte di stato hanno lo stesso significato in ogni app (verde fatto, arancio attenzione, rosa mancante); quelle di categoria (azzurro, viola, acqua, giallo) lo prendono dall'app. Controlla le tinte dell'app.
+
+2026.12.13
+- Aggiunto: sul telefono finestre e menu a foglio si chiudono trascinandoli in giù col dito (la finestra dal titolo), con una maniglia in cima; vale come Esc. Togli il gesto e la maniglia dell'app.
+- Aggiunto: dialog[data-tira] dice dove il gesto c'è, lo scrive pindot.js (window.pindot.tirabile). Non usare quel nome per altro.
+
+2026.12.12
+- Corretto: dopo un conflitto di salvataggio si può salvare. Nella risposta 409 il server scrive i valori salvati ora e la versione nuova con data-rimetti="no", solo nel modulo a cui risponde, e la pagina porta data-non-inviato. Un rimedio dell'app con data-cambia sulla versione può restare; passando a "no" si cambiano insieme versione e valori.
+- Corretto: un campo scartato con un reset, o un datetime-local coi secondi non toccato, non passa più per scritto.
+
+2026.12.11
+- Corretto: in una card un btn, un riga-menu o un elemento con un angolo suo lo tiene anche da primo o ultimo figlio. Togli la regola dell'app che gli ridava la forma.
+- Corretto: senza pindot.js nella ricerca resta la ✕ del browser. Togli la ✕ aggiunta dall'app per quel caso.
+- Corretto: le linguette dentro una zona aria-live dell'app, anche ridisegnate, mostrano un pannello solo. Togli il richiamo dell'app che le rimetteva a posto.
+- Corretto: data-foglio verso una finestra dentro un pannello di linguette chiuso apre prima il pannello; con la linguetta spenta o in una sezione chiusa si richiude, e la pagina non resta bloccata. Togli il codice dell'app che lo apriva.
+- Corretto: con la barra nascosta (hidden) --barra-alta torna a 0px. Togli l'azzeramento dell'app.
+- Corretto: disarmata una conferma nella barra, il nome lungo si rimisura. Togli il ritocco dell'app.
+- Aggiunto: in PEZZI.md, --finestra-sopra e --finestra-alta si impostano dall'app per tenere le finestre sotto una testata del sistema. Togli le regole dell'app che spostavano il dialog a mano.
+- Aggiunto: icone square, list-filter, unplug. Togli i simboli aggiunti dall'app.
+
+2026.12.10
+- Corretto: il doppio tocco sul pulsante Chiudi di un riquadro non attiva più ciò che sta sotto.
+- Corretto: su Safari 16 senza Popover, l'etichetta di un pulsante solo icona resta visibile dentro una finestra modale e il clic su un errore verso un campo nel riquadro non genera errori.
+- Corretto: disarma() non cancella annunci aria-live di altri avvisi; i nomi dei campi negli errori leggono anche aria-labelledby.
+- Corretto: la misura della barra considera la prima barra visibile, non aggiunge lunga a bar fissa da 760 px in su e filtra le mutazioni non pertinenti.
+- Corretto: showModal() non lascia attributi o scrollbarGutter sporchi se fallisce e delega al nativo sui dialog staccati; il menu gestisce getSelection() nullo; data-parole ignora nodi rimossi nello stesso giro.
+- Corretto: i collegamenti ad ancore verso i pannelli delle linguette rispettano aria-disabled, aria-busy, data-conferma e preventDefault() dell'app, anche se l'ascoltatore rimuove il collegamento.
+- Corretto: in gesti.js il gettone distingue il metodo HTTP (es. POST e DELETE sullo stesso indirizzo), riconosce select e textarea sensibili e gestisce gruppi di campi data-cambia omonimi.
+- Corretto: in miniature in-fila il segno di taglio segue l'altezza della foto anche in contenitori stretti.
+
+2026.12.9
+- Aggiunto: miniature, griglia di foto con la scelta (mouse, dito e tastiera con data-scelta; casella, collegamento o invio anche senza script). Togli la griglia, la spunta e i gesti di scelta dell'app.
+- Aggiunto: sopra la foto, pill in basso a sinistra, miniatura-n in alto a destra, usata ed esclusa. Togli le etichette dell'app sopra le foto.
+- Aggiunto: ricerca con le parole, un inp con data-parole; il modulo manda «a, b, c». Togli il campo a pillole dell'app.
+- Aggiunto: riepilogo, una card che resta in alto sotto la barra. Togli il riquadro fisso dell'app e il suo margine per il fuoco.
+- Aggiunto: taglio, un segno fra due foto in una griglia in-fila. Togli il segno di taglio dell'app.
+- Aggiunto: in window.pindotParole le parole togli, aggiunta, tolta, nessunaScelta, unaScelta, scelte.
+
+2026.12.8
+- Corretto: in WebKitGTK (le app su Linux) lo stato nella barra e l'errore dell'avanzamento prendono l'aspetto giusto anche quando cambia solo il testo: pindot.js commuta data-mosso sul figlio. Togli la classe che l'app commutava per ridisegnarli.
+- Corretto: fra due schermate con la stessa barra il secondo clic o tocco di un doppio non preme il comando comparso lì: vale solo su un comando che stava già lì con lo stesso nome, o col nome di quello premuto. La barra è un posto a sé, come finestre e avvisi. Togli il filtro dell'app sui doppi clic nei comandi della barra.
+- Corretto: con bar fissa, sotto i 760 px e senza ricerca, il nome non si tronca più a metà barra. Togli il ritocco dell'app al nome.
+- Cambiato: con compatta ciò che è spento si attenua al 55% invece che al 65%, così si distingue meglio da ciò che è attivo.
 
 2026.12.7
 - Corretto: con la barra la pagina non scorre più di 12 px: il body è flow-root. Togli il display:flow-root messo dall'app.

@@ -92,16 +92,15 @@
 <main class="body" data-issue="{{.ID}}">
 <div class="guide"><h1 class="h1">{{t "choose.title"}}</h1><p class="lead">{{t "choose.lead"}}</p></div>
 {{if .Missing}}<h2 class="h3">{{t "choose.missing_title"}}</h2>
-{{range .Missing}}<div class="messaggio tinta-arancio gone">{{icon "warn"}}<div class="messaggio-t"><p>{{t "choose.missing" "file" .Name}}{{if .Used}}{{t "choose.missing_used" "pages" (tn "pages_n" .Used)}}{{end}}</p></div>
+{{range .Missing}}<div class="messaggio tinta-rosa gone">{{icon "warn"}}<div class="messaggio-t"><p>{{t "choose.missing" "file" .Name}}{{if .Used}}{{t "choose.missing_used" "pages" (tn "pages_n" .Used)}}{{end}}</p></div>
 <form class="messaggio-az" method="post" action="/numero/{{$.ID}}/tavolo"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="0"><input type="hidden" name="confirm" value="1"><button class="btn" type="submit">{{t "choose.remove_missing"}}</button></form></div>{{end}}{{end}}
 {{if .NoAlbums}}<div class="empty"><p class="empty-s">{{t "choose.no_albums"}}</p></div>{{end}}
 {{if .Chips}}<div class="tools"><div class="chips">{{range .Chips}}<a href="{{.Href}}"{{if .On}} aria-current="page"{{end}}><span>{{.Label}}</span></a>{{end}}</div><span class="note ord">{{t "choose.order"}}</span></div>{{end}}
 {{range .Sections}}<h2 class="h3">{{.Title}}</h2>
 {{if not .Photos}}<p class="note">{{t "choose.no_photos"}}</p>{{end}}
-<div class="grid">{{range .Photos}}<figure class="tw{{if .On}} on{{end}}">
+<div class="miniature piena">{{range .Photos}}<figure class="tw{{if .On}} on{{end}}">
 <form method="post" action="/numero/{{$.ID}}/tavolo"><input type="hidden" name="file" value="{{.Path}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><input type="hidden" name="album" value="{{$.Only}}">
-<button class="th" type="submit" aria-pressed="{{if .On}}true{{else}}false{{end}}"><span class="sr">{{.Name}}</span><img src="{{thumb .Path}}" alt="" loading="lazy" width="400" height="267">
-<span class="chk">{{icon "check"}}</span>{{if .Used}}<span class="cnt">{{tn "choose.used" .Used}}</span>{{end}}</button></form>
+<button class="miniatura th" type="submit" aria-pressed="{{if .On}}true{{else}}false{{end}}"><span class="sr">{{.Name}}</span><img src="{{thumb .Path}}" alt="" loading="lazy" width="400" height="267">{{if .Used}}<span class="pill">{{tn "choose.used" .Used}}</span>{{end}}</button></form>
 <button class="lens" type="button" data-big hidden aria-label="{{t "big.open"}} · {{.Name}}" title="{{t "big.open"}}">{{icon "zoom"}}</button>
 <figcaption class="cap">{{if .Author}}<b title="{{.Author}}">{{.Author}}</b>{{else}}<button type="button" data-author="{{.Path}}">{{t "choose.no_author"}}<span class="sr"> · {{.Name}}</span></button>{{end}}<span class="when">{{.Date}}</span></figcaption></figure>{{end}}</div>{{end}}
 </main>
