@@ -84,6 +84,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .tools .ord { margin-left: auto; }
 .miniature { --mini-lato: 124px; --mini-forma: 3/2; } /* the grid and the tick are the library's */
 .tw { position: relative; margin: 0; min-width: 0; }
+.tw .miniatura { aspect-ratio: 3/2; } /* Safari keeps the old row height when the window changes width: here it comes from the width */
 .tw form { margin: 0; }
 .cap { display: flex; justify-content: space-between; gap: 6px; padding: var(--spazio-minimo) 2px 0; font-size: var(--corpo-didascalia); color: var(--colore-grigio); }
 .cap b { font-weight: var(--peso-risalto); color: var(--colore-inchiostro); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
